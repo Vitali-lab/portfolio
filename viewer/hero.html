@@ -396,9 +396,17 @@ const sofaShadow = new THREE.Sprite(new THREE.SpriteMaterial({
   map: shadowTex, transparent: true, depthWrite: false, opacity: 0
 }));
 sofaShadow.position.set(0, 0.011, 0);
-sofaShadow.scale.set(1.72, 0.52, 1);
+sofaShadow.scale.set(1.15, 0.38, 1);
 sofaShadow.visible = false;
 scene.add(sofaShadow);
+
+const couchShadow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: shadowTex, transparent: true, depthWrite: false, opacity: 0
+}));
+couchShadow.position.set(0, 0.011, 0);
+couchShadow.scale.set(1.72, 0.52, 1);
+couchShadow.visible = false;
+scene.add(couchShadow);
 
 // characterRoot owns world placement (fall height, walking to the sofa, sitting)
 const characterRoot = new THREE.Group();
@@ -409,17 +417,24 @@ const FALL_HEIGHT = 2.25;
 const FALL_CONTACT_TIME = 0.8;
 const TYPING_CPS = 30;
 
-// New two-seat sofa (raw bounds 80 x 39 x 38): placed on the right like the old
-// armchair, but turned further left.
-const SOFA_SCALE = 0.016; // 80 -> 1.28 m wide, 0.61 m tall, useful seat ~0.32 m high
-const SOFA_X = 0.95;
+// Old armchair (mini-sofa, raw 1.69 x 1.60 x 1.39): used in the 60s idle phone story.
+const SOFA_SCALE = 0.44;
+const SOFA_X = 0.62;
 const SOFA_Z = -0.02;
-const SOFA_YAW = -0.95; // turned even further left (old armchair was -0.32)
-const SOFA_SHADOW_W = 1.72;
-const SOFA_SHADOW_D = 0.52;
-const SOFA_ENTER_FROM_X = SOFA_X + 5.5; // drives in from the right side of the screen
+const SOFA_YAW = -0.32;
+const SOFA_SHADOW_W = 1.15;
+const SOFA_SHADOW_D = 0.38;
+const SOFA_ENTER_FROM_X = SOFA_X + 5.2; // drives in from the right side of the screen
 const SOFA_ENTER_TIME = 1.2;
 const SOFA_SLIDE_TIME = 1.15;
+
+// New two-seat sofa (raw 80 x 39 x 38): used in the restored "watching TV" scene.
+const COUCH_SCALE = 0.016; // 80 -> 1.28 m wide, 0.61 m tall, seat ~0.326 m high
+const COUCH_X = 0.95;
+const COUCH_Z = -0.02;
+const COUCH_YAW = -0.95; // turned strongly left
+const COUCH_SHADOW_W = 1.72;
+const COUCH_SHADOW_D = 0.52;
 
 // Wall-mounted TV (raw panel 1.32 x 0.84, stand mesh hidden): restored "watch TV" scene.
 const TV_WIDTH = 1.06;
@@ -435,24 +450,34 @@ function sofaWorld(lx, lz) {
   const s = Math.sin(SOFA_YAW), c = Math.cos(SOFA_YAW);
   return { x: SOFA_X + lx * c + lz * s, z: SOFA_Z - lx * s + lz * c };
 }
-const SEAT_POS = sofaWorld(0, 0.15);  // perched forward on the new sofa cushion, shins/feet dangle clear
-const STAND_POS = sofaWorld(0, 0.60);  // standing spot in front of the sofa (clear of the front edge)
+const SEAT_POS = sofaWorld(0, 0.175);  // armchair seat (old chair scene)
+const STAND_POS = sofaWorld(0, 0.60);
 
-// Direct short walk from origin to the spot in front of the new sofa (0.79 m,
-// clearance 0.24 m from the rotated sofa footprint) and straight back. No waypoint,
-// no curved detour; the character moves and turns at the same time.
-const WALK_TIME = 1.25;
-const WALK_BACK_TIME = 1.2;
-const WALK_TO_YAW = Math.atan2(STAND_POS.x, STAND_POS.z);
-const WALK_BACK_YAW = Math.atan2(-STAND_POS.x, -STAND_POS.z);
+function couchWorld(lx, lz) {
+  const s = Math.sin(COUCH_YAW), c = Math.cos(COUCH_YAW);
+  return { x: COUCH_X + lx * c + lz * s, z: COUCH_Z - lx * s + lz * c };
+}
+const COUCH_SEAT_POS = couchWorld(0, 0.15); // new couch seat (restored TV scene)
+const COUCH_STAND_POS = couchWorld(0, 0.60);
+
+// Armchair story walk: short curved Bezier around the chair's front-left corner
+// (0.84 m, clearance 0.19 m), moving and turning continuously (no stop-and-turn phases).
+const WALK_TIME = 1.3;
+const WALK_BACK_TIME = 1.25;
+const WALK_P0 = { x: 0, z: 0 };
+const WALK_P1 = { x: -0.18, z: 0.54 };
+const WALK_P2 = { x: 0.38, z: 0.42 };
+const WALK_P3 = { x: STAND_POS.x, z: STAND_POS.z };
 
 function walkBezier(t, reverse = false) {
   const u = reverse ? 1 - t : t;
-  return {
-    x: STAND_POS.x * u,
-    z: STAND_POS.z * u,
-    yaw: reverse ? WALK_BACK_YAW : WALK_TO_YAW,
-  };
+  const v = 1 - u;
+  const x = v*v*v*WALK_P0.x + 3*v*v*u*WALK_P1.x + 3*v*u*u*WALK_P2.x + u*u*u*WALK_P3.x;
+  const z = v*v*v*WALK_P0.z + 3*v*v*u*WALK_P1.z + 3*v*u*u*WALK_P2.z + u*u*u*WALK_P3.z;
+  const dx = 3*v*v*(WALK_P1.x - WALK_P0.x) + 6*v*u*(WALK_P2.x - WALK_P1.x) + 3*u*u*(WALK_P3.x - WALK_P2.x);
+  const dz = 3*v*v*(WALK_P1.z - WALK_P0.z) + 6*v*u*(WALK_P2.z - WALK_P1.z) + 3*u*u*(WALK_P3.z - WALK_P2.z);
+  const yaw = reverse ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
+  return { x, z, yaw };
 }
 
 function dampAngle(current, target, k) {
@@ -552,12 +577,18 @@ const _phoneOffsetTmp = new THREE.Vector3();
 // ---------------------------------------------------------------- phone / sofa props
 let phoneRoot = null;
 let phoneLoaded = false;
-let sofaRoot = null;
+let sofaRoot = null; // old armchair (idle phone story)
 let sofaLoaded = false;
 let sofaPhase = 'hidden'; // hidden | entering | rest | sliding | gone
 let sofaEnterT = 0;
 let sofaSlideT = 0;
 let sofaSlideFrom = SOFA_X;
+
+let couchRoot = null; // new big sofa (restored TV scene)
+let couchLoaded = false;
+let couchPhase = 'hidden'; // hidden | rest | sliding | gone
+let couchSlideT = 0;
+let couchSlideFrom = COUCH_X;
 
 let lastActivity = performance.now();
 let wakeRequested = false;
@@ -892,6 +923,41 @@ new GLTFLoader(loadingManager).load('./portal_gun.glb', (gltf) => {
   maybeStart();
 }, undefined, (err) => console.error('portal_gun load failed', err));
 
+new GLTFLoader(loadingManager).load('./sofa_chair.glb', (gltf) => {
+  const obj = gltf.scene;
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.receiveShadow = false;
+    o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (m.map) {
+        m.map.colorSpace = THREE.SRGBColorSpace;
+        m.map.anisotropy = MAX_ANISO;
+      }
+      m.transparent = false;
+      m.depthWrite = true;
+      m.depthTest = true;
+      m.needsUpdate = true;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(obj);
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.set(-center.x, -box.min.y, -center.z); // pivot: bottom center, front +Z
+  const wrap = new THREE.Group();
+  wrap.add(obj);
+  wrap.scale.setScalar(SOFA_SCALE);
+  wrap.rotation.set(0, SOFA_YAW, 0);
+  wrap.position.set(SOFA_ENTER_FROM_X, 0, SOFA_Z);
+  wrap.visible = false;
+  sofaRoot = wrap;
+  scene.add(sofaRoot);
+  sofaLoaded = true;
+  loaded.sofa = true;
+  maybeStart();
+}, undefined, (err) => console.error('sofa_chair load failed', err));
+
 new GLTFLoader(loadingManager).load('./sofa.glb', (gltf) => {
   const obj = gltf.scene;
   obj.rotation.y = Math.PI / 2; // model faces -X; rotate so it faces +Z, width along X
@@ -919,14 +985,14 @@ new GLTFLoader(loadingManager).load('./sofa.glb', (gltf) => {
   obj.position.set(-center.x, -box.min.y, -center.z); // pivot: bottom center, front +Z
   const wrap = new THREE.Group();
   wrap.add(obj);
-  wrap.scale.setScalar(SOFA_SCALE);
-  wrap.rotation.set(0, SOFA_YAW, 0);
-  wrap.position.set(SOFA_ENTER_FROM_X, 0, SOFA_Z);
+  wrap.scale.setScalar(COUCH_SCALE);
+  wrap.rotation.set(0, COUCH_YAW, 0);
+  wrap.position.set(COUCH_X, 0, COUCH_Z);
   wrap.visible = false;
-  sofaRoot = wrap;
-  scene.add(sofaRoot);
-  sofaLoaded = true;
-  loaded.sofa = true;
+  couchRoot = wrap;
+  scene.add(couchRoot);
+  couchLoaded = true;
+  loaded.couch = true;
   maybeStart();
 }, undefined, (err) => console.error('sofa load failed', err));
 
@@ -1040,22 +1106,42 @@ function positionQuote() {
   quoteAnchor.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px, 0)`;
 }
 
+let portraitCamera = false;
+let portraitDist = 8;
+const PORTRAIT_LOOK_Y = 1.82;
+let camLookX = 0;
+
+function portraitLookTargetX() {
+  // In the restored TV scene centre the seated mascot (TV stays visible on the left);
+  // in every other scene keep the origin / character centred horizontally.
+  return (state === 'rest_tv' || state === 'tv_stand') ? COUCH_SEAT_POS.x : 0;
+}
+
+function syncCamera(dt = 0, snap = false) {
+  if (portraitCamera) {
+    const target = portraitLookTargetX();
+    camLookX = snap ? target : camLookX + (target - camLookX) * (1 - Math.exp(-dt * 4));
+    camLook.set(camLookX, PORTRAIT_LOOK_Y, 0);
+    camHome.copy(camLook).addScaledVector(CAM_DIR, portraitDist);
+  } else {
+    camLook.copy(LOOK);
+    camHome.copy(HOME);
+  }
+}
+
 function fitCameraToAspect() {
   const w = Math.max(1, stage.clientWidth);
   const h = Math.max(1, stage.clientHeight);
   const aspect = w / h;
-  if (aspect < 0.9) {
-    // Portrait/mobile: pull the camera back to fit TV + sofa across the screen and
-    // aim slightly above the scene so it sits in the band between menu and contacts.
+  portraitCamera = aspect < 0.9;
+  if (portraitCamera) {
+    // Portrait/mobile: pull back enough to fit the full TV + sofa width around the
+    // centred mascot; aim above the scene so it sits between menu and contacts.
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-    const needW = 3.05;
-    const dist = Math.max(7.4, needW / (2 * tanHalf * aspect));
-    camLook.set(0.22, 1.82, 0);
-    camHome.copy(camLook).addScaledVector(CAM_DIR, dist);
-  } else {
-    camHome.copy(HOME);
-    camLook.copy(LOOK);
+    const needW = 3.8;
+    portraitDist = Math.max(7.4, needW / (2 * tanHalf * aspect));
   }
+  syncCamera(0, true);
   camera.position.copy(camHome);
   camera.lookAt(camLook);
 }
@@ -1734,6 +1820,71 @@ function updateSofa(dt) {
   sofaShadow.visible = true;
 }
 
+// ---------------------------------------------------------------- new sofa (restored TV scene)
+function resetCouch() {
+  couchPhase = 'hidden';
+  couchSlideT = 0;
+  if (couchRoot) {
+    couchRoot.visible = false;
+    couchRoot.position.set(COUCH_X, 0, COUCH_Z);
+    couchRoot.rotation.set(0, COUCH_YAW, 0);
+    couchRoot.scale.setScalar(COUCH_SCALE);
+  }
+  couchShadow.visible = false;
+  couchShadow.material.opacity = 0;
+  couchShadow.position.set(COUCH_X, 0.011, COUCH_Z);
+  couchShadow.scale.set(COUCH_SHADOW_W, COUCH_SHADOW_D, 1);
+}
+
+function showCouchAtRest() {
+  if (!couchRoot) return;
+  couchPhase = 'rest';
+  couchRoot.visible = true;
+  couchRoot.position.set(COUCH_X, 0, COUCH_Z);
+  couchRoot.rotation.set(0, COUCH_YAW, 0);
+  couchRoot.scale.setScalar(COUCH_SCALE);
+  couchShadow.visible = true;
+  couchShadow.material.opacity = 0.34;
+  couchShadow.position.set(COUCH_X, 0.011, COUCH_Z);
+  couchShadow.scale.set(COUCH_SHADOW_W, COUCH_SHADOW_D, 1);
+}
+
+function slideCouchAway() {
+  if (!couchRoot || couchPhase === 'hidden' || couchPhase === 'gone') return;
+  couchPhase = 'sliding';
+  couchSlideT = 0;
+  couchSlideFrom = couchRoot.position.x;
+}
+
+function updateCouch(dt) {
+  if (!couchRoot) return;
+  if (couchPhase === 'hidden' || couchPhase === 'gone') {
+    couchShadow.visible = false;
+    return;
+  }
+  let y = 0;
+  if (couchPhase === 'sliding') {
+    couchSlideT += dt;
+    const k = Math.min(1, couchSlideT / SOFA_SLIDE_TIME);
+    const e = k * k; // accelerates out to the right like the old chair
+    couchRoot.position.x = couchSlideFrom + (COUCH_X + 5.0 - couchSlideFrom) * e;
+    y = 0.012 * Math.sin(Math.PI * Math.min(1, k * 3)) * (1 - k);
+    if (k >= 1) {
+      couchPhase = 'gone';
+      couchRoot.visible = false;
+      couchShadow.visible = false;
+      return;
+    }
+  }
+  couchRoot.position.y = y;
+  couchRoot.scale.setScalar(COUCH_SCALE);
+  couchShadow.position.x = couchRoot.position.x;
+  couchShadow.position.z = COUCH_Z;
+  couchShadow.scale.set(COUCH_SHADOW_W, COUCH_SHADOW_D, 1);
+  couchShadow.material.opacity = 0.34 * (couchPhase === 'sliding' ? 0.7 : 1);
+  couchShadow.visible = true;
+}
+
 // ---------------------------------------------------------------- DevTools prank: red button → page DOM becomes one image
 function devtoolsSizeOpen() {
   if (window.outerWidth <= 0 || window.outerHeight <= 0) return false;
@@ -1822,6 +1973,7 @@ function abortSofaSequence() {
   if (buttonRoot) buttonRoot.visible = false;
   resetPortalProps();
   resetSofa();
+  resetCouch();
   resetTvProps();
   clearEmojis();
   if (model) characterRoot.position.set(0, 0, 0);
@@ -1894,7 +2046,7 @@ function updateSofaStory(simDt) {
     characterRoot.position.z = STAND_POS.z + (SEAT_POS.z - STAND_POS.z) * e;
     characterRoot.position.y = HOP_ARC * Math.sin(Math.PI * k);
     characterRoot.rotation.y = SOFA_YAW;
-  } else if ((state === 'sofa_stand' || state === 'tv_stand') && sofaTimeline) {
+  } else if (state === 'sofa_stand' && sofaTimeline) {
     sofaTimeline.t += simDt;
     const dur = actions['StandUpPhone'] ? actions['StandUpPhone'].getClip().duration : 1.33;
     const k = Math.min(1, sofaTimeline.t / dur);
@@ -1903,6 +2055,15 @@ function updateSofaStory(simDt) {
     characterRoot.position.z = SEAT_POS.z + (STAND_POS.z - SEAT_POS.z) * e;
     characterRoot.position.y = 0;
     characterRoot.rotation.y = SOFA_YAW;
+  } else if (state === 'tv_stand' && sofaTimeline) {
+    sofaTimeline.t += simDt;
+    const dur = actions['StandUpPhone'] ? actions['StandUpPhone'].getClip().duration : 1.33;
+    const k = Math.min(1, sofaTimeline.t / dur);
+    const e = smoothstep(k);
+    characterRoot.position.x = COUCH_SEAT_POS.x + (COUCH_STAND_POS.x - COUCH_SEAT_POS.x) * e;
+    characterRoot.position.z = COUCH_SEAT_POS.z + (COUCH_STAND_POS.z - COUCH_SEAT_POS.z) * e;
+    characterRoot.position.y = 0;
+    characterRoot.rotation.y = COUCH_YAW;
   } else if (state === 'sofa_return' && sofaTimeline) {
     const tl = sofaTimeline;
     tl.t += simDt;
@@ -1913,6 +2074,28 @@ function updateSofaStory(simDt) {
     const settle = smoothstep((k - 0.68) / 0.32);
     const yawToCam = Math.atan2(Math.sin(-p.yaw), Math.cos(-p.yaw));
     const targetYaw = p.yaw + yawToCam * settle;
+    const turnK = 1 - Math.exp(-simDt * 8);
+    characterRoot.rotation.y = dampAngle(characterRoot.rotation.y, targetYaw, turnK);
+    if (k >= 1) {
+      characterRoot.rotation.y = 0;
+      characterRoot.position.set(0, 0, 0);
+      setState('idle');
+      hideButton();
+      if (phoneRoot) phoneRoot.visible = false;
+      playClip('Idle_Breathing', { loop: true, fade: 0.45 });
+      startSingleLine(WAKE_LINE);
+      lastActivity = performance.now();
+    }
+  } else if (state === 'tv_return' && sofaTimeline) {
+    const tl = sofaTimeline;
+    tl.t += simDt;
+    const k = Math.min(1, tl.t / WALK_BACK_TIME);
+    const u = 1 - k;
+    characterRoot.position.set(COUCH_STAND_POS.x * u, 0, COUCH_STAND_POS.z * u);
+    const travelYaw = Math.atan2(-COUCH_STAND_POS.x, -COUCH_STAND_POS.z);
+    const settle = smoothstep((k - 0.68) / 0.32);
+    const yawToCam = Math.atan2(Math.sin(-travelYaw), Math.cos(-travelYaw));
+    const targetYaw = travelYaw + yawToCam * settle;
     const turnK = 1 - Math.exp(-simDt * 8);
     characterRoot.rotation.y = dampAngle(characterRoot.rotation.y, targetYaw, turnK);
     if (k >= 1) {
@@ -1975,6 +2158,7 @@ function startPortalSequence() {
   portalT = 0;
   setPortalVisual(0.0001, 0);
   setState('portal_opening');
+  syncCamera(0, true);
   lastActivity = performance.now();
 }
 
@@ -2011,6 +2195,7 @@ function startRestoredState() {
   stage.dataset.restored = '1';
   stage.dataset.restoredScene = 'idle';
   setState('idle');
+  syncCamera(0, true);
   playClip('Idle_Breathing', { loop: true, fade: 0 });
   if (mixer) mixer.update(0);
   model.updateMatrixWorld(true);
@@ -2047,24 +2232,16 @@ function startRestoredTvScene() {
   stage.dataset.restored = '1';
   stage.dataset.restoredScene = 'tv';
 
-  // sofa parked at rest (same spot/turn as the idle story)
-  sofaPhase = 'rest';
-  if (sofaRoot) {
-    sofaRoot.visible = true;
-    sofaRoot.position.set(SOFA_X, 0, SOFA_Z);
-    sofaRoot.rotation.set(0, SOFA_YAW, 0);
-    sofaRoot.scale.setScalar(SOFA_SCALE);
-  }
-  sofaShadow.visible = true;
-  sofaShadow.material.opacity = 0.34;
-  sofaShadow.position.set(SOFA_X, 0.011, SOFA_Z);
+  // new couch parked at rest (TV scene uses the big sofa; armchair belongs to the idle story)
+  showCouchAtRest();
 
-  // mascot seated on the sofa
-  characterRoot.position.set(SEAT_POS.x, 0, SEAT_POS.z);
-  characterRoot.rotation.set(0, SOFA_YAW, 0);
+  // mascot seated on the couch
+  characterRoot.position.set(COUCH_SEAT_POS.x, 0, COUCH_SEAT_POS.z);
+  characterRoot.rotation.set(0, COUCH_YAW, 0);
   model.visible = true;
   blob.material.opacity = 0;
   setState('rest_tv');
+  syncCamera(0, true);
   playClip('SitPhone', { loop: true, fade: 0 });
   if (mixer) mixer.update(0);
   model.updateMatrixWorld(true);
@@ -2081,7 +2258,7 @@ function startTvWakeSequence() {
   setState('tv_stand');
   playClip('StandUpPhone', { loop: false, fade: 0.25 });
   sofaTimeline = { phase: 'stand', t: 0 };
-  characterRoot.rotation.y = SOFA_YAW;
+  characterRoot.rotation.y = COUCH_YAW;
 }
 
 function startSequence(alternateEntry = false) {
@@ -2106,6 +2283,7 @@ function startSequence(alternateEntry = false) {
     return;
   }
   setState('falling');
+  syncCamera(0, true);
   characterRoot.position.set(0, FALL_HEIGHT, 0);
   characterRoot.rotation.set(0, 0, 0);
   const fall = playClip('Fall_Landing', { loop: false, fade: 0 });
@@ -2120,14 +2298,14 @@ function startSequence(alternateEntry = false) {
 }
 
 // ---------------------------------------------------------------- asset readiness
-const loaded = { model: false, button: false, phone: false, sofa: false, portal: false, gun: false, tv: false };
+const loaded = { model: false, button: false, phone: false, sofa: false, couch: false, portal: false, gun: false, tv: false };
 let started = false;
 
 function warmUpScene() {
   // Show every prop once behind the opaque loader and draw two frames, so all
   // buffers/textures are uploaded and all materials compiled before the entrance.
   // This removes the hitch when the portal + gun first appear.
-  const objects = [model, buttonRoot, phoneRoot, portalRoot, portalGlow, gunRoot, sofaRoot, tvRoot, tvShadow].filter(Boolean);
+  const objects = [model, buttonRoot, phoneRoot, portalRoot, portalGlow, gunRoot, sofaRoot, couchRoot, couchShadow, tvRoot, tvShadow].filter(Boolean);
   const prevVisible = objects.map((o) => o.visible);
   for (const o of objects) o.visible = true;
   if (portalRoot) portalRoot.scale.setScalar(PORTAL_DIAMETER);
@@ -2150,6 +2328,7 @@ function warmUpScene() {
   objects.forEach((o, i) => { o.visible = prevVisible[i]; });
   resetPortalProps();
   resetSofa();
+  resetCouch();
   resetTvProps();
   if (phoneRoot) phoneRoot.visible = false;
   if (buttonRoot) buttonRoot.visible = false;
@@ -2159,7 +2338,7 @@ function warmUpScene() {
 }
 
 function maybeStart() {
-  const ready = loaded.model && loaded.button && loaded.phone && loaded.sofa && loaded.portal && loaded.gun && loaded.tv;
+  const ready = loaded.model && loaded.button && loaded.phone && loaded.sofa && loaded.couch && loaded.portal && loaded.gun && loaded.tv;
   if (started || !ready) return;
   started = true;
   for (const ch of emojiChars) emojiTextures.push(emojiTexture(ch));
@@ -2295,13 +2474,13 @@ new GLTFLoader(loadingManager).load('./mascot.glb', (gltf) => {
       characterRoot.rotation.y = SOFA_YAW;
       if (wakeRequested) startWakeSequence();
     } else if (a === actions['StandUpPhone'] && state === 'tv_stand') {
-      // restored TV scene: he got up, now the sofa drives away while he walks back to centre
-      setState('sofa_return');
+      // restored TV scene: he got up, now the big couch drives away while he walks back to centre
+      setState('tv_return');
       hideButton();
       if (phoneRoot) phoneRoot.visible = false;
       playClip('Walk', { loop: true, fade: 0.25 });
       sofaTimeline = { phase: 'walk', t: 0 };
-      slideSofaAway();
+      slideCouchAway();
       lastActivity = performance.now();
     } else if (a === actions['StandUpPhone'] && state === 'sofa_stand') {
       setState('sofa_tap');
@@ -2401,6 +2580,7 @@ function animate() {
 
   updatePortalStory(charDt);
   updateTv(charDt);
+  updateCouch(charDt);
   if (model && model.visible) {
     updateSofaStory(charDt);
     updateIntroStory(simDt);
@@ -2463,8 +2643,10 @@ function animate() {
   if (model && model.visible) positionQuote();
 
   const t = performance.now() / 1000;
+  syncCamera(dt, false);
   camera.position.x = camHome.x + Math.sin(t * 0.22) * 0.035;
   camera.position.y = camHome.y + Math.sin(t * 0.17) * 0.012;
+  camera.position.z = camHome.z;
   camera.lookAt(camLook);
   renderer.render(scene, camera);
 }
