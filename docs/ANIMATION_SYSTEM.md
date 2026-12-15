@@ -1,0 +1,384 @@
+# Mascot animation system — audit, sources, clips, Three.js integration
+
+## Stage 1 — rig & source audit
+
+### Our rig (unchanged)
+
+- Model: `viewer/mascot.glb` (source `exports/mascot_rigged.glb`), 1.0 m tall in glTF units,
+  Y-up, **forward +Z**, feet on Y = 0.
+- Mesh: 247k tris, 2K WebP textures; no geometry/scale changes in this pass.
+- Skeleton: 25 bones, root of the body chain `hips` (rest translation Y = 0.300):
+  `hips, spine, chest, neck, head, shoulder.L/R, upper_arm.L/R, forearm.L/R, hand.L/R,
+  fingers.L/R, palm.L/R, thigh.L/R, shin.L/R, foot.L/R, toe.L/R`.
+- Rest pose: T-pose, head/neck/spine local axes aligned with world at rest (X right, Y up,
+  Z forward); arms and legs use bone-local rolls handled by `local_quat()` in
+  `scripts/15_animations_v2.py`.
+- Animated channels: 21 rotation bones + `hips` location + `hand.L/R` scale (hidden palms).
+  Face/eyes are rigid; no blink / no eyelid bones.
+- Feet: sole is rigidly skinned to `foot.*`; flat-foot rule is `foot_rx = -(hips_rx + thigh_rx + shin_rx)`.
+  Ground pass (`clamp_to_ground`) lifts any key that sinks below 0 and, for keys marked
+  `_ground=True` (landing/recovery/shake/brush/button), plants the mesh minimum exactly at Y = 0
+  (lifts or lowers).
+- Fall root motion is **not** baked into the new fall clip: `characterRoot.position.y` in
+  Three.js owns the vertical fall, `Fall_Landing` owns only the pose (air → contact → squash).
+  No double vertical motion.
+
+### Source library audit (Quaternius UAL Standard, CC0 1.0)
+
+Downloaded only the free Standard glTF (46 clips) for inspection — see `assets/ual/SOURCES.md`
+for links, license, and the full clip table. Selected candidates: `Idle_Loop`,
+`Idle_Talking_Loop`, `Jump_Land`, `Sitting_Exit`.
+
+### Stage 2–4 — retarget test on the original mascot (rejected for production)
+
+Reference harness: `scripts/24_ual_retarget_test.py` (uses the Blender skill's world-rotation
+delta retargeter + explicit 21-bone map).
+
+Result: `mapped: 21, hips_scale: 0.3273, max_error_deg: 0.0`, no unmapped key parts.
+**Visual check on the original mascot** showed proportion artifacts:
+
+- `UAL_Idle` — head pitches down (big chibi head + short torso), legs take a wide stance,
+  hands hover slightly away from the hips.
+- `UAL_Talk` — hands slide to the chest with stiff fingers, wide stance; looks more robotic
+  than the authored talk gestures.
+- `UAL_Land` — deep human crouch folds the oversized head into the knees and twists the
+  torso; unusable without re-authoring the take.
+
+Ruling: **do not ship retargeted UAL takes on this rig**; keep the original skeleton and
+author the target clips directly on it (same idea/rhythm, no proportion breakage). This follows
+the brief's rule not to proceed with retargeting if the rig test shows serious problems.
+Mixamo needs an interactive Adobe login, so no Mixamo files were fetched.
+
+## Stage 5–6 — target clip set (all on the same 25-bone rig, 30 fps)
+
+| Clip | Frames / sec | Type | Start → end pose | Root motion | Notes |
+|---|---|---|---|---|---|
+| `Idle_Breathing` | 0–120 / 4.0 s | loop | breathing neutral → same | none | gentle breath + weight shift; used after dialogue |
+| `Idle_Friendly` | 0–120 / 4.0 s | loop | friendly neutral → same | none | more sway/head tilt, micro arm swing; used during dialogue pauses |
+| `Fall_Landing` | 0–32 / 1.07 s | one-shot | air pose → landing squat | **external** `characterRoot` | contact at frame 24 (0.8 s); squash planted at 28–32; ends in `D_SQUASH` |
+| `Get_Up` | 0–43 / 1.43 s | one-shot | `D_SQUASH` → base | none | weight shift, rise, small balance overshoot, settle; first key equals `Fall_Landing` last key |
+| `Dust_Off` | 0–60 / 2.0 s | one-shot | base → base | none | 4-beat shake off + left/right chest brush, all grounded |
+| `Wave_Greeting` | 0–78 / 2.6 s | one-shot | base → base | none | slower two-beat wave, wrist lead/lag, body counter-sway, soft return |
+| `Talk1` | 0–84 / 2.8 s | one-shot | base → base | none | right-hand lead, elbow close to body, relaxed fingers |
+| `Talk2` | 0–86 / 2.87 s | one-shot | base → base | none | left-hand lead, mirrored weight shift |
+| `Talk3` | 0–88 / 2.93 s | one-shot | base → base | none | two-hand open explanation, both hands in front of torso |
+| `ButtonGag` | 0–134 / 4.47 s | one-shot | base → base | none | reaches behind right hip (back pocket), pulls red button out, presents, left hand presses, stows back |
+
+Legacy/demo clips (`Idle, Walk, Walk2, Walk3, Run, Jump, Wave, Dance, Fall, Drop, HeroDrop,
+SitDrop`) remain in the GLB for `viewer/index.html`. Contact sheets:
+`renders/anim_<Clip>.png` (8 frames each). Ground pass output:
+`Idle_Breathing 6 mm, Idle_Friendly 6 mm, Fall_Landing 73 mm (air poses lifted for clearance),
+Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
+
+## Stage 7–8 — Three.js integration (`viewer/hero.html`)
+
+- **`characterRoot` group** — owns world Y. `Fall_Landing` action time drives
+  `y = 2.25 * (1 - (t/0.8)^2)`; frame 0 is above the camera frustum (hidden), contact at 0.8 s
+  matches clip frame 24, then root stays at 0.
+- **Central animation controller** — `playClip(name, {loop, fade})` does reset/weight/loop/
+  clamp/crossfade. Sequence:
+  `Fall_Landing` → `Get_Up` (0.12 s) → `Dust_Off` (0.20 s) → `Wave_Greeting` (0.28 s) →
+  `Idle_Friendly` (0.45 s); conversation lines run `Talk1/2/3` (0.28 s in, 0.40 s back to
+  `Idle_Friendly`); after «Начинаем?» → phone intro (Stage 10: `PhoneTake` → `PhoneHold` →
+  `PhoneButtonTap` → menu bloom → `PhonePutAway` → `Idle_Breathing`). No re-triggering of Wave.
+- **Head look-at is disabled whenever a clip/gesture/dialogue sequence is playing**
+  (`aimWeight` stays 0; only allowed in final calm `Idle_Breathing` when `dlg.phase === 'done'`).
+  Implemented as a quaternion layer multiplied after `mixer.update`, split 68% head / 32% neck,
+  clamped ±24° yaw / ±15° pitch, smooth exponential follow; fully disabled in `falling`,
+  `recovering`, `dusting`, `waving`, `talking` and `button` states.
+- **Typed dialogue bubble** — fixed width/height measured from the full line, text revealed
+  character by character at 30 cps with extra pauses on punctuation, blinking cursor, Russian
+  lines:
+  1. «Привет, как дела?» (starts during `Wave_Greeting` when the hand is up)
+  2. «Я Чиби — маленький помощник на твоём сайте.» (`Talk1`)
+  3. «Люблю, когда интерфейсы живые, тёплые и понятные.» (`Talk2`)
+  4. «Могу показать проекты или просто поболтать о дизайне.» (`Talk3`)
+  5. «Начинаем?» (`Talk1`, hold 1.15 s) — after it finishes (or is clicked through) the phone
+     intro starts instead of settling into idle.
+  After the phone is stowed and the menu + contacts are visible, the mascot explains the UI:
+  6. «Сверху — меню: листай стрелками или свайпом.» (`Talk3`, hold 1.6 s)
+  7. «А слева — способы связи, выбирай удобный.» (`Talk1`, hold 1.8 s)
+- **Red button / DevTools prank** — `red_button.glb` copied from `~/Downloads` to
+  `viewer/red_button.glb`; normalized to bottom-center pivot, ~15 cm wide, follows the
+  `palm.R` bone during `ButtonGag` (visible 0.60–2.76 s, cap squash around press at 1.90 s).
+  Docked DevTools increases the viewport gap by >180 px over the baseline → opens the gag;
+  during the opening sequence it is queued and fires after the wave. On press the same
+  character portrait is printed to Console; the page visuals and DOM stay untouched (see
+  Stage 9 — the portrait also lives as an HTML comment at the top of `hero.html`).
+  - `?button=1` plays the gag on load (visual QA); `?nodevtools=1` disables detection.
+  - `?speed=0.25` slows simulation for frame inspection.
+
+### Browser verification (headless-free real Chrome)
+
+- Opening sequence states observed via `#stage.dataset`: `falling` (rootY 2.10 → 0.61 → 0) →
+  `recovering` → `dusting` → `waving` (`Wave_Greeting`, line 0 types «Привет, как дела?»:
+  shown 7/17 → 17/17) → `talking` (`Talk1` line 1 shown 0→43, `Talk2` 0→49, `Talk3` 0→53) →
+  `idle` (`Idle_Breathing`, aim 1.00). Console has no page errors.
+- Head tracking gate: `aim: "0.00"` throughout falling/recovering/dusting/waving/talking
+  and button states; in final idle `aim: "1.00"`, yaw +0.342 (mouse right) / −0.350 (left).
+- Button gag close-up frames at t = 0.74, 1.19, 1.55, 1.89, 2.10, 2.53, 2.96 s show
+  pocket reach → button reveal → press with left hand → stow; `buttonVisible` true only in
+  0.60–2.76 s; replay resets `line`, quote, button and `rootY`.
+- Real DevTools test: opening Chrome DevTools on the hero tab triggers the button gag; the
+  current implementation finishes with the picture prank (Stage 9) and no OS helper.
+- Rapid dialogue skipping test (`?speed=4`, 24 clicks on the bubble in ~1 s): transitions
+  `waving → talking Talk1 → Talk2 → Talk3 → idle Idle_Breathing`, no stale `finished` events
+  hijack the mixer (`a === current` guard), arms return to the normal relaxed idle pose.
+
+## Stage 9 — DevTools picture prank, phone + sofa idle story, dialogue polish
+
+### DevTools prank (final, pure client-side, ASCII comment)
+- The page look never changes — only DevTools changes. An ASCII/shade portrait of the mascot
+  (42 rows × max 54 cols made of `░▒▓█`, caption «код превратился в символы 😄») is a real
+  HTML comment at the very top of `viewer/hero.html`, right after `<!doctype html>` and before
+  `<html>`. In DevTools → Elements it appears as a top-level `#comment` node above `<html>`,
+  showing the character picture; the rendered page stays exactly the same (same canvas, same
+  portfolio UI, no DOM replacement, no pauses, no reload, no lag).
+- Comment syntax checked: the art contains no `--`, no `-->`, no `--!>`, and does not start
+  with `>` or `->`. `viewer/hero.html` is plain static HTML (no bundler/minifier), so the
+  comment is never stripped; if this markup is ever moved into a built bundle, disable
+  comment removal (`removeComments: false`) in the minifier.
+- Opening docked DevTools (window-size gap grows by >180 px over the baseline captured at
+  load; `?nodevtools=1` disables for QA) still triggers `ButtonGag` on the mascot; 280 ms
+  after the press `triggerPicturePrank()` finds that top-level comment and prints the same
+  portrait + caption into Console (`console.log('%c' + commentText, 'font-family:monospace…')`).
+  So Elements shows the comment art and Console shows the printed art, while the page DOM and
+  visuals remain untouched. Works on every device/browser with no local server helper, no OS
+  automation, no keyboard shortcuts and no menu clicks; `?button=1` previews the Console print.
+- Verification snapshot: `document.childNodes` = `[DOCTYPE html, #comment (1928 chars incl.
+  ░▒▓█ art), HTML]`; body children stayed `#stage`, `#portfolio-ui`, `#quoteAnchor`,
+  `#replay`, scripts; `title` stayed «Маскот — приветствие»; no `#prank-ascii` overlay was
+  created; after the gag the state returned to `idle / Idle_Breathing`; Console contained one
+  log entry with the full `░▒▓█` portrait; zero console errors.
+- `scripts/hero_server.py` is now a plain static preview server (no AppleScript, no POST
+  endpoint). The earlier menu/shortcut closing experiment was removed entirely because web
+  pages cannot close DevTools on visitors' devices.
+
+### Phone + sofa (60 s idle story, updated)
+Hand skeleton already exists and is reused: `hand.L/R → fingers.L/R + palm.L/R` (6 hand bones
+on 2 hands; `palm.*` are non-deforming markers, `fingers.*` deform the finger fan). No new
+bones were needed for gripping/tapping.
+
+New clips (30 fps, same rig, in `exports/mascot_rigged.glb` & `viewer/mascot.glb`):
+
+| Clip | Frames / sec | Type | Purpose |
+|---|---|---|---|
+| `PhoneTake` | 0–56 / 1.87 s | one-shot | reaches into back pocket, pulls out phone, holds it at chest |
+| `PhoneHold` | 0–90 / 3.0 s | loop | standing breathing while looking at phone |
+| `PhoneSurprise` | 0–28 / 0.93 s | one-shot | looks up, surprised as the sofa drives in from the right |
+| `WalkPhone` | 0–32 / 1.07 s | loop | walk cycle with phone held in right hand |
+| `SitDown` | 0–38 / 1.27 s | one-shot | crouch → backwards hop → land butt-first on cushion |
+| `SitPhone` | 0–90 / 3.0 s | loop | seated: taps phone, swings legs, breathes |
+| `StandUpPhone` | 0–40 / 1.33 s | one-shot | gets up from the sofa, phone still in hand |
+| `PhoneButtonTap` | 0–44 / 1.47 s | one-shot | deliberately taps the phone button twice |
+| `PhonePutAway` | 0–60 / 2.0 s | one-shot | reaches behind, stows phone in back pocket, returns to base |
+
+Story & scene facts:
+- Trigger: no pointer/keyboard/wheel/touch activity for **60 s** while in calm idle
+  (`?idle=<sec>` overrides for QA; `?sofa=1` plays the story immediately on load).
+- Character pacing: `CHARACTER_SPEED = 1.22` multiplies character animation/root-motion dt
+  (mixer, walk/stand/hop story, sofa drive-in, emojis) so the whole performance is ~22% snappier;
+  typing and the 3 s bubble timeout stay in real time.
+- Approach/return path: one short smooth cubic Bezier around the sofa's front-left corner
+  (`WALK_P0 (0,0)`, `WALK_P1 (-0.18, 0.54)`, `WALK_P2 (0.38, 0.42)`, `WALK_P3 = STAND_POS
+  (0.431, 0.549)`), total length ≈ 0.84 m instead of the old 1.28 m waypoint detour
+  (`WALK_WP (-0.16, 0.66)`). It keeps ≈ 0.19 m clearance from the rotated sofa footprint
+  (same as before, no clipping) but no longer walks left past the sofa and back. Walk time
+  shortened to `WALK_TIME = 1.35 s` / `WALK_BACK_TIME = 1.3 s`; the character moves and turns
+  at the same time — all stop-and-turn phases (`turn/move1/turn2/move2/turnback`) are gone.
+  Yaw follows the path tangent via `dampAngle` and blends smoothly into `SOFA_YAW = -0.32`
+  near arrival / to camera `0` near origin; the return uses the same curve reversed. The
+  **whole sitting / standing-up / phone-tapping phase uses the same left-turned yaw as the
+  sofa**, so knees, arms and shoes stay clear of the armrests and cushion.
+- Phone hold: height 0.15 m, tilted back (`Euler(0.62, 0.14, -0.08)`) in the right palm,
+  offset `(0.028, 0.030, 0.025)` rotated with `characterRoot`; screen faces the character,
+  camera sees the back, hands wrap the edges without intersecting the body.
+- Props: `iphone_14_pro.glb` → `viewer/phone.glb` (material `alphaMode:BLEND` +
+  doubleSided is converted to opaque, `FrontSide`, `depthWrite:true`, 8× anisotropy —
+  removes checkerboard/transparent sorting artifacts). Phone is flipped so the screen faces
+  the character (tilted up to his eyes); the camera sees the iPhone back. The hands hold it
+  at the sides/back; phone offset is tuned so fingers don't pass through the body
+  (`palm.R + (0.025, 0.062, 0.008)`).
+- `sofa_chair.glb` → `viewer/sofa.glb`, scale 0.44 (mini-sofa: 0.74 m wide × 0.63 m tall,
+  seat top 0.333 m), placed at `x = 0.62, z = -0.02`, yaw −0.32 rad (turned left, 3/4 view).
+  All meshes opaque, no coplanar overlaps; soft floor shadow sprite follows it. It **drives in
+  from the right side** (`SOFA_ENTER_FROM_X = SOFA_X + 5.2`, `SOFA_ENTER_TIME = 1.2 s`,
+  ease-out cubic + subtle suspension bob) instead of falling from above: states
+  `hidden → entering → rest → sliding → gone`, shadow follows `sofaRoot.position.x`.
+  `bringSofaIn()` starts when `PhoneTake` finishes (with `PhoneSurprise`), and the sofa is in
+  place before the walk reaches it.
+- Sitting geometry: `SIT_DZ = 0.150` puts the lowest pelvis vertex at 0.337 m, 4 mm above the
+  0.333 m cushion (no sinking into the cushion); legs dangle in front of the seat and swing
+  in `SitPhone`. Seat anchor `SEAT_POS = (0.582, 0.094)`, approach stand spot
+  `STAND_POS = (0.444, 0.511)` (both derived from sofa yaw).
+- Root flow: walk from origin to the stand spot → turn his back to the sofa (face camera) →
+  `SitDown` backwards hop (root moves from stand spot to seat with a 9.5 cm arc during frames
+  8–25) → `SitPhone` with emoji sprites spawning from the phone every 0.42 s (8 canvas-drawn
+  emojis, drifting up/out, `depthTest:false` so they never clip into props).
+- Interrupting the sit: **only a direct poke/tap on the mascot** (`pointerdown` on the
+  canvas while `state === 'sofa_sit'`, tested with the screen-space character ellipse
+  `isPokeOnCharacter`; cursor becomes `pointer` on hover) or navigating to another page
+  (planned later) interrupts him. Other clicks anywhere, keys and touches no longer wake
+  him — `noteActivity` only resets the idle timer. Wake-up flow: `StandUpPhone` with root
+  moving from seat to stand spot → `PhoneButtonTap` (at 0.42 s the sofa slides right with
+  accelerating translation and disappears; phone stays in hand) → `PhonePutAway` → `Walk`
+  back to `(0, 0, 0)` → turn to camera → `Idle_Breathing` and the typed line «Я думал, ты
+  уже ушёл.» appears centered above him.
+- Dialogue window:
+  - moved into a zero-size `.quote-anchor`; per-frame positioning is a single
+    `translate3d(...)` compositor transform (`will-change: transform`) instead of
+    `left/top` layout writes — no freezing/jitter while the character moves;
+  - width/height are measured from the full line (`width: max-content`) and frozen during
+    typing so wrapped lines don't reflow;
+  - it closes itself **3 seconds** after the last typed character / idle quiet
+    (`QUOTE_IDLE_HIDE = 3.0`), and cursor stops blinking;
+  - clicking the bubble finishes the current line instantly; a second click advances to the
+    next reply (or hides a single-line bubble). Bubble clicks don't reach the canvas, so they
+    never count as a wake poke in the sofa scene.
+- DevTools closing: browser security gives a web page no API to close DevTools, so closing
+  was replaced by the pure-client picture prank above (works everywhere). Undocked DevTools
+  does not change the viewport and therefore doesn't trigger detection; docked DevTools does.
+- Sitting polish: `SEAT_POS` moved forward to local z = 0.175 so knees/shins clear the cushion
+  edge and feet dangle; sitting spine/head lean reduced (`hips -4, spine 6, chest 2, neck 2,
+  head 8`) so the face stays open and friendly; butt clearance verified at 1.5 mm above the
+  0.333 m cushion top; phone height 0.145 m, tilt `Euler(0.95, 0.10, -0.10)`, offset
+  `(0.020, 0.038, 0.018)` rotates with `characterRoot`.
+
+### Verification log (headless Chrome QA, `?speed=...` for fast-forward)
+- Full automatic path with `?idle=1&speed=20`: `Fall_Landing → Get_Up → Dust_Off →
+  Wave_Greeting → Talk1/2/3/Talk1 («Начинаем?») → intro_phone → intro_hold → intro_tap →
+  menu open → intro_put → idle`; after the idle delay → `sofa_phone → sofa_react → sofa_walk
+  → sofa_sitdown → sofa_sit (click) → sofa_stand → sofa_tap → sofa_put → sofa_return
+  (rootX/Z back to 0) → idle` with the wake line typed (21/21 chars) and auto-hidden
+  (`q:false` after 3 s sim).
+- Phone visibility and seating frames captured: phone held while the sofa drives in from the
+  right (frame early in `sofa_react` has it still off-screen right, next frame at rest),
+  walk to sofa, mid-air hop (`rootY 0.05` between stand and seat), seated on the bigger sofa
+  with dangling legs + emoji, standing up/tapping, sofa gone, return to center.
+- ASCII prank test (`?button=1&nodevtools=1`): `document.childNodes` has a top-level
+  `#comment` with the 42-line `░▒▓█` portrait (no `--` inside); the page DOM/visuals stay
+  untouched (`#stage` canvas + `#portfolio-ui`, title unchanged); at the press beat Console
+  receives one log entry with the full portrait; after the gag state is `idle / Idle_Breathing`
+  with zero console errors.
+- `scripts/hero_server.py` is now a plain static preview server (no OS automation).
+
+## Stage 10 — portfolio menu reveal after the phone intro
+
+- The portfolio carousel (`viewer/ui/portfolio.css` + `portfolio.js`, built from `hero-ui/`)
+  mounts in `#portfolio-ui`, but the host starts hidden (`visibility: hidden`, inner
+  `.portfolio-ui` opacity 0, `aria-hidden="true"`, `stage.dataset.menu = "hidden"`). CSS lives
+  inline in `viewer/hero.html` after `portfolio.css`, so no rebuild of `hero-ui/` is needed.
+- New dialogue line «Начинаем?» ends the conversation. `nextLine()` calls `startPhoneIntro()`
+  instead of entering idle: state `intro_phone` plays `PhoneTake` (phone appears in the right
+  palm from 0.72 s), `intro_hold` plays `PhoneHold` for `INTRO_HOLD_TIME = 0.55 s`, then
+  `intro_tap` plays `PhoneButtonTap`; at `MENU_TAP_TIME = 0.42 s` (first tap beat) the phone
+  press calls `setMenuOpen(true)`. After the tap clip, `intro_put` plays `PhonePutAway`, then
+  `startMenuExplanation()` runs the two explanation lines with `Talk3`/`Talk1` gestures and
+  returns to `Idle_Breathing` when done; `phoneShouldShow()` covers `intro_phone/hold/tap/put`.
+  The menu and the contact cards stay open.
+- Left-side contact cards (`viewer/ui/portfolio.js` / `hero-ui/src/components/PortfolioMenu.tsx`):
+  three liquid-glass pills — Telegram, Instagram, Почта — in `.portfolio-socials`, moved to
+  the **left** below the panel by inline overrides in `viewer/hero.html`
+  (`left: max(4vw, calc(50% - 690px)); right: auto`, mobile keeps row at bottom; backing
+  `.portfolio-social-dots` moved left with mask at 28% 48%). Each has its own `GlassLayer`
+  (`data-glass-host`) and icon/arrow. Since they live inside `#portfolio-ui`, they are hidden
+  with the menu at first; the mount-time `.portfolio-social-item` animation is overridden to
+  `animation: none` and re-triggered on `#portfolio-ui.is-open` (`portfolio-social-in-left`,
+  720 ms, delay 300 ms + `var(--i) * 120ms`, slide from x−46 px / blur 8 px with backing dots
+  fading in), so they enter together with the menu instead of having already finished while
+  hidden. Explanation line 2 says «А слева — способы связи…».
+- Liquid-glass reveal (CSS animation on `#portfolio-ui.is-open`, 720 ms strong ease-out
+  `cubic-bezier(0.23, 1, 0.32, 1)`): the panel blooms from `translateY(26px) scale(0.94)` with
+  a soft overshoot to `scale(1.008)` and settles at 1; active slide title/body stagger in
+  (+140/180 ms, 480 ms, 10 px rise); backdrop and dot field fade and glide down from −14 px.
+  Reduced-motion drops the transforms/animations and keeps a plain fade.
+- After opening, `setMenuOpen(true)` dispatches `glass-measure` to every `[data-glass-host]`
+  (next frame and after 760 ms) so the WebGL liquid-glass layers (panel + two arrow buttons +
+  three social pills) recalculate against the new geometry. Replay calls `setMenuOpen(false)`
+  and the whole intro repeats (contacts hide too because the host is hidden).
+- QA run (`?nodevtools=1&speed=10/20`, headless Chromium): initial `#portfolio-ui`
+  `visibility: hidden`, `aria-hidden="true"`, no socials visible; states logged:
+  `waving Wave_Greeting(line 0) → talking Talk1/2/3 → talking Talk1(line 4 «Начинаем?») →
+  intro_phone PhoneTake → intro_hold PhoneHold → intro_tap PhoneButtonTap (menu opens) →
+  intro_put PhonePutAway → talking Talk3(line 0 «Сверху — меню…») → talking Talk1(line 1
+  «А слева — способы связи…») → idle Idle_Breathing`. Opened DOM: `.portfolio-social-item`
+  animation `portfolio-social-in-left`, all 3 social links `data-glass-ready` with labels
+  Telegram/Instagram/Почта and glass rects on the left (x≈51–397, 346×71 px at 1280×860);
+  panel `opacity: 1`, 6 glass canvases, zero console errors. Screenshots confirm menu on
+  top, contacts on the left, and the explanation bubble above the mascot.
+
+## Stage 11 — second entrance: green portal + portal gun
+
+- Assets: `green_portal.glb` and `ricks_portal_gun.glb` from `~/Downloads` copied to
+  `viewer/portal.glb`, `viewer/portal_gun.glb` (and `assets/` copies). Portal: 14 meshes,
+  286k tris, 512 px swirl texture, no animations; gun: 3 meshes, 6.2k tris, 1024 px palette
+  texture, glass + blob materials, no animations.
+- Both entrances live on one page and alternate every run: `pickEntry()` reads the last entry
+  from the `chibi_entry` cookie and picks the other one (random on the first ever visit);
+  «ещё раз» calls `startSequence(true)` which flips `fall ↔ portal`. `?entry=portal` /
+  `?entry=fall` (or `?portal=1`) force the initial entry for QA and also force the full intro.
+  `stage.dataset.entry` exposes the active one. All six assets (mascot, button, phone, sofa,
+  portal, gun) are loaded together behind the loader before starting so any replay/entry
+  switch is instant.
+- Cookies / returning visitor skip (`chibi_seen=1`, `chibi_seen_at=<ms>`, `chibi_entry=fall|
+  portal`; `max-age=31536000`, `path=/`, `SameSite=Lax` written through `readCookie`/
+  `writeCookie`): on the first visit the chosen entrance runs and `chibi_seen=1` is written
+  as it launches, so a reload does not replay the whole intro. `maybeStart()` detects
+  `hasSeenIntro()` and calls `startRestoredState()` instead: no entrance, monologue, phone or
+  menu bloom — immediately `idle / Idle_Breathing` at centre, no quote bubble,
+  `stage.dataset.restored = '1'`, menu + left contact cards open and glass-ready (same
+  final screen). «ещё раз» plays the opposite full entrance; `?intro=1` (or an entry override)
+  forces the full intro even with the cookie. `localStorage`/`sessionStorage` are no longer
+  used.
+- Loading screen + warm-up (fixes the hitch when the character first appears from the
+  portal): `#loader` is an opaque white overlay (spinner, «Загружаю Чиби…», progress bar fed
+  by `THREE.LoadingManager` via the shared `loadingManager`). `maybeStart()` waits for all six
+  flags, then `warmUpScene()` temporarily makes every prop (model, button, phone, portal,
+  halo, gun, sofa) visible behind the loader, sets portal scale to full size, calls
+  `renderer.compile(scene, camera)` and renders two frames so all buffers, textures, shadow
+  maps and material shader programs (including portal light + transparent gun glass) are
+  uploaded/compiled before reveal; then props are reset/hidden. Loader fades out (300 ms) and
+  the chosen entrance starts after 340 ms.
+- Portal prop (`portalRoot → tilt → portalSpin → norm`): source portal lies flat in XZ;
+  normalized to disc diameter 1 and tilted `rotation.x = Math.PI/2` so it stands vertically
+  in XY facing the camera (+Z); placed at `(0, 0.67, −0.52)`; `PORTAL_DIAMETER = 1.34` (a
+  little taller than the 1.0 m mascot). It spins continuously around its normal at
+  `PORTAL_SPIN_SPEED = 2.4 rad/s` while visible. Texture gets SRGB + anisotropy + green
+  emissive; a radial green halo sprite behind it and a green PointLight in front add glow.
+- Entrance sequence (`startPortalSequence`, states via `#stage.dataset.state`):
+  1. `portal_opening` (0.86 s): portal scales `0 → 1` with ease-out cubic (`1 − (1−k)³`),
+     character hidden.
+  2. `portal_emerge` (1.55 s): character appears behind the portal plane at z = −0.98 and
+     walks toward the camera to screen centre z = 0 using `WalkPhone` (right arm holding the
+     prop at chest), while the portal keeps spinning.
+  3. `portal_closing` (0.72 s): at centre the portal scales back `1 → 0` using the
+     time-reversed curve `1 − k³`, halo/light fade (`Idle_Friendly` body pose).
+  4. `portal_stow` (2.0 s): `PhonePutAway` — right hand reaches behind the back; the gun
+     hides at clip time 0.55 s (same stow cut-off as the phone).
+  5. `talking`: at `PhonePutAway` finished the exact same `DIALOGUE` (lines 0–4 incl.
+     «Начинаем?») starts via `startScript(DIALOGUE, startPhoneIntro)`, so the phone tap →
+     menu bloom → contact cards → explanation flow is identical.
+- Portal gun prop: normalized to `GUN_LENGTH = 0.33` (smaller, fits the chibi hand);
+  pivot moved to the **middle of the handle grip** — measured from the GLB bounds: grip
+  ≈ `(0, −1.06, −2.44)` from the box centre, so `obj.position = (-cx, -cy + 0.367·h,
+  -cz + 0.472·len)` places the handle in the palm, not the barrel/base. Follows `palm.R`
+  every frame like the phone with `GUN_OFFSET (0.030, 0.028, 0.030)` and `GUN_TILT
+  Euler(−0.12, −1.12, −0.36)` in character space; shown only during `portal_emerge`,
+  `portal_closing` and `portal_stow` before 0.55 s; castShadow enabled; glass material
+  softened (opacity 0.46, depthWrite false) and blob gets green emissive.
+- Replay (`ещё раз`) switches the entrance (`fall ↔ portal`), hides menu/socials, resets
+  portal/gun via `abortSofaSequence()` and starts the other entrance's full flow.
+- Verified in headless Chromium (screenshots + state log): loader shown initially
+  («Загружаю Чиби…»), hidden before start; entry sequence alternates
+  `fall → portal → fall` across replays and reloads (`stage.dataset.entry`); forced
+  `?entry=portal` runs `portal_opening → portal_emerge (WalkPhone, rootZ −0.98 → 0) →
+  portal_closing (Idle_Friendly, portal shrinks) → portal_stow (PhonePutAway) → talking
+  Idle_Friendly → Talk1/2/3 → Talk1 «Начинаем?» → intro_phone → intro_tap (menu opens) →
+  intro_put → menu explanation → idle`; screenshots show the upright spinning green portal
+  (~1.3× the mascot), the character walking out gripping the gun by its handle, portal
+  closing behind him, gun stowed behind his back (absent during the monologue), then the
+  same menu and left-side contacts; zero console errors. Cookie QA: first load wrote
+  `chibi_seen=1` + `chibi_entry`; reload showed loader then directly restored
+  `state: idle`, `restored: 1`, `menu: open`, socials `x≈51`, quote hidden, 6 glass canvases
+  ready; «ещё раз» switched entry, set `restored: 0`, `menu: hidden`, and started the other
+  entrance.

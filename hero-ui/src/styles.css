@@ -1,0 +1,479 @@
+@import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+.portfolio-demo {
+  min-height: 100vh;
+  background: #ffffff;
+}
+
+/* Overlay is click-through: only the menu panel takes the pointer, so the mascot stays usable. */
+.portfolio-ui {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #0c0e10;
+  font-family: 'Onest', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* White only: a soft dot field sits behind the glass so the lens has something to bend. */
+.portfolio-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.portfolio-dots {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 54vh;
+  background-image: radial-gradient(circle, rgba(14, 16, 18, 0.15) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+}
+
+/* One wide soap-bubble slab above the mascot: a real liquid-glass layer + sliding content. */
+.portfolio-panel {
+  position: absolute;
+  left: max(4vw, calc(50% - 690px));
+  right: max(4vw, calc(50% - 690px));
+  top: clamp(58px, 8vh, 78px);
+  height: clamp(226px, 33vh, 320px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: clamp(30px, 3.4vw, 48px);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 30px rgba(255, 255, 255, 0.6),
+    inset 0 0 80px rgba(180, 186, 192, 0.12),
+    0 2px 10px rgba(15, 18, 22, 0.05),
+    0 28px 80px rgba(15, 18, 22, 0.08);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.portfolio-panel.is-dragging {
+  cursor: grabbing;
+}
+
+.portfolio-viewport {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.portfolio-track {
+  display: flex;
+  height: 100%;
+  transition: transform 850ms cubic-bezier(0.77, 0, 0.18, 1);
+  will-change: transform;
+  pointer-events: auto;
+}
+
+.portfolio-track.is-snapping,
+.portfolio-panel.is-dragging .portfolio-track {
+  transition: none;
+}
+
+.portfolio-slide {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.portfolio-slide__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(18px, 4vw, 64px);
+  padding: clamp(46px, 6.6vh, 62px) clamp(24px, 4vw, 56px) clamp(62px, 8.6vh, 78px);
+}
+
+.portfolio-slide__title {
+  margin: 0;
+  font-family: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2.8rem, 7.6vw, 7.8rem);
+  font-weight: 500;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  color: #0c0e10;
+  transform-origin: left center;
+  transition: transform 850ms cubic-bezier(0.77, 0, 0.18, 1), opacity 650ms ease, filter 650ms ease;
+}
+
+.portfolio-slide[data-offset='0'] .portfolio-slide__title {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  filter: blur(0);
+}
+
+.portfolio-slide:not([data-offset='0']) .portfolio-slide__title {
+  transform: translate3d(calc(var(--offset) * 7vw), 16px, 0) scale(0.96);
+  opacity: 0.18;
+  filter: blur(5px);
+}
+
+.portfolio-slide__body {
+  flex: 0 0 clamp(200px, 28%, 330px);
+  margin: 0;
+  font-size: clamp(0.9rem, 1.05vw, 1.02rem);
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(12, 14, 16, 0.58);
+  transition: transform 850ms cubic-bezier(0.77, 0, 0.18, 1), opacity 650ms ease, filter 650ms ease;
+}
+
+.portfolio-slide[data-offset='0'] .portfolio-slide__body {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  filter: blur(0);
+}
+
+.portfolio-slide:not([data-offset='0']) .portfolio-slide__body {
+  transform: translate3d(calc(var(--offset) * 9vw), 14px, 0);
+  opacity: 0;
+  filter: blur(4px);
+}
+
+.portfolio-counter {
+  position: absolute;
+  left: clamp(24px, 4vw, 56px);
+  top: clamp(16px, 2.4vh, 26px);
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(12, 14, 16, 0.36);
+}
+
+.portfolio-counter__value {
+  display: inline-block;
+  color: #0c0e10;
+  animation: portfolio-counter-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes portfolio-counter-in {
+  from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+.portfolio-dots-nav {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(18px, 2.9vh, 30px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.portfolio-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid rgba(12, 14, 16, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(15, 18, 22, 0.06);
+  cursor: pointer;
+  transition: width 450ms cubic-bezier(0.2, 0.8, 0.2, 1), background 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
+}
+
+.portfolio-dot:hover {
+  border-color: rgba(12, 14, 16, 0.36);
+}
+
+.portfolio-dot.is-active {
+  width: 30px;
+  border-color: rgba(12, 14, 16, 0.82);
+  background: rgba(12, 14, 16, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(15, 18, 22, 0.14);
+}
+
+.portfolio-dot:focus-visible {
+  outline: 2px solid #0c0e10;
+  outline-offset: 4px;
+}
+
+.portfolio-arrows {
+  position: absolute;
+  right: clamp(18px, 3vw, 40px);
+  bottom: clamp(12px, 2vh, 22px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.portfolio-arrow {
+  width: 3rem;
+  padding: 0;
+  color: #0c0e10;
+}
+
+
+.portfolio-social-dots {
+  position: absolute;
+  left: 0;
+  top: 44%;
+  width: min(34vw, 470px);
+  height: 56vh;
+  background-image: radial-gradient(circle, rgba(14, 16, 18, 0.15) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 78% 78% at 28% 48%, #000 18%, transparent 76%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 78% at 28% 48%, #000 18%, transparent 76%);
+}
+
+/* Stacked social links on the left of the mascot, in the same liquid glass as the menu. */
+.portfolio-socials {
+  position: absolute;
+  left: max(4vw, calc(50% - 690px));
+  top: calc(clamp(58px, 8vh, 78px) + clamp(226px, 33vh, 320px) + clamp(94px, 14vh, 132px));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: clamp(286px, 27vw, 350px);
+  pointer-events: none;
+}
+
+.portfolio-social-item {
+  pointer-events: auto;
+  animation: portfolio-social-in 820ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(420ms + var(--i) * 130ms);
+}
+
+@keyframes portfolio-social-in {
+  from { opacity: 0; transform: translate3d(-46px, 10px, 0) scale(0.96); filter: blur(8px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+
+.portfolio-social {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: calc(clamp(46px, 6.4vh, 62px) + 16px);
+  padding: 8px 16px 8px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 24px rgba(255, 255, 255, 0.55), 0 16px 44px rgba(15, 18, 22, 0.07);
+  color: #0c0e10;
+  text-decoration: none;
+  cursor: pointer;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.portfolio-social:focus-visible {
+  outline: 2px solid #0c0e10;
+  outline-offset: 4px;
+}
+
+.portfolio-social__badge {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(46px, 6.4vh, 62px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #ffffff 0%, rgba(255, 255, 255, 0.92) 38%, rgba(244, 246, 248, 0.78) 72%, rgba(226, 230, 234, 0.7) 100%);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -6px 14px rgba(180, 186, 192, 0.14), 0 4px 12px rgba(15, 18, 22, 0.08);
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.portfolio-social__badge svg {
+  display: block;
+  width: clamp(18px, 2.2vh, 23px);
+  height: clamp(18px, 2.2vh, 23px);
+}
+
+.portfolio-social__dot {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #0c0e10;
+  box-shadow: 0 1px 3px rgba(15, 18, 22, 0.18);
+}
+
+.portfolio-social__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.portfolio-social__title {
+  overflow: hidden;
+  font-family: 'Onest', ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(0.9rem, 1.12vw, 1.05rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #0c0e10;
+}
+
+.portfolio-social__handle {
+  overflow: hidden;
+  font-family: 'Onest', ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(0.76rem, 0.92vw, 0.86rem);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(12, 14, 16, 0.48);
+}
+
+.portfolio-social__arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: #0c0e10;
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.portfolio-social__arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.portfolio-social:hover .portfolio-social__arrow {
+  transform: translateX(4px);
+}
+
+.portfolio-social:hover .portfolio-social__badge {
+  transform: scale(1.05);
+}
+
+@media (max-width: 760px) {
+  .portfolio-panel {
+    left: 4vw;
+    right: 4vw;
+    top: clamp(58px, 8vh, 72px);
+    height: clamp(300px, 37vh, 344px);
+    border-radius: 30px;
+  }
+
+  .portfolio-slide__content {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 54px 22px 82px;
+  }
+
+  .portfolio-slide__title {
+    font-size: clamp(2.6rem, 12.4vw, 3.9rem);
+  }
+
+  .portfolio-slide__body {
+    flex: none;
+    width: 100%;
+    max-width: 34ch;
+    font-size: 0.92rem;
+    line-height: 1.48;
+  }
+
+  .portfolio-counter {
+    left: 22px;
+    top: 20px;
+  }
+
+  .portfolio-dots-nav {
+    left: 22px;
+    bottom: 26px;
+    transform: none;
+  }
+
+  .portfolio-arrows {
+    right: 16px;
+    bottom: 16px;
+    gap: 10px;
+  }
+
+
+  .portfolio-social-dots {
+    display: none;
+  }
+
+  .portfolio-socials {
+    right: 4vw;
+    bottom: 16px;
+    left: 4vw;
+    top: auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: auto;
+  }
+
+  .portfolio-social {
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    padding: 5px;
+    gap: 0;
+  }
+
+  .portfolio-social__badge {
+    width: 44px;
+  }
+
+  .portfolio-social__badge svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .portfolio-social__text,
+  .portfolio-social__arrow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-social-item {
+    animation: none;
+  }
+
+  .portfolio-track,
+  .portfolio-slide__title,
+  .portfolio-slide__body {
+    transition-duration: 0.01ms;
+  }
+
+  .portfolio-counter__value {
+    animation: none;
+  }
+}

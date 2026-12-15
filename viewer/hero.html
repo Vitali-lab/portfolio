@@ -1,0 +1,2087 @@
+<!doctype html>
+<!--
+                ░░░░░░     ░▒▒▒▒▒░
+            ░░▒▒▓▓▓▓▒▒▒░░▒▓▓▓▓▓▓▓▓▒▒░
+         ░░▒▓▓▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓▓▓▓▒▒▒▓▓▒▒▒░░
+       ░▒▓▓▓▓▓▓▓▒▒▒▒▒▒▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒░
+     ░▓▓▓▓▒▒▓▓▓▓▓▒▒▒▒▒▓▓▓▓▒▓▓▓▓▒▓▒▒▒▒▒▒▒▒▒▒░▒░
+     ▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒▒▒▓▓▓▓▒▒▓▓▒▒▒▓▒▒▒▒▒▒▒▒▒▒░▒▒░
+    ▒▓▒▓▓▓▒▒▒▒▒▒▒▒▒▒▒▒▒▓▓▒▒▒▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░░░░
+ ░▒▒▓▒▒▒▓▒▒▒▒▒▒▒▒▒▓▓▓▓▓▓▓▓▒▒▒▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░▒▒
+ ▒▓▓▓▓▓▓▒▒▒▒▒▒▒▓▓▓▓▓▓▓▓▓▓▓▓▒▒▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░░░░░░
+ ▒▓▒▓▓▓▓▒▓▓▒▒▒▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░▒▒░
+ ▒▒▒▓▒▓▓▓▓▒▒▒▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░▒░
+ ░▒▒▒▒▓▒▒▓▓▓▓▓▒▒▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒▒▒▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+  ░▓▓▓▒▓▓▒▒▒▓▓▒▒▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒▒▒▒░
+   ░▓▓▓▓░   ▓▒▓▓▓▓▓▓▓▓▓▓▓▓▒     ░▒▓▒▓▓▓▓▒▒▒▒▒▓▒▒▒▒▓░
+     ░▓▓▒░░▓▓ ▒▓▓▓▓▓▓▓▓▓▓▓▓░░▒▓░  ▓▓▒▓▓▒▒▒▒▒▒▒▒▒▒▒░
+     ░▓▓█████▓▒▓▓▓▓▓▓▓▓▓▓▓▓█████▓██▓▓▓▓▒▒▒▒▒▒▒▓▒▓▒
+     ░▓▓▓▓█▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▓▓███▓▓▓▓▓▒▒▒▒▒▒▓▓▓▓▒
+      ▒▓▒▒▒▒▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▓▓▓▓▒▒▒▒▒▒▒▒▒░
+      ░▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒░
+       ░▒▒▒▓▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░▒░
+           ░░▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░░░░
+                  ░▒▒░▒▒▒▒░▒█░
+             ░░░░▒▒▒░  ░░░░▒▓▓▒▒░░░
+           ░▒▒▒▒▒░░▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░░
+         ░▒▓▓▓▓▒▒░░▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒▒▒▒░
+        ░▒▒░▒▒▒▒▒▓▓▓▓▒▓▓▓▓▓▓▒▒▒▒▒▒▓▓▒▒▒▒▒░
+        ░▓▒▒▒▒ ░░░░░░░░▒░░░░▒░▒▒▒▒▒  ░▒▒▒▒▓░
+        ░▓▓▓▒▓  ▒▒░░▒░▒░░░░▒▒▒▒▒▒▒▒░ ▒▓▓▓▓▓
+        ▒▓▒▒▒▒ ░▒▒░▒▒░▒░░▒░▒▒▒▒▒▒▒▒░ ░▓▓▓▒▒░
+        ▒▓▒▒░  ▒▒▒▒▒▒▒▒▒▒▒▒▒░░░░▒▒▒░  ▒▒▒▒▒░
+        ░▒░░░ ░▓▒░░▒░░░▒▒▒▒▒▒░░▒▓▓▓▒░ ░░░░░
+        ░░░▒░ ░█▓▒▒▒▒▒▓▓▓▓▓▓▓▓▓▓▓███░ ░░ ░░
+        ░▒█▒  ▓█▒ ▒▓███████▓█░  ░██▒░ ░░ ░░
+       ░▒▒▓░ ▒██▓▒▒▒██████▒▒█▓ ▓███▓▓░   ░░
+       ░░░   ▓██░░▒███████▒▒▓█▒▓█████░  ░░░
+            ░▓██▒▓███████░▓██████████▓░ ░░░
+             ████████████ ▒▓▓▓▓▓██████
+             █▒░▒▓█████▒▒  ▓▓▓▓██████▓▒
+             ▒  ▒███████░ ░██▒░░███████
+                  ░▒▓▓▓▒   ▓▓░░░░ ░░▒▓░
+                 ▒  ░░
+                ░██▓▒
+
+        код превратился в символы 😄
+        открой Elements — там рисунок
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Маскот — приветствие</title>
+<link rel="stylesheet" href="./ui/portfolio.css" />
+<style>
+  :root { --ink:#111417; --line:#e5e7eb; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #fff; color: var(--ink);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+
+  .quote-anchor {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    pointer-events: none; will-change: transform;
+    transform: translate3d(50vw, 30vh, 0);
+  }
+  .quote {
+    position: absolute; left: 0; top: 0;
+    transform: translate(-50%, calc(-100% + 8px)) scale(.96);
+    width: max-content; max-width: min(86vw, 440px);
+    background: #fff; border: 1px solid var(--line); border-radius: 18px;
+    padding: 13px 21px 14px;
+    box-shadow: 0 18px 40px rgba(17,20,23,.12), 0 2px 6px rgba(17,20,23,.06);
+    font-size: clamp(16px, 1.75vw, 22px); font-weight: 600; letter-spacing: -0.01em;
+    line-height: 1.35; text-align: center; white-space: normal;
+    opacity: 0; pointer-events: none;
+    transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1);
+  }
+  .quote::after {
+    content: ""; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 16px;
+    background: #fff; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .quote.show { opacity: 1; transform: translate(-50%, -100%) scale(1); pointer-events: auto; cursor: pointer; }
+  .cursor {
+    display: inline-block; width: .55em; margin-left: 1px; text-align: left;
+    font-weight: 400; color: #6b7280;
+    animation: blink 0.85s steps(1) infinite;
+  }
+  .quote.done .cursor { animation: none; opacity: 0; }
+  @keyframes blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+
+  .replay {
+    position: absolute; right: 18px; top: 18px; border: 1px solid var(--line); background: #fff;
+    border-radius: 12px; padding: 8px 12px; font: inherit; font-size: 13px; color: #4b5563;
+    cursor: pointer; opacity: .45; transition: opacity .2s;
+  }
+  .replay:hover { opacity: 1; }
+
+  /* Portfolio menu: hidden at first, blooms out of the phone tap with a liquid-glass reveal. */
+  #portfolio-ui { visibility: hidden; pointer-events: none; }
+  #portfolio-ui.is-open { visibility: visible; }
+  #portfolio-ui .portfolio-ui { opacity: 0; transition: opacity 280ms ease-out; }
+  #portfolio-ui.is-open .portfolio-ui { opacity: 1; }
+  #portfolio-ui .portfolio-backdrop { opacity: 0; transition: opacity 420ms ease-out; }
+  #portfolio-ui.is-open .portfolio-backdrop { opacity: 1; transition-delay: 60ms; }
+  #portfolio-ui .portfolio-dots {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+    transition: opacity 420ms ease-out, transform 620ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  #portfolio-ui.is-open .portfolio-dots {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay: 80ms, 80ms;
+  }
+  #portfolio-ui .portfolio-panel { opacity: 0; }
+  #portfolio-ui.is-open .portfolio-panel {
+    opacity: 1;
+    transform-origin: 50% 120%;
+    animation: portfolio-glass-in 720ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__title {
+    animation: portfolio-copy-in 480ms cubic-bezier(0.23, 1, 0.32, 1) 140ms backwards;
+  }
+  #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__body {
+    animation: portfolio-copy-in 480ms cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
+  }
+  @keyframes portfolio-glass-in {
+    0% { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.94); }
+    62% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.008); }
+    82% { transform: translate3d(0, 1px, 0) scale(0.998); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes portfolio-copy-in {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  /* Social contact cards on the left: animate when the menu opens. */
+  #portfolio-ui .portfolio-social-dots {
+    left: 0;
+    right: auto;
+    -webkit-mask-image: radial-gradient(ellipse 78% 78% at 28% 48%, #000 18%, transparent 76%);
+    mask-image: radial-gradient(ellipse 78% 78% at 28% 48%, #000 18%, transparent 76%);
+    opacity: 0;
+    transition: opacity 480ms ease-out;
+  }
+  #portfolio-ui.is-open .portfolio-social-dots { opacity: 1; transition-delay: 220ms; }
+  #portfolio-ui .portfolio-socials {
+    left: max(4vw, calc(50% - 690px));
+    right: auto;
+  }
+  @media (max-width: 760px) {
+    #portfolio-ui .portfolio-socials {
+      left: 4vw;
+      right: 4vw;
+      top: auto;
+      bottom: 16px;
+    }
+  }
+  #portfolio-ui .portfolio-social-item { animation: none; }
+  #portfolio-ui.is-open .portfolio-social-item {
+    animation: portfolio-social-in-left 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(300ms + var(--i, 0) * 120ms);
+  }
+  @keyframes portfolio-social-in-left {
+    from { opacity: 0; transform: translate3d(-46px, 10px, 0) scale(0.96); filter: blur(8px); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #portfolio-ui.is-open .portfolio-panel,
+    #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__title,
+    #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__body,
+    #portfolio-ui.is-open .portfolio-social-item {
+      animation: none;
+    }
+    #portfolio-ui .portfolio-dots { transition: opacity 200ms ease-out; transform: none; }
+    #portfolio-ui.is-open .portfolio-dots { transform: none; }
+  }
+
+  /* Loading screen: covers asset loading + WebGL warm-up so entrances start without a hitch. */
+  #loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #fff;
+    color: #111417;
+    font: 500 14px/1.2 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: -0.01em;
+    transition: opacity 300ms ease-out, visibility 300ms ease-out;
+  }
+  #loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loader__orb {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid rgba(12, 14, 16, 0.1);
+    border-top-color: #111417;
+    animation: loader-spin 800ms linear infinite;
+  }
+  .loader__text { color: rgba(12, 14, 16, 0.52); }
+  .loader__bar {
+    width: 148px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(12, 14, 16, 0.08);
+    overflow: hidden;
+  }
+  .loader__bar i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #111417;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 240ms ease-out;
+  }
+  @keyframes loader-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .loader__orb { animation-duration: 2s; }
+  }
+</style>
+</head>
+<body>
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader__orb" aria-hidden="true"></div>
+  <div class="loader__text">Загружаю Чиби…</div>
+  <div class="loader__bar" aria-hidden="true"><i id="loaderBar"></i></div>
+</div>
+<div id="stage"></div>
+<div id="portfolio-ui" aria-hidden="true"></div>
+<div class="quote-anchor" id="quoteAnchor"><div class="quote" id="quote" role="status" aria-live="polite"><span id="quoteText"></span><span class="cursor" id="quoteCursor">▍</span></div></div>
+<button class="replay" id="replay">ещё раз</button>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const stage = document.getElementById('stage');
+const quoteAnchor = document.getElementById('quoteAnchor');
+const quote = document.getElementById('quote');
+const quoteText = document.getElementById('quoteText');
+const quoteCursor = document.getElementById('quoteCursor');
+const replayBtn = document.getElementById('replay');
+const portfolioUi = document.getElementById('portfolio-ui');
+const loaderEl = document.getElementById('loader');
+const loaderBar = document.getElementById('loaderBar');
+
+const params = new URLSearchParams(location.search);
+const TIME_SCALE = Math.max(0.05, Math.min(20, parseFloat(params.get('speed') || '1') || 1));
+const CHARACTER_SPEED = 1.22; // snappier character animation & movement (clips + root motion)
+const IDLE_DELAY = Math.max(0.5, parseFloat(params.get('idle') || '60') || 60) * 1000;
+const FORCE_BUTTON_TEST = params.get('button') === '1';
+const FORCE_SOFA_TEST = params.get('sofa') === '1';
+// Both entrances live on one page: each run (and each reload) alternates fall ↔ portal.
+// QA override: ?entry=portal / ?entry=fall (or ?portal=1) forces the first entrance.
+const ENTRY_OVERRIDE = (() => {
+  const e = (params.get('entry') || '').toLowerCase();
+  if (e === 'portal' || params.get('portal') === '1') return 'portal';
+  if (e === 'fall') return 'fall';
+  return null;
+})();
+let entryMode = 'fall';
+const COOKIE_MAX_AGE = 31536000; // 1 year
+function readCookie(name) {
+  try {
+    for (const part of document.cookie.split(';')) {
+      const eq = part.indexOf('=');
+      if (eq < 0) continue;
+      if (part.slice(0, eq).trim() === name) return decodeURIComponent(part.slice(eq + 1).trim());
+    }
+  } catch (e) {}
+  return null;
+}
+function writeCookie(name, value) {
+  try {
+    document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+  } catch (e) {}
+}
+function hasSeenIntro() {
+  return readCookie('chibi_seen') === '1';
+}
+function markIntroSeen() {
+  writeCookie('chibi_seen', '1');
+  writeCookie('chibi_seen_at', String(Date.now()));
+}
+function pickEntry(alternate) {
+  if (!alternate && ENTRY_OVERRIDE) return ENTRY_OVERRIDE;
+  const last = readCookie('chibi_entry');
+  if (last === 'portal') return 'fall';
+  if (last === 'fall') return 'portal';
+  return Math.random() < 0.5 ? 'portal' : 'fall';
+}
+function setEntry(mode) {
+  entryMode = mode === 'portal' ? 'portal' : 'fall';
+  writeCookie('chibi_entry', entryMode);
+  stage.dataset.entry = entryMode;
+}
+const DEVTOOLS_ENABLED = params.get('nodevtools') !== '1';
+// Captured before any resize: the normal browser chrome/sidebar gap varies by
+// window/embedded browser, so DevTools is detected as an *increase* over baseline.
+const DEVTOOLS_BASE_W = window.outerWidth - window.innerWidth;
+const DEVTOOLS_BASE_H = window.outerHeight - window.innerHeight;
+
+// ---------------------------------------------------------------- renderer / scene
+const loadingManager = new THREE.LoadingManager();
+loadingManager.onProgress = (_url, loadedCount, totalCount) => {
+  if (!loaderBar) return;
+  const ratio = totalCount > 0 ? Math.min(1, loadedCount / totalCount) : 0;
+  loaderBar.style.transform = `scaleX(${ratio.toFixed(3)})`;
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+stage.appendChild(renderer.domElement);
+const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
+const LOOK = new THREE.Vector3(0, 1.40, 0);
+const HOME = new THREE.Vector3(0.24, 0.5, 7.2);
+camera.position.copy(HOME);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.5;
+
+const key = new THREE.DirectionalLight(0xffffff, 1.1);
+key.position.set(-1.4, 2.4, 2.2);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -1.1, right: 1.1, top: 1.8, bottom: -0.5 });
+key.shadow.bias = -0.0004;
+key.shadow.radius = 4;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xbfe3ff, 0.5);
+rim.position.set(1.8, 1.4, -1.6);
+scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe9edf2, 0.55));
+
+// soft contact shadow texture (character + sofa floor shadows)
+function shadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const rad = g.createRadialGradient(128, 128, 4, 128, 128, 122);
+  rad.addColorStop(0, 'rgba(17,20,23,0.55)');
+  rad.addColorStop(0.5, 'rgba(17,20,23,0.2)');
+  rad.addColorStop(1, 'rgba(17,20,23,0)');
+  g.fillStyle = rad;
+  g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+const shadowTex = shadowTexture();
+const blob = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: shadowTex, transparent: true, depthWrite: false, opacity: 0
+}));
+blob.position.set(0, 0.012, 0.02);
+blob.scale.set(0.9, 0.32, 1);
+scene.add(blob);
+
+const sofaShadow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: shadowTex, transparent: true, depthWrite: false, opacity: 0
+}));
+sofaShadow.position.set(0, 0.011, 0);
+sofaShadow.scale.set(1.15, 0.38, 1);
+sofaShadow.visible = false;
+scene.add(sofaShadow);
+
+// characterRoot owns world placement (fall height, walking to the sofa, sitting)
+const characterRoot = new THREE.Group();
+scene.add(characterRoot);
+
+// ---------------------------------------------------------------- constants
+const FALL_HEIGHT = 2.25;
+const FALL_CONTACT_TIME = 0.8;
+const TYPING_CPS = 30;
+
+// Bigger mini-sofa, turned slightly left ("развернуть левее") on screen-right.
+const SOFA_SCALE = 0.44;
+const SOFA_X = 0.62;
+const SOFA_Z = -0.02;
+const SOFA_YAW = -0.32;
+const SOFA_ENTER_FROM_X = SOFA_X + 5.2; // drives in from the right side of the screen
+const SOFA_ENTER_TIME = 1.2;
+const SOFA_SLIDE_TIME = 1.15;
+const HOP_START = 8 / 30;
+const HOP_END = 25 / 30;
+const HOP_ARC = 0.11;
+const SOFA_TAP_TIME = 0.42;
+
+function sofaWorld(lx, lz) {
+  const s = Math.sin(SOFA_YAW), c = Math.cos(SOFA_YAW);
+  return { x: SOFA_X + lx * c + lz * s, z: SOFA_Z - lx * s + lz * c };
+}
+const SEAT_POS = sofaWorld(0, 0.175);  // perched forward so knees/shins clear the cushion and feet dangle
+const STAND_POS = sofaWorld(0, 0.60);  // standing spot in front of the sofa (clear of the front edge)
+
+// Short curved walk path around the sofa's front-left corner (cubic Bezier in XZ).
+// Total length ~0.84 m instead of the old 1.28 m waypoint detour; the character keeps
+// moving while turning (no stop-and-turn phases).
+const WALK_TIME = 1.35;
+const WALK_BACK_TIME = 1.3;
+const WALK_P0 = { x: 0, z: 0 };
+const WALK_P1 = { x: -0.18, z: 0.54 };
+const WALK_P2 = { x: 0.38, z: 0.42 };
+const WALK_P3 = { x: STAND_POS.x, z: STAND_POS.z };
+
+function walkBezier(t, reverse = false) {
+  const u = reverse ? 1 - t : t;
+  const v = 1 - u;
+  const x = v*v*v*WALK_P0.x + 3*v*v*u*WALK_P1.x + 3*v*u*u*WALK_P2.x + u*u*u*WALK_P3.x;
+  const z = v*v*v*WALK_P0.z + 3*v*v*u*WALK_P1.z + 3*v*u*u*WALK_P2.z + u*u*u*WALK_P3.z;
+  const dx = 3*v*v*(WALK_P1.x - WALK_P0.x) + 6*v*u*(WALK_P2.x - WALK_P1.x) + 3*u*u*(WALK_P3.x - WALK_P2.x);
+  const dz = 3*v*v*(WALK_P1.z - WALK_P0.z) + 6*v*u*(WALK_P2.z - WALK_P1.z) + 3*u*u*(WALK_P3.z - WALK_P2.z);
+  const yaw = reverse ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
+  return { x, z, yaw };
+}
+
+function dampAngle(current, target, k) {
+  const d = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + d * k;
+}
+
+// phone sits naturally in the right palm, tilted back toward the character's eyes
+const PHONE_SCALE_H = 0.145;
+const PHONE_OFFSET = new THREE.Vector3(0.020, 0.038, 0.018);
+const PHONE_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.95, 0.10, -0.10, 'XYZ'));
+
+// Portal entrance (second appearance): vertical green portal facing the camera behind him.
+const PORTAL_DIAMETER = 1.34; // slightly taller than the 1.0 m mascot
+const PORTAL_Y = 0.67;
+const PORTAL_Z = -0.52;
+const PORTAL_START_Z = -0.98; // character starts behind the portal plane and walks out toward the camera
+const PORTAL_OPEN_TIME = 0.86;
+const PORTAL_EMERGE_TIME = 1.55;
+const PORTAL_CLOSE_TIME = 0.72;
+const PORTAL_SPIN_SPEED = 2.4; // rad/s, keeps spinning while open
+const GUN_LENGTH = 0.33;
+const GUN_OFFSET = new THREE.Vector3(0.030, 0.028, 0.030);
+const GUN_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, -1.12, -0.36, 'XYZ'));
+
+const DIALOGUE = [
+  { text: 'Привет, как дела?', gesture: null, hold: 1.5 },
+  { text: 'Я Чиби — маленький помощник на твоём сайте.', gesture: 'Talk1', hold: 1.2 },
+  { text: 'Люблю, когда интерфейсы живые, тёплые и понятные.', gesture: 'Talk2', hold: 1.2 },
+  { text: 'Могу показать проекты или просто поболтать о дизайне.', gesture: 'Talk3', hold: 1.4 },
+  { text: 'Начинаем?', gesture: 'Talk1', hold: 1.15 },
+];
+// After the menu blooms in, the mascot explains what's on screen.
+const MENU_EXPLANATION = [
+  { text: 'Сверху — меню: листай стрелками или свайпом.', gesture: 'Talk3', hold: 1.6 },
+  { text: 'А слева — способы связи, выбирай удобный.', gesture: 'Talk1', hold: 1.8 },
+];
+const WAKE_LINE = 'Я думал, ты уже ушёл.';
+const QUOTE_IDLE_HIDE = 3.0;
+
+// intro: after the final question → phone → tap → portfolio menu blooms in
+const INTRO_HOLD_TIME = 0.55;
+const MENU_TAP_TIME = SOFA_TAP_TIME;
+
+// ---------------------------------------------------------------- state
+let mixer = null;
+let actions = {};
+let current = null;
+let state = 'loading';
+let model = null;
+let headBone = null;
+let neckBone = null;
+let palmR = null;
+let footBones = [];
+let footRestY = 0;
+
+let waveElapsed = 0;
+let gestureActive = false;
+let aimYaw = 0, aimPitch = 0, aimWeight = 0;
+let bubbleIdle = 0;
+
+const dlg = {
+  index: -1,
+  full: '',
+  shown: 0,
+  phase: 'none', // none | typing | holding | done
+  timer: 0,
+  accum: 0,
+  mode: 'dialogue', // dialogue | single
+  script: DIALOGUE,
+  onDone: null,
+};
+
+const clock = new THREE.Clock();
+const mouse = new THREE.Vector2(0, 0);
+const smooth = { x: 0, y: 0 };
+
+function setState(s) {
+  state = s;
+  stage.dataset.state = s;
+}
+
+// ---------------------------------------------------------------- red button prop
+const BUTTON_SHOW_START = 0.60;
+const BUTTON_SHOW_END = 2.76;
+const BUTTON_PRESS_TIME = 1.90;
+let buttonRoot = null;
+let buttonBaseScale = 0.27;
+let buttonVisible = false;
+let gagPressed = false;
+let devtoolsLatch = false;
+let pendingPrank = false;
+let prankScheduled = false;
+const _buttonTmp = new THREE.Vector3();
+const _phoneOffsetTmp = new THREE.Vector3();
+
+// ---------------------------------------------------------------- phone / sofa props
+let phoneRoot = null;
+let phoneLoaded = false;
+let sofaRoot = null;
+let sofaLoaded = false;
+let sofaPhase = 'hidden'; // hidden | entering | rest | sliding | gone
+let sofaEnterT = 0;
+let sofaSlideT = 0;
+let sofaSlideFrom = SOFA_X;
+
+let lastActivity = performance.now();
+let wakeRequested = false;
+let sofaTimeline = null;
+let sofaTapFired = false;
+let emojiTimer = 0;
+let introHoldT = 0;
+let introTapFired = false;
+
+// portal entrance props
+let portalRoot = null;
+let portalSpin = null;
+let portalGlow = null;
+let portalLight = null;
+let portalLoaded = false;
+let portalT = 0;
+let gunRoot = null;
+let gunLoaded = false;
+
+function setMenuOpen(open) {
+  if (!portfolioUi) return;
+  portfolioUi.classList.toggle('is-open', !!open);
+  portfolioUi.setAttribute('aria-hidden', open ? 'false' : 'true');
+  stage.dataset.menu = open ? 'open' : 'hidden';
+  if (!open) return;
+  const kickGlass = () => {
+    portfolioUi.querySelectorAll('[data-glass-host]').forEach((el) => {
+      el.dispatchEvent(new Event('glass-measure'));
+    });
+  };
+  requestAnimationFrame(kickGlass);
+  setTimeout(kickGlass, 760);
+}
+
+const emojiChars = ['😀', '😂', '😍', '🔥', '👍', '😎', '✨', '💚'];
+const emojiTextures = [];
+const emojiSprites = [];
+const _emojiTmp = new THREE.Vector3();
+let emojiCursor = 0;
+
+function emojiTexture(ch) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  g.font = '96px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(ch, 64, 68);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = MAX_ANISO;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function spawnEmoji() {
+  if (!phoneRoot || !phoneRoot.visible || !emojiTextures.length) return;
+  let sprite = emojiSprites.find((e) => !e.active);
+  if (!sprite) {
+    if (emojiSprites.length >= 14) return;
+    const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false });
+    sprite = new THREE.Sprite(mat);
+    sprite.renderOrder = 20;
+    scene.add(sprite);
+    emojiSprites.push(sprite);
+  }
+  const tex = emojiTextures[emojiCursor++ % emojiTextures.length];
+  sprite.material.map = tex;
+  sprite.material.opacity = 1;
+  sprite.material.rotation = (Math.random() - 0.5) * 0.3;
+  sprite.material.needsUpdate = true;
+  phoneRoot.getWorldPosition(_emojiTmp);
+  sprite.position.set(
+    _emojiTmp.x + (Math.random() - 0.5) * 0.05,
+    _emojiTmp.y + 0.10 + Math.random() * 0.02,
+    _emojiTmp.z + 0.03
+  );
+  const dir = Math.random() < 0.5 ? -1 : 1;
+  sprite.userData = {
+    active: true,
+    age: 0,
+    life: 1.55 + Math.random() * 0.55,
+    vx: dir * (0.06 + Math.random() * 0.13),
+    vy: 0.17 + Math.random() * 0.10,
+    wob: Math.random() * Math.PI * 2,
+    base: 0.115 + Math.random() * 0.05,
+  };
+  sprite.scale.setScalar(0.01);
+  sprite.visible = true;
+}
+
+function updateEmojis(dt) {
+  for (const sp of emojiSprites) {
+    const u = sp.userData;
+    if (!u || !u.active) continue;
+    u.age += dt;
+    const k = u.age / u.life;
+    sp.position.x += (u.vx + Math.sin(u.age * 3.2 + u.wob) * 0.04) * dt;
+    sp.position.y += u.vy * dt;
+    const pop = Math.min(1, u.age / 0.14);
+    const fade = k > 0.68 ? Math.max(0, 1 - (k - 0.68) / 0.32) : 1;
+    sp.scale.setScalar(u.base * (0.35 + 0.65 * (pop * pop * (3 - 2 * pop))) * (0.85 + 0.15 * fade));
+    sp.material.opacity = fade;
+    if (u.age >= u.life) {
+      u.active = false;
+      sp.visible = false;
+    }
+  }
+}
+
+function clearEmojis() {
+  for (const sp of emojiSprites) {
+    sp.userData = { active: false };
+    sp.visible = false;
+  }
+}
+
+// ---------------------------------------------------------------- asset loaders
+new GLTFLoader(loadingManager).load('./red_button.glb', (gltf) => {
+  const obj = gltf.scene;
+  obj.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false;
+      o.receiveShadow = false;
+      o.frustumCulled = false;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.set(-center.x, -box.min.y, -center.z);
+  const inner = new THREE.Group();
+  inner.add(obj);
+  const wrap = new THREE.Group();
+  wrap.add(inner);
+  buttonBaseScale = 0.15 / Math.max(size.x, size.z);
+  wrap.scale.setScalar(buttonBaseScale);
+  wrap.visible = false;
+  wrap.rotation.set(-0.08, 0, 0);
+  buttonRoot = wrap;
+  scene.add(buttonRoot);
+  loaded.button = true;
+  maybeStart();
+}, undefined, (err) => console.error('red_button load failed', err));
+
+new GLTFLoader(loadingManager).load('./phone.glb', (gltf) => {
+  const obj = gltf.scene;
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = false;
+    o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const fixed = mats.map((m) => {
+      const c = m.clone();
+      // the source model is alphaMode BLEND + doubleSided, which makes the glass sort
+      // against itself (checkerboard / blurred patches). Keep it solid and crisp.
+      c.transparent = false;
+      c.alphaTest = 0;
+      c.depthWrite = true;
+      c.depthTest = true;
+      c.side = THREE.FrontSide;
+      if (c.map) c.map.anisotropy = MAX_ANISO;
+      if (c.emissiveMap) { c.emissiveMap.anisotropy = MAX_ANISO; c.emissiveIntensity = 0.65; }
+      if (c.roughnessMap) c.roughnessMap.anisotropy = MAX_ANISO;
+      c.needsUpdate = true;
+      return c;
+    });
+    o.material = fixed.length === 1 ? fixed[0] : fixed;
+  });
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.set(-center.x, -center.y, -center.z);
+  const wrap = new THREE.Group();
+  wrap.add(obj);
+  const s = PHONE_SCALE_H / Math.max(0.0001, size.y);
+  wrap.scale.setScalar(s);
+  wrap.visible = false;
+  phoneRoot = wrap;
+  scene.add(phoneRoot);
+  phoneLoaded = true;
+  loaded.phone = true;
+  maybeStart();
+}, undefined, (err) => console.error('phone load failed', err));
+
+new GLTFLoader(loadingManager).load('./portal.glb', (gltf) => {
+  const obj = gltf.scene;
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.receiveShadow = false;
+    o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      m.side = THREE.DoubleSide;
+      m.transparent = false;
+      m.depthWrite = true;
+      m.depthTest = true;
+      if (m.map) {
+        m.map.colorSpace = THREE.SRGBColorSpace;
+        m.map.anisotropy = MAX_ANISO;
+        m.emissive = new THREE.Color(0x38ff70);
+        m.emissiveMap = m.map;
+        m.emissiveIntensity = 0.42;
+      } else {
+        m.color = new THREE.Color(0x2fa95c);
+        m.emissive = new THREE.Color(0x1f9a4a);
+        m.emissiveIntensity = 0.55;
+      }
+      m.roughness = Math.min(m.roughness ?? 0.6, 0.55);
+      m.metalness = 0;
+      m.needsUpdate = true;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.set(-center.x, -center.y, -center.z);
+  const norm = new THREE.Group();
+  norm.add(obj);
+  // source portal lies flat in XZ; normalize its disc diameter to 1
+  norm.scale.setScalar(1 / Math.max(0.0001, Math.max(size.x, size.z)));
+  const spin = new THREE.Group();
+  spin.add(norm);
+  const tilt = new THREE.Group();
+  tilt.rotation.x = Math.PI / 2; // stand it upright, facing the camera (+Z)
+  tilt.add(spin);
+  const wrap = new THREE.Group();
+  wrap.add(tilt);
+  wrap.position.set(0, PORTAL_Y, PORTAL_Z);
+  wrap.scale.setScalar(0.0001);
+  wrap.visible = false;
+  portalRoot = wrap;
+  portalSpin = spin;
+  scene.add(portalRoot);
+
+  // soft green halo behind the portal
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const rad = g.createRadialGradient(128, 128, 20, 128, 128, 126);
+  rad.addColorStop(0, 'rgba(70, 235, 120, 0.34)');
+  rad.addColorStop(0.48, 'rgba(70, 235, 120, 0.22)');
+  rad.addColorStop(0.78, 'rgba(70, 235, 120, 0.08)');
+  rad.addColorStop(1, 'rgba(70, 235, 120, 0)');
+  g.fillStyle = rad;
+  g.fillRect(0, 0, 256, 256);
+  const gtex = new THREE.CanvasTexture(c);
+  gtex.colorSpace = THREE.SRGBColorSpace;
+  portalGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: gtex, transparent: true, depthWrite: false, opacity: 0
+  }));
+  portalGlow.position.set(0, PORTAL_Y, PORTAL_Z - 0.08);
+  portalGlow.visible = false;
+  scene.add(portalGlow);
+
+  portalLight = new THREE.PointLight(0x5cff88, 0, 4, 1.6);
+  portalLight.position.set(0, PORTAL_Y, PORTAL_Z + 0.28);
+  scene.add(portalLight);
+
+  portalLoaded = true;
+  loaded.portal = true;
+  maybeStart();
+}, undefined, (err) => console.error('portal load failed', err));
+
+new GLTFLoader(loadingManager).load('./portal_gun.glb', (gltf) => {
+  const obj = gltf.scene;
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = false;
+    o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (m.map) {
+        m.map.colorSpace = THREE.SRGBColorSpace;
+        m.map.anisotropy = MAX_ANISO;
+      }
+      if (m.name === 'Glass' || (m.transmission && m.transmission > 0)) {
+        m.transparent = true;
+        m.opacity = 0.46;
+        m.depthWrite = false;
+        m.transmission = 0;
+        m.roughness = 0.28;
+      }
+      if (m.name === 'blob') {
+        m.emissive = new THREE.Color(0x3dff6e);
+        m.emissiveMap = m.map || null;
+        m.emissiveIntensity = 0.55;
+      }
+      m.needsUpdate = true;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  // pivot at the middle of the handle grip (rear-lower part of the gun), so the
+  // palm holds the handle rather than the barrel/base
+  obj.position.set(
+    -center.x,
+    -center.y + size.y * 0.367,
+    -center.z + size.z * 0.472
+  );
+  const inner = new THREE.Group();
+  inner.add(obj);
+  inner.scale.setScalar(GUN_LENGTH / Math.max(0.0001, size.x, size.y, size.z));
+  const wrap = new THREE.Group();
+  wrap.add(inner);
+  wrap.visible = false;
+  gunRoot = wrap;
+  scene.add(gunRoot);
+  gunLoaded = true;
+  loaded.gun = true;
+  maybeStart();
+}, undefined, (err) => console.error('portal_gun load failed', err));
+
+new GLTFLoader(loadingManager).load('./sofa.glb', (gltf) => {
+  const obj = gltf.scene;
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.receiveShadow = false;
+    o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      m.transparent = false;
+      m.depthWrite = true;
+      m.depthTest = true;
+      m.needsUpdate = true;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(obj);
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.set(-center.x, -box.min.y, -center.z); // pivot: bottom center, front +Z
+  const wrap = new THREE.Group();
+  wrap.add(obj);
+  wrap.scale.setScalar(SOFA_SCALE);
+  wrap.rotation.set(0, SOFA_YAW, 0);
+  wrap.position.set(SOFA_ENTER_FROM_X, 0, SOFA_Z);
+  wrap.visible = false;
+  sofaRoot = wrap;
+  scene.add(sofaRoot);
+  sofaLoaded = true;
+  loaded.sofa = true;
+  maybeStart();
+}, undefined, (err) => console.error('sofa load failed', err));
+
+// ---------------------------------------------------------------- head-positioned bubble
+const _headAnchor = new THREE.Vector3(0, 1.02, 0);
+function positionQuote() {
+  camera.updateMatrixWorld();
+  const p = _headAnchor.clone();
+  if (headBone && model && model.visible) {
+    headBone.getWorldPosition(p);
+    p.y += 0.42;
+  }
+  p.project(camera);
+  const x = (p.x * 0.5 + 0.5) * stage.clientWidth;
+  const y = (-p.y * 0.5 + 0.5) * stage.clientHeight;
+  // compositor-only tracking: no layout/paint churn while the character moves
+  quoteAnchor.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px, 0)`;
+}
+
+function resize() {
+  renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+  camera.aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
+  camera.updateProjectionMatrix();
+  positionQuote();
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------------------------------------------------------------- pointer / activity
+addEventListener('pointermove', (e) => {
+  mouse.x = (e.clientX / innerWidth) * 2 - 1;
+  mouse.y = -((e.clientY / innerHeight) * 2 - 1);
+}, { passive: true });
+document.addEventListener('mouseleave', () => { mouse.x = 0; mouse.y = 0; });
+addEventListener('blur', () => { mouse.x = 0; mouse.y = 0; });
+
+function isSofaState(s) {
+  return typeof s === 'string' && s.startsWith('sofa_');
+}
+
+function noteActivity() {
+  lastActivity = performance.now();
+}
+['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach((ev) => {
+  addEventListener(ev, noteActivity, { passive: true });
+});
+
+// Only a direct poke/tap on the mascot interrupts his sofa sit (other clicks/keys do not).
+const _charScreen = new THREE.Vector3();
+function characterScreenPoint(lx, ly, lz) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  _charScreen.set(
+    characterRoot.position.x + lx,
+    characterRoot.position.y + ly,
+    characterRoot.position.z + lz
+  ).project(camera);
+  return {
+    x: rect.left + (_charScreen.x * 0.5 + 0.5) * rect.width,
+    y: rect.top + (-_charScreen.y * 0.5 + 0.5) * rect.height,
+  };
+}
+function isPokeOnCharacter(clientX, clientY) {
+  if (!model || !model.visible) return false;
+  const head = characterScreenPoint(0, 1.06, 0);
+  const foot = characterScreenPoint(0, 0.02, 0);
+  const left = characterScreenPoint(-0.32, 0.52, 0);
+  const right = characterScreenPoint(0.32, 0.52, 0);
+  const cx = (left.x + right.x) / 2;
+  const cy = (head.y + foot.y) / 2;
+  const rx = Math.max(24, Math.abs(right.x - left.x) / 2);
+  const ry = Math.max(30, Math.abs(foot.y - head.y) / 2);
+  const dx = (clientX - cx) / rx;
+  const dy = (clientY - cy) / ry;
+  return dx * dx + dy * dy <= 1;
+}
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (state !== 'sofa_sit') return;
+  if (!isPokeOnCharacter(e.clientX, e.clientY)) return;
+  wakeRequested = true;
+  lastActivity = performance.now();
+  renderer.domElement.style.cursor = '';
+  e.preventDefault();
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (state === 'sofa_sit') {
+    renderer.domElement.style.cursor = isPokeOnCharacter(e.clientX, e.clientY) ? 'pointer' : '';
+  } else if (renderer.domElement.style.cursor) {
+    renderer.domElement.style.cursor = '';
+  }
+});
+
+// ---------------------------------------------------------------- animation controller
+function playClip(name, { loop = true, fade = 0.3 } = {}) {
+  const next = actions[name];
+  if (!next) return null;
+  // Fade out / stop every other action, not just `current`: rapid dialogue skips can
+  // otherwise leave older gestures half-faded and blended into the new pose (spread arms).
+  for (const a of Object.values(actions)) {
+    if (a === next) continue;
+    if (fade > 0) a.fadeOut(fade);
+    else a.stop();
+  }
+  next.reset();
+  next.setEffectiveTimeScale(1);
+  next.setEffectiveWeight(1);
+  next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+  next.clampWhenFinished = !loop;
+  if (fade > 0) next.fadeIn(fade);
+  next.play();
+  current = next;
+  stage.dataset.clip = name;
+  return next;
+}
+
+// ---------------------------------------------------------------- dialogue / typing
+function formatQuote(full) {
+  quote.style.width = 'max-content';
+  quote.style.minHeight = '0px';
+  quoteText.textContent = full;
+  quoteCursor.style.display = 'inline-block';
+  const w = quote.offsetWidth;
+  const h = quote.offsetHeight;
+  quote.style.width = `${w}px`;
+  quote.style.minHeight = `${h}px`;
+  quoteText.textContent = '';
+}
+
+function updateQuoteText() {
+  quoteText.textContent = dlg.full.slice(0, dlg.shown);
+  stage.dataset.shown = String(dlg.shown);
+  stage.dataset.total = String(dlg.full.length);
+  bubbleIdle = 0;
+}
+
+function startScript(script, onDone) {
+  dlg.script = script;
+  dlg.onDone = onDone;
+  startLine(0);
+}
+
+function startLine(index) {
+  const line = dlg.script[index];
+  if (!line) return;
+  dlg.mode = 'dialogue';
+  dlg.index = index;
+  dlg.full = line.text;
+  dlg.shown = 0;
+  dlg.phase = 'typing';
+  dlg.timer = 0;
+  dlg.accum = 0;
+  bubbleIdle = 0;
+  formatQuote(line.text);
+  updateQuoteText();
+  quote.classList.remove('done');
+  quote.classList.add('show');
+  stage.dataset.line = String(index);
+  stage.dataset.quoteMode = 'dialogue';
+
+  if (line.gesture && actions[line.gesture]) {
+    gestureActive = true;
+    setState('talking');
+    playClip(line.gesture, { loop: false, fade: 0.28 });
+  }
+}
+
+function startSingleLine(text) {
+  dlg.mode = 'single';
+  dlg.index = -1;
+  dlg.full = text;
+  dlg.shown = 0;
+  dlg.phase = 'typing';
+  dlg.timer = 0;
+  dlg.accum = 0;
+  bubbleIdle = 0;
+  formatQuote(text);
+  updateQuoteText();
+  quote.classList.remove('done');
+  quote.classList.add('show');
+  stage.dataset.line = '';
+  stage.dataset.quoteMode = 'single';
+}
+
+function nextLine() {
+  if (dlg.index + 1 < dlg.script.length) {
+    startLine(dlg.index + 1);
+  } else {
+    dlg.phase = 'done';
+    dlg.timer = 0;
+    gestureActive = false;
+    quote.classList.add('done');
+    const done = dlg.onDone;
+    dlg.onDone = null;
+    if (done) done();
+    else {
+      setState('idle');
+      playClip('Idle_Breathing', { loop: true, fade: 0.5 });
+    }
+  }
+}
+
+function startMenuExplanation() {
+  if (!model) return;
+  startScript(MENU_EXPLANATION, () => {
+    setState('idle');
+    playClip('Idle_Breathing', { loop: true, fade: 0.5 });
+  });
+}
+
+function startPhoneIntro() {
+  if (!model || !phoneLoaded) return;
+  hideButton();
+  pendingPrank = false;
+  gestureActive = false;
+  aimWeight = 0;
+  aimYaw = 0;
+  aimPitch = 0;
+  quote.classList.remove('show');
+  bubbleIdle = 0;
+  characterRoot.position.set(0, 0, 0);
+  characterRoot.rotation.set(0, 0, 0);
+  model.visible = true;
+  introHoldT = 0;
+  introTapFired = false;
+  setState('intro_phone');
+  playClip('PhoneTake', { loop: false, fade: 0.2 });
+}
+
+const PUNCT_PAUSE = { ',': 2.5, ':': 3.5, '—': 4.0, '–': 4.0, '.': 6.0, '?': 6.5, '!': 6.0 };
+
+function onQuoteClick(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!quote.classList.contains('show')) return;
+  if (dlg.phase === 'typing') {
+    // first click: finish the current line instantly
+    dlg.shown = dlg.full.length;
+    updateQuoteText();
+    dlg.phase = 'holding';
+    dlg.timer = 0;
+    quote.classList.add('done');
+    bubbleIdle = 0;
+    return;
+  }
+  if (dlg.phase === 'done') {
+    quote.classList.remove('show');
+    bubbleIdle = 0;
+    return;
+  }
+  if (dlg.mode === 'dialogue' && dlg.index >= 0) {
+    // while the entrance wave is still playing, only finish typing — don't cut the wave
+    if (state === 'waving') return;
+    // next click: skip the pause and move to the next reply / end
+    nextLine();
+  } else if (dlg.mode === 'single') {
+    quote.classList.remove('show');
+    dlg.phase = 'done';
+    bubbleIdle = 0;
+  }
+}
+quote.addEventListener('pointerdown', onQuoteClick);
+
+function tickDialogue(simDt) {
+  if (dlg.phase === 'typing') {
+    dlg.accum += simDt * TYPING_CPS;
+    let changed = false;
+    while (dlg.accum >= 1 && dlg.shown < dlg.full.length) {
+      const ch = dlg.full[dlg.shown];
+      dlg.shown++;
+      dlg.accum -= 1 + (PUNCT_PAUSE[ch] || 0);
+      changed = true;
+    }
+    if (changed) updateQuoteText();
+    if (dlg.shown >= dlg.full.length) {
+      dlg.phase = 'holding';
+      dlg.timer = 0;
+      quote.classList.add('done');
+    }
+  } else if (dlg.phase === 'holding') {
+    dlg.timer += simDt;
+    if (dlg.mode === 'single') return;
+    const hold = dlg.script[dlg.index]?.hold ?? 1.2;
+    if (dlg.timer >= hold && !gestureActive) nextLine();
+  }
+}
+
+function resetDialogue() {
+  dlg.index = -1;
+  dlg.full = '';
+  dlg.shown = 0;
+  dlg.phase = 'none';
+  dlg.timer = 0;
+  dlg.accum = 0;
+  dlg.mode = 'dialogue';
+  dlg.script = DIALOGUE;
+  dlg.onDone = null;
+  bubbleIdle = 0;
+  gestureActive = false;
+  quote.classList.remove('show', 'done');
+  quote.style.width = '';
+  quote.style.minHeight = '';
+  quoteText.textContent = '';
+  stage.dataset.line = '';
+  stage.dataset.shown = '0';
+  stage.dataset.total = '0';
+  stage.dataset.quoteMode = 'dialogue';
+}
+
+// ---------------------------------------------------------------- prop placement
+function hideButton() {
+  if (buttonRoot) buttonRoot.visible = false;
+  buttonVisible = false;
+}
+
+function updateButtonGag() {
+  if (!buttonRoot || !actions['ButtonGag']) return;
+  const t = actions['ButtonGag'].time;
+  stage.dataset.buttonT = t.toFixed(2);
+  stage.dataset.buttonVisible = String(state === 'button' && t >= BUTTON_SHOW_START && t <= BUTTON_SHOW_END);
+  const show = state === 'button' && t >= BUTTON_SHOW_START && t <= BUTTON_SHOW_END;
+  if (!show) { hideButton(); return; }
+
+  if (!gagPressed && t >= BUTTON_PRESS_TIME) {
+    gagPressed = true;
+    schedulePicturePrank();
+  }
+
+  model.updateMatrixWorld(true);
+  if (palmR) {
+    palmR.getWorldPosition(_buttonTmp);
+    buttonRoot.position.set(_buttonTmp.x + 0.020, _buttonTmp.y + 0.020, _buttonTmp.z + 0.050);
+  }
+
+  let press = 0;
+  if (gagPressed || t > BUTTON_PRESS_TIME - 0.14) {
+    const p = (t - (BUTTON_PRESS_TIME - 0.14)) / 0.36;
+    if (p > 0 && p < 1) press = p < 0.3 ? p / 0.3 : Math.max(0, 1 - (p - 0.3) / 0.7);
+  }
+  const sy = buttonBaseScale * (1 - 0.26 * press);
+  buttonRoot.scale.set(buttonBaseScale, sy, buttonBaseScale);
+  if (palmR) buttonRoot.position.y -= 0.01 * press;
+  buttonRoot.visible = true;
+  buttonVisible = true;
+}
+
+function phoneShouldShow() {
+  if (!phoneRoot || !phoneLoaded) return false;
+  if (state === 'intro_phone') {
+    const a = actions['PhoneTake'];
+    return !!a && a.time >= 0.72;
+  }
+  if (state === 'intro_hold' || state === 'intro_tap') return true;
+  if (state === 'intro_put') {
+    const a = actions['PhonePutAway'];
+    return !a || a.time < 0.55;
+  }
+  if (state === 'sofa_phone') {
+    const a = actions['PhoneTake'];
+    return !!a && a.time >= 0.72;
+  }
+  if (state === 'sofa_react' || state === 'sofa_walk' || state === 'sofa_turnback' ||
+      state === 'sofa_sitdown' || state === 'sofa_sit' || state === 'sofa_stand' || state === 'sofa_tap') {
+    return true;
+  }
+  if (state === 'sofa_put') {
+    const a = actions['PhonePutAway'];
+    return !a || a.time < 0.55;
+  }
+  return false;
+}
+
+function updatePhoneProp() {
+  if (!phoneRoot || !phoneLoaded) return;
+  if (!phoneShouldShow() || !palmR) { phoneRoot.visible = false; return; }
+  palmR.getWorldPosition(_buttonTmp);
+  _phoneOffsetTmp.copy(PHONE_OFFSET).applyQuaternion(characterRoot.quaternion);
+  phoneRoot.position.copy(_buttonTmp).add(_phoneOffsetTmp);
+  // flip + tilt with the character so the phone stays natural in his hands at any facing angle
+  phoneRoot.quaternion.copy(characterRoot.quaternion).multiply(PHONE_TILT);
+  phoneRoot.visible = true;
+}
+
+function gunShouldShow() {
+  if (!gunRoot || !gunLoaded) return false;
+  if (state === 'portal_emerge' || state === 'portal_closing') return true;
+  if (state === 'portal_stow') {
+    const a = actions['PhonePutAway'];
+    return !a || a.time < 0.55;
+  }
+  return false;
+}
+
+function updateGunProp() {
+  if (!gunRoot || !gunLoaded) return;
+  if (!gunShouldShow() || !palmR) { gunRoot.visible = false; return; }
+  palmR.getWorldPosition(_buttonTmp);
+  _phoneOffsetTmp.copy(GUN_OFFSET).applyQuaternion(characterRoot.quaternion);
+  gunRoot.position.copy(_buttonTmp).add(_phoneOffsetTmp);
+  gunRoot.quaternion.copy(characterRoot.quaternion).multiply(GUN_TILT);
+  gunRoot.visible = true;
+}
+
+function resetPortalProps() {
+  portalT = 0;
+  if (portalRoot) {
+    portalRoot.visible = false;
+    portalRoot.scale.setScalar(0.0001);
+    if (portalSpin) portalSpin.rotation.y = 0;
+  }
+  if (portalGlow) {
+    portalGlow.visible = false;
+    portalGlow.material.opacity = 0;
+  }
+  if (portalLight) portalLight.intensity = 0;
+  if (gunRoot) gunRoot.visible = false;
+}
+
+function setPortalVisual(progress, alpha = 1) {
+  if (!portalRoot) return;
+  const s = Math.max(0.0001, PORTAL_DIAMETER * progress);
+  portalRoot.scale.setScalar(s);
+  if (portalGlow) {
+    portalGlow.visible = progress > 0.005 && alpha > 0.005;
+    portalGlow.material.opacity = Math.min(1, progress * 1.25) * alpha * 0.9;
+    const gs = PORTAL_DIAMETER * (1.75 + 0.55 * progress);
+    portalGlow.scale.set(gs, gs, 1);
+  }
+  if (portalLight) portalLight.intensity = 2.4 * progress * alpha;
+}
+
+function updatePortalStory(dt) {
+  if (portalRoot && portalRoot.visible) {
+    portalSpin.rotation.y += dt * PORTAL_SPIN_SPEED;
+  }
+  if (state === 'portal_opening') {
+    portalT += dt;
+    const k = Math.min(1, portalT / PORTAL_OPEN_TIME);
+    const e = 1 - Math.pow(1 - k, 3); // ease-out: portal scales 0 → 100 %
+    setPortalVisual(Math.max(0.0001, e), e);
+    if (k >= 1) {
+      setPortalVisual(1, 1);
+      setState('portal_emerge');
+      portalT = 0;
+      characterRoot.position.set(0, 0, PORTAL_START_Z);
+      characterRoot.rotation.set(0, 0, 0);
+      model.visible = true;
+      playClip('WalkPhone', { loop: true, fade: 0.15 });
+    }
+  } else if (state === 'portal_emerge') {
+    portalT += dt;
+    const k = Math.min(1, portalT / PORTAL_EMERGE_TIME);
+    characterRoot.position.set(0, 0, PORTAL_START_Z * (1 - k));
+    if (k >= 1) {
+      characterRoot.position.set(0, 0, 0);
+      setState('portal_closing');
+      portalT = 0;
+      playClip('Idle_Friendly', { loop: true, fade: 0.3 });
+    }
+  } else if (state === 'portal_closing') {
+    portalT += dt;
+    const k = Math.min(1, portalT / PORTAL_CLOSE_TIME);
+    const remain = 1 - k * k * k; // time-reversed ease-out: same as opening, only backwards
+    setPortalVisual(Math.max(0.0001, remain), Math.min(1, remain * 1.8));
+    if (k >= 1) {
+      if (portalRoot) portalRoot.visible = false;
+      if (portalGlow) portalGlow.visible = false;
+      if (portalLight) portalLight.intensity = 0;
+      setState('portal_stow');
+      portalT = 0;
+      playClip('PhonePutAway', { loop: false, fade: 0.2 });
+    }
+  }
+}
+
+// ---------------------------------------------------------------- sofa timeline
+function resetSofa() {
+  sofaPhase = 'hidden';
+  sofaEnterT = 0;
+  sofaSlideT = 0;
+  if (sofaRoot) {
+    sofaRoot.visible = false;
+    sofaRoot.position.set(SOFA_ENTER_FROM_X, 0, SOFA_Z);
+    sofaRoot.rotation.set(0, SOFA_YAW, 0);
+    sofaRoot.scale.setScalar(SOFA_SCALE);
+  }
+  sofaShadow.visible = false;
+  sofaShadow.material.opacity = 0;
+  sofaShadow.position.set(SOFA_ENTER_FROM_X, 0.011, SOFA_Z);
+}
+
+function bringSofaIn() {
+  if (!sofaRoot) return;
+  sofaPhase = 'entering';
+  sofaEnterT = 0;
+  sofaRoot.visible = true;
+  sofaRoot.position.set(SOFA_ENTER_FROM_X, 0, SOFA_Z);
+  sofaRoot.rotation.set(0, SOFA_YAW, 0);
+  sofaRoot.scale.setScalar(SOFA_SCALE);
+  sofaShadow.visible = true;
+  sofaShadow.material.opacity = 0;
+  sofaShadow.position.set(SOFA_ENTER_FROM_X, 0.011, SOFA_Z);
+}
+
+function slideSofaAway() {
+  if (!sofaRoot || sofaPhase === 'hidden' || sofaPhase === 'gone') return;
+  sofaPhase = 'sliding';
+  sofaSlideT = 0;
+  sofaSlideFrom = sofaRoot.position.x;
+}
+
+function updateSofa(dt) {
+  if (!sofaRoot) return;
+  if (sofaPhase === 'hidden' || sofaPhase === 'gone') {
+    sofaShadow.visible = false;
+    return;
+  }
+  let y = 0;
+  if (sofaPhase === 'entering') {
+    sofaEnterT += dt;
+    const k = Math.min(1, sofaEnterT / SOFA_ENTER_TIME);
+    const e = 1 - Math.pow(1 - k, 3); // decelerates smoothly into its spot
+    sofaRoot.position.x = SOFA_ENTER_FROM_X + (SOFA_X - SOFA_ENTER_FROM_X) * e;
+    // slight suspension bob as it rolls in
+    y = 0.010 * Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k);
+    if (k >= 1) {
+      sofaPhase = 'rest';
+      sofaRoot.position.x = SOFA_X;
+      y = 0;
+    }
+  } else if (sofaPhase === 'rest') {
+    y = 0;
+  } else if (sofaPhase === 'sliding') {
+    sofaSlideT += dt;
+    const k = Math.min(1, sofaSlideT / SOFA_SLIDE_TIME);
+    const e = k * k; // accelerates out to the right
+    sofaRoot.position.x = sofaSlideFrom + (SOFA_X + 5.0 - sofaSlideFrom) * e;
+    y = 0.012 * Math.sin(Math.PI * Math.min(1, k * 3)) * (1 - k);
+    if (k >= 1) {
+      sofaPhase = 'gone';
+      sofaRoot.visible = false;
+      sofaShadow.visible = false;
+      return;
+    }
+  }
+  if (sofaPhase !== 'hidden') {
+    sofaRoot.position.y = y;
+    sofaRoot.scale.setScalar(SOFA_SCALE);
+  }
+  const h = sofaRoot.position.y;
+  const near = THREE.MathUtils.clamp(1 - h / 1.55, 0, 1);
+  sofaShadow.position.x = sofaRoot.position.x;
+  sofaShadow.position.z = SOFA_Z;
+  const ss = 1.0 - 0.18 * (1 - near);
+  sofaShadow.scale.set(ss * 1.15, ss * 0.38, 1);
+  sofaShadow.material.opacity = 0.34 * near * (sofaPhase === 'sliding' ? 0.7 : 1);
+  sofaShadow.visible = true;
+}
+
+// ---------------------------------------------------------------- DevTools prank: red button → page DOM becomes one image
+function devtoolsSizeOpen() {
+  if (window.outerWidth <= 0 || window.outerHeight <= 0) return false;
+  return (window.outerWidth - window.innerWidth) > DEVTOOLS_BASE_W + 180 ||
+         (window.outerHeight - window.innerHeight) > DEVTOOLS_BASE_H + 180;
+}
+
+function playButtonGag() {
+  if (!model || !actions['ButtonGag']) return;
+  abortSofaSequence();
+  pendingPrank = false;
+  prankScheduled = false;
+  gagPressed = false;
+  gestureActive = false;
+  aimWeight = 0;
+  aimYaw = 0;
+  aimPitch = 0;
+  resetDialogue();
+  dlg.phase = 'done';
+  quote.classList.remove('show');
+  setState('button');
+  characterRoot.position.set(0, 0, 0);
+  characterRoot.rotation.set(0, 0, 0);
+  model.visible = true;
+  hideButton();
+  playClip('ButtonGag', { loop: false, fade: 0.15 });
+}
+
+function schedulePicturePrank() {
+  if (prankScheduled) return;
+  prankScheduled = true;
+  // Let the press pose land on screen for a beat, then print the portrait to Console.
+  setTimeout(triggerPicturePrank, 280);
+}
+
+function triggerPicturePrank() {
+  // The page look never changes. Only DevTools shows the ASCII portrait: it lives as a real
+  // HTML comment at the very top of this document (Elements tab), and we print the same
+  // text into the Console tab here.
+  try {
+    const comment = [...document.childNodes].find(
+      (n) => n.nodeType === Node.COMMENT_NODE && n.nodeValue.includes('░')
+    );
+    if (!comment) return;
+    console.log(
+      '%c' + comment.nodeValue.replace(/^\n+|\n+$/g, ''),
+      'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:9px;line-height:1.02;color:#111417'
+    );
+  } catch (e) {}
+}
+
+function handleDevtoolsOpen() {
+  lastActivity = performance.now();
+  playButtonGag();
+}
+
+function checkDevtoolsSize() {
+  if (!DEVTOOLS_ENABLED) return;
+  const open = devtoolsSizeOpen();
+  if (!open) {
+    devtoolsLatch = false;
+    if (!isSofaState(state) && ['falling', 'recovering', 'dusting', 'waving'].includes(state)) pendingPrank = false;
+    return;
+  }
+  if (state === 'loading' || state === 'ready' || state === 'button') return;
+  if (devtoolsLatch) return;
+  if (['falling', 'recovering', 'dusting', 'waving'].includes(state)) {
+    pendingPrank = true;
+    devtoolsLatch = true;
+    return;
+  }
+  devtoolsLatch = true;
+  if (isSofaState(state)) abortSofaSequence();
+  handleDevtoolsOpen();
+}
+addEventListener('resize', checkDevtoolsSize);
+setInterval(checkDevtoolsSize, 300);
+
+// ---------------------------------------------------------------- idle → phone + sofa story
+function abortSofaSequence() {
+  wakeRequested = false;
+  sofaTimeline = null;
+  sofaTapFired = false;
+  if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
+  if (phoneRoot) phoneRoot.visible = false;
+  if (buttonRoot) buttonRoot.visible = false;
+  resetPortalProps();
+  resetSofa();
+  clearEmojis();
+  if (model) characterRoot.position.set(0, 0, 0);
+  characterRoot.rotation.set(0, 0, 0);
+}
+
+function startSofaSequence() {
+  if (!model || !phoneLoaded || !sofaLoaded) return;
+  abortSofaSequence();
+  resetDialogue();
+  quote.classList.remove('show');
+  gestureActive = false;
+  aimWeight = 0;
+  aimYaw = 0;
+  aimPitch = 0;
+  pendingPrank = false;
+  lastActivity = performance.now();
+  characterRoot.position.set(0, 0, 0);
+  characterRoot.rotation.set(0, 0, 0);
+  model.visible = true;
+  resetSofa();
+  sofaTimeline = { phase: 'idle', t: 0 };
+  setState('sofa_phone');
+  playClip('PhoneTake', { loop: false, fade: 0.2 });
+}
+
+function startWakeSequence() {
+  wakeRequested = false;
+  sofaTapFired = false;
+  lastActivity = performance.now();
+  renderer.domElement.style.cursor = '';
+  setState('sofa_stand');
+  playClip('StandUpPhone', { loop: false, fade: 0.25 });
+  sofaTimeline = { phase: 'stand', t: 0 };
+  characterRoot.rotation.y = SOFA_YAW;
+}
+
+function smoothstep(k) {
+  k = Math.max(0, Math.min(1, k));
+  return k * k * (3 - 2 * k);
+}
+
+function updateSofaStory(simDt) {
+  if (state === 'sofa_walk' && sofaTimeline) {
+    const tl = sofaTimeline;
+    tl.t += simDt;
+    const k = Math.min(1, tl.t / WALK_TIME);
+    const p = walkBezier(k, false);
+    characterRoot.position.set(p.x, 0, p.z);
+    // follow the curved path; near the sofa blend smoothly into the sitting yaw
+    const settle = smoothstep((k - 0.64) / 0.36);
+    const yawToSit = Math.atan2(Math.sin(SOFA_YAW - p.yaw), Math.cos(SOFA_YAW - p.yaw));
+    const targetYaw = p.yaw + yawToSit * settle;
+    const turnK = 1 - Math.exp(-simDt * 8);
+    characterRoot.rotation.y = dampAngle(characterRoot.rotation.y, targetYaw, turnK);
+    if (k >= 1) {
+      characterRoot.rotation.y = SOFA_YAW;
+      characterRoot.position.set(STAND_POS.x, 0, STAND_POS.z);
+      setState('sofa_sitdown');
+      playClip('SitDown', { loop: false, fade: 0.2 });
+      sofaTimeline = { phase: 'hop', t: 0 };
+    }
+  } else if (state === 'sofa_sitdown' && sofaTimeline) {
+    // backwards hop: root moves from the standing spot to the seat with a small arc
+    const a = actions['SitDown'];
+    const t = a ? a.time : 0;
+    const k = THREE.MathUtils.clamp((t - HOP_START) / (HOP_END - HOP_START), 0, 1);
+    const e = smoothstep(k);
+    characterRoot.position.x = STAND_POS.x + (SEAT_POS.x - STAND_POS.x) * e;
+    characterRoot.position.z = STAND_POS.z + (SEAT_POS.z - STAND_POS.z) * e;
+    characterRoot.position.y = HOP_ARC * Math.sin(Math.PI * k);
+    characterRoot.rotation.y = SOFA_YAW;
+  } else if (state === 'sofa_stand' && sofaTimeline) {
+    sofaTimeline.t += simDt;
+    const dur = actions['StandUpPhone'] ? actions['StandUpPhone'].getClip().duration : 1.33;
+    const k = Math.min(1, sofaTimeline.t / dur);
+    const e = smoothstep(k);
+    characterRoot.position.x = SEAT_POS.x + (STAND_POS.x - SEAT_POS.x) * e;
+    characterRoot.position.z = SEAT_POS.z + (STAND_POS.z - SEAT_POS.z) * e;
+    characterRoot.position.y = 0;
+    characterRoot.rotation.y = SOFA_YAW;
+  } else if (state === 'sofa_return' && sofaTimeline) {
+    const tl = sofaTimeline;
+    tl.t += simDt;
+    const k = Math.min(1, tl.t / WALK_BACK_TIME);
+    const p = walkBezier(k, true);
+    characterRoot.position.set(p.x, 0, p.z);
+    // face travel direction on the way back; near origin blend smoothly to face the camera
+    const settle = smoothstep((k - 0.68) / 0.32);
+    const yawToCam = Math.atan2(Math.sin(-p.yaw), Math.cos(-p.yaw));
+    const targetYaw = p.yaw + yawToCam * settle;
+    const turnK = 1 - Math.exp(-simDt * 8);
+    characterRoot.rotation.y = dampAngle(characterRoot.rotation.y, targetYaw, turnK);
+    if (k >= 1) {
+      characterRoot.rotation.y = 0;
+      characterRoot.position.set(0, 0, 0);
+      setState('idle');
+      hideButton();
+      if (phoneRoot) phoneRoot.visible = false;
+      playClip('Idle_Breathing', { loop: true, fade: 0.45 });
+      startSingleLine(WAKE_LINE);
+      lastActivity = performance.now();
+    }
+  } else if (state === 'sofa_sit') {
+    if (wakeRequested) startWakeSequence();
+  }
+
+  if (state === 'sofa_tap' && !sofaTapFired) {
+    const a = actions['PhoneButtonTap'];
+    if (a && a.time >= SOFA_TAP_TIME) {
+      sofaTapFired = true;
+      slideSofaAway();
+    }
+  }
+
+  if (state === 'sofa_sit') {
+    emojiTimer += simDt;
+    if (emojiTimer >= 0.42) {
+      emojiTimer = 0;
+      spawnEmoji();
+      if (Math.random() < 0.28) spawnEmoji();
+    }
+  }
+}
+
+function updateIntroStory(simDt) {
+  if (state === 'intro_hold') {
+    introHoldT += simDt;
+    if (introHoldT >= INTRO_HOLD_TIME) {
+      setState('intro_tap');
+      introTapFired = false;
+      playClip('PhoneButtonTap', { loop: false, fade: 0.18 });
+    }
+  } else if (state === 'intro_tap' && !introTapFired) {
+    const a = actions['PhoneButtonTap'];
+    if (a && a.time >= MENU_TAP_TIME) {
+      introTapFired = true;
+      setMenuOpen(true);
+    }
+  }
+}
+
+function startPortalSequence() {
+  if (!model || !portalLoaded || !gunLoaded) return;
+  resetPortalProps();
+  if (portalRoot) portalRoot.visible = true;
+  characterRoot.position.set(0, 0, PORTAL_START_Z);
+  characterRoot.rotation.set(0, 0, 0);
+  model.visible = false;
+  blob.material.opacity = 0;
+  portalT = 0;
+  setPortalVisual(0.0001, 0);
+  setState('portal_opening');
+  lastActivity = performance.now();
+}
+
+function startRestoredState() {
+  // Returning visitor reload: no entrance, no dialogue, no phone — go straight to
+  // the final state (idle mascot at centre + open menu + contact cards).
+  if (!model) return;
+  abortSofaSequence();
+  resetDialogue();
+  hideButton();
+  pendingPrank = false;
+  introHoldT = 0;
+  introTapFired = false;
+  waveElapsed = 0;
+  aimWeight = 0;
+  aimYaw = 0;
+  aimPitch = 0;
+  gestureActive = false;
+  for (const a of Object.values(actions)) a.stop();
+  current = null;
+  characterRoot.position.set(0, 0, 0);
+  characterRoot.rotation.set(0, 0, 0);
+  model.visible = true;
+  blob.material.opacity = 0;
+  dlg.phase = 'done';
+  dlg.timer = 0;
+  quote.classList.remove('show', 'done');
+  quote.style.width = '';
+  quote.style.minHeight = '';
+  quoteText.textContent = '';
+  stage.dataset.line = '';
+  stage.dataset.shown = '0';
+  stage.dataset.total = '0';
+  stage.dataset.restored = '1';
+  setState('idle');
+  playClip('Idle_Breathing', { loop: true, fade: 0 });
+  if (mixer) mixer.update(0);
+  model.updateMatrixWorld(true);
+  setMenuOpen(true);
+  lastActivity = performance.now();
+}
+
+function startSequence(alternateEntry = false) {
+  if (!model) return;
+  if (alternateEntry) setEntry(pickEntry(true));
+  stage.dataset.restored = '0';
+  abortSofaSequence();
+  resetDialogue();
+  setMenuOpen(false);
+  hideButton();
+  pendingPrank = false;
+  introHoldT = 0;
+  introTapFired = false;
+  waveElapsed = 0;
+  aimWeight = 0;
+  aimYaw = 0;
+  aimPitch = 0;
+  for (const a of Object.values(actions)) a.stop();
+  current = null;
+  if (entryMode === 'portal') {
+    startPortalSequence();
+    return;
+  }
+  setState('falling');
+  characterRoot.position.set(0, FALL_HEIGHT, 0);
+  characterRoot.rotation.set(0, 0, 0);
+  const fall = playClip('Fall_Landing', { loop: false, fade: 0 });
+  if (fall) {
+    fall.reset();
+    fall.play();
+    mixer.update(0);
+  }
+  model.updateMatrixWorld(true);
+  model.visible = true;
+  blob.material.opacity = 0;
+}
+
+// ---------------------------------------------------------------- asset readiness
+const loaded = { model: false, button: false, phone: false, sofa: false, portal: false, gun: false };
+let started = false;
+
+function warmUpScene() {
+  // Show every prop once behind the opaque loader and draw two frames, so all
+  // buffers/textures are uploaded and all materials compiled before the entrance.
+  // This removes the hitch when the portal + gun first appear.
+  const objects = [model, buttonRoot, phoneRoot, portalRoot, portalGlow, gunRoot, sofaRoot].filter(Boolean);
+  const prevVisible = objects.map((o) => o.visible);
+  for (const o of objects) o.visible = true;
+  if (portalRoot) portalRoot.scale.setScalar(PORTAL_DIAMETER);
+  if (portalGlow) {
+    portalGlow.material.opacity = 0.8;
+    portalGlow.scale.set(PORTAL_DIAMETER * 2.3, PORTAL_DIAMETER * 2.3, 1);
+  }
+  if (gunRoot) {
+    gunRoot.position.set(0, 0.55, 0.08);
+    gunRoot.quaternion.copy(GUN_TILT);
+  }
+  if (buttonRoot) buttonRoot.position.set(0, 0.55, 0.08);
+  model.updateMatrixWorld(true);
+  camera.updateMatrixWorld();
+  try {
+    renderer.compile(scene, camera);
+    renderer.render(scene, camera);
+    renderer.render(scene, camera);
+  } catch (e) {}
+  objects.forEach((o, i) => { o.visible = prevVisible[i]; });
+  resetPortalProps();
+  resetSofa();
+  if (phoneRoot) phoneRoot.visible = false;
+  if (buttonRoot) buttonRoot.visible = false;
+  if (model) model.visible = false;
+  if (portalGlow) portalGlow.material.opacity = 0;
+  try { renderer.render(scene, camera); } catch (e) {}
+}
+
+function maybeStart() {
+  const ready = loaded.model && loaded.button && loaded.phone && loaded.sofa && loaded.portal && loaded.gun;
+  if (started || !ready) return;
+  started = true;
+  for (const ch of emojiChars) emojiTextures.push(emojiTexture(ch));
+  if (loaderBar) loaderBar.style.transform = 'scaleX(1)';
+  // QA hook (used only by automated checks; does not run by itself)
+  window.__heroSim = {
+    devtools: () => handleDevtoolsOpen(),
+    characterPoint: () => characterScreenPoint(0, 0.52, 0),
+  };
+  requestAnimationFrame(() => {
+    warmUpScene();
+    animate();
+    model.updateMatrixWorld(true);
+    positionQuote();
+    // Force a full intro for test modes / QA override; otherwise a returning visitor
+    // (chibi_seen cookie from a previous visit/reload) skips straight to the menu state.
+    const forceIntro = !!ENTRY_OVERRIDE || FORCE_SOFA_TEST || FORCE_BUTTON_TEST || params.get('intro') === '1';
+    const skipIntro = !forceIntro && hasSeenIntro();
+    const launch = () => {
+      if (FORCE_SOFA_TEST) startSofaSequence();
+      else if (FORCE_BUTTON_TEST) playButtonGag();
+      else if (skipIntro) startRestoredState();
+      else {
+        setEntry(pickEntry(false));
+        if (!forceIntro) markIntroSeen();
+        startSequence();
+      }
+    };
+    if (loaderEl) {
+      loaderEl.classList.add('is-done');
+      setTimeout(() => {
+        if (loaderEl) loaderEl.style.display = 'none';
+        launch();
+      }, 340);
+    } else {
+      launch();
+    }
+  });
+}
+
+new GLTFLoader(loadingManager).load('./mascot.glb', (gltf) => {
+  model = gltf.scene;
+  model.visible = false;
+  characterRoot.add(model);
+
+  model.traverse((o) => {
+    if (o.isMesh) o.castShadow = true;
+    if (!o.isBone) return;
+    if (/^head$/i.test(o.name)) headBone = o;
+    else if (/^neck$/i.test(o.name)) neckBone = o;
+    else if (/^palm/i.test(o.name) && /R$/i.test(o.name)) palmR = o;
+    else if (/^foot/i.test(o.name)) footBones.push(o);
+  });
+
+  model.updateMatrixWorld(true);
+  const tmp = new THREE.Vector3();
+  footRestY = Math.min(...footBones.map((b) => b.getWorldPosition(tmp).y));
+
+  mixer = new THREE.AnimationMixer(model);
+  gltf.animations.forEach((clip) => { actions[clip.name] = mixer.clipAction(clip); });
+
+  mixer.addEventListener('finished', (e) => {
+    const a = e.action;
+    if (a === actions['Fall_Landing'] && state === 'falling') {
+      characterRoot.position.y = 0;
+      setState('recovering');
+      playClip('Get_Up', { loop: false, fade: 0.12 });
+    } else if (a === actions['Get_Up'] && state === 'recovering') {
+      setState('dusting');
+      playClip('Dust_Off', { loop: false, fade: 0.2 });
+    } else if (a === actions['Dust_Off'] && state === 'dusting') {
+      setState('waving');
+      waveElapsed = 0;
+      playClip('Wave_Greeting', { loop: false, fade: 0.28 });
+    } else if (a === actions['Wave_Greeting'] && state === 'waving') {
+      if (pendingPrank && devtoolsSizeOpen()) {
+        pendingPrank = false;
+        handleDevtoolsOpen();
+      } else {
+        pendingPrank = false;
+        if (dlg.phase === 'none') startScript(DIALOGUE, startPhoneIntro);
+        setState('talking');
+        playClip('Idle_Friendly', { loop: true, fade: 0.45 });
+      }
+    } else if (state === 'talking' && a === current && gestureActive &&
+               a !== actions['Idle_Friendly'] && a !== actions['Idle_Breathing']) {
+      // ignore `finished` from an older gesture that was skipped/faded out mid-way
+      gestureActive = false;
+      playClip('Idle_Friendly', { loop: true, fade: 0.4 });
+    } else if (a === actions['ButtonGag'] && state === 'button') {
+      hideButton();
+      setState('idle');
+      dlg.phase = 'done';
+      quote.classList.remove('show');
+      dlg.index = -1;
+      playClip('Idle_Breathing', { loop: true, fade: 0.45 });
+      lastActivity = performance.now();
+    } else if (a === actions['PhoneTake'] && state === 'intro_phone') {
+      setState('intro_hold');
+      introHoldT = 0;
+      playClip('PhoneHold', { loop: true, fade: 0.18 });
+    } else if (a === actions['PhoneButtonTap'] && state === 'intro_tap') {
+      setState('intro_put');
+      playClip('PhonePutAway', { loop: false, fade: 0.2 });
+    } else if (a === actions['PhonePutAway'] && state === 'intro_put') {
+      // phone is stowed and the menu is open → explain what's on screen
+      startMenuExplanation();
+      lastActivity = performance.now();
+    } else if (a === actions['PhonePutAway'] && state === 'portal_stow') {
+      // portal entrance: gun is hidden behind his back → same monologue as the fall entry
+      startScript(DIALOGUE, startPhoneIntro);
+      setState('talking');
+      playClip('Idle_Friendly', { loop: true, fade: 0.35 });
+      lastActivity = performance.now();
+    } else if (a === actions['PhoneTake'] && state === 'sofa_phone') {
+      setState('sofa_react');
+      playClip('PhoneSurprise', { loop: false, fade: 0.2 });
+      bringSofaIn();
+    } else if (a === actions['PhoneSurprise'] && state === 'sofa_react') {
+      setState('sofa_walk');
+      playClip('WalkPhone', { loop: true, fade: 0.25 });
+      sofaTimeline = { phase: 'walk', t: 0 };
+    } else if (a === actions['SitDown'] && state === 'sofa_sitdown') {
+      setState('sofa_sit');
+      playClip('SitPhone', { loop: true, fade: 0.3 });
+      emojiTimer = 0.42;
+      characterRoot.position.set(SEAT_POS.x, 0, SEAT_POS.z);
+      characterRoot.rotation.y = SOFA_YAW;
+      if (wakeRequested) startWakeSequence();
+    } else if (a === actions['StandUpPhone'] && state === 'sofa_stand') {
+      setState('sofa_tap');
+      sofaTapFired = false;
+      playClip('PhoneButtonTap', { loop: false, fade: 0.25 });
+      characterRoot.position.set(STAND_POS.x, 0, STAND_POS.z);
+      characterRoot.rotation.y = SOFA_YAW;
+    } else if (a === actions['PhoneButtonTap'] && state === 'sofa_tap') {
+      setState('sofa_put');
+      playClip('PhonePutAway', { loop: false, fade: 0.25 });
+    } else if (a === actions['PhonePutAway'] && state === 'sofa_put') {
+      // walk back to the centre of the screen, then say the line
+      setState('sofa_return');
+      hideButton();
+      if (phoneRoot) phoneRoot.visible = false;
+      playClip('Walk', { loop: true, fade: 0.25 });
+      sofaTimeline = { phase: 'walk', t: 0 };
+      lastActivity = performance.now();
+    }
+  });
+
+  setState('ready');
+  resetDialogue();
+  mixer.update(0);
+  loaded.model = true;
+  maybeStart();
+}, undefined, (err) => console.error('mascot load failed', err));
+
+// ---------------------------------------------------------------- head look-at (calm idle only)
+const _axisY = new THREE.Vector3(0, 1, 0);
+const _axisX = new THREE.Vector3(1, 0, 0);
+const _qFull = new THREE.Quaternion();
+const _qTmp = new THREE.Quaternion();
+const _qHead = new THREE.Quaternion();
+const _qNeck = new THREE.Quaternion();
+
+function updateAim(dt) {
+  const allowed = state === 'idle' && !gestureActive && dlg.phase === 'done';
+  if (allowed) aimWeight = Math.min(1, aimWeight + dt * 5);
+  else aimWeight = 0;
+
+  if (aimWeight <= 0) {
+    stage.dataset.aim = '0.00';
+    return;
+  }
+
+  const targetYaw = THREE.MathUtils.clamp(smooth.x * 0.42, -0.42, 0.42);
+  const targetPitch = THREE.MathUtils.clamp(-smooth.y * 0.26, -0.26, 0.26);
+  const k = 1 - Math.exp(-dt * 10);
+  aimYaw += (targetYaw - aimYaw) * k;
+  aimPitch += (targetPitch - aimPitch) * k;
+
+  _qFull.setFromAxisAngle(_axisY, aimYaw * aimWeight)
+    .multiply(_qTmp.setFromAxisAngle(_axisX, aimPitch * aimWeight));
+  _qHead.identity().slerp(_qFull, 0.68);
+  _qNeck.identity().slerp(_qFull, 0.32);
+  if (neckBone) neckBone.quaternion.multiply(_qNeck);
+  if (headBone) headBone.quaternion.multiply(_qHead);
+  stage.dataset.aim = aimWeight.toFixed(2);
+  stage.dataset.yaw = aimYaw.toFixed(3);
+  stage.dataset.pitch = aimPitch.toFixed(3);
+}
+
+// ---------------------------------------------------------------- main loop
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const simDt = dt * TIME_SCALE;
+
+  const k = 1 - Math.exp(-simDt * 12);
+  smooth.x += (mouse.x - smooth.x) * k;
+  smooth.y += (mouse.y - smooth.y) * k;
+
+  const charDt = simDt * CHARACTER_SPEED;
+  if (mixer) mixer.update(charDt);
+
+  // idle timer → phone + sofa story (only from calm idle)
+  if (state === 'idle' && dlg.phase === 'done' && !isSofaState(state) && !pendingPrank &&
+      performance.now() - lastActivity >= IDLE_DELAY) {
+    startSofaSequence();
+  }
+
+  updatePortalStory(charDt);
+  if (model && model.visible) {
+    updateSofaStory(charDt);
+    updateIntroStory(simDt);
+
+    if (state === 'falling') {
+      const t = actions['Fall_Landing'] ? actions['Fall_Landing'].time : 0;
+      const p = Math.min(1, t / FALL_CONTACT_TIME);
+      characterRoot.position.y = FALL_HEIGHT * (1 - p * p);
+    } else if (!isSofaState(state)) {
+      characterRoot.position.y = 0;
+    }
+    stage.dataset.rootY = characterRoot.position.y.toFixed(2);
+    stage.dataset.rootX = characterRoot.position.x.toFixed(2);
+    stage.dataset.rootZ = characterRoot.position.z.toFixed(2);
+
+    updateAim(simDt);
+    model.updateMatrixWorld(true);
+    updateButtonGag();
+    updatePhoneProp();
+    updateGunProp();
+    updateSofa(charDt);
+    updateEmojis(charDt);
+
+    // contact shadow follows the character; softer while sitting over the sofa shadow
+    const tmp = new THREE.Vector3();
+    let minFootY = Infinity;
+    for (const b of footBones) minFootY = Math.min(minFootY, b.getWorldPosition(tmp).y);
+    const h = Math.max(0, minFootY - footRestY);
+    const near = THREE.MathUtils.clamp(1 - h / 1.5, 0, 1);
+    const hideCharShadow = state === 'sofa_sit' || state === 'sofa_sitdown' || state === 'sofa_stand';
+    blob.position.set(characterRoot.position.x, 0.012, characterRoot.position.z + 0.02);
+    blob.material.opacity = 0.42 * near * (hideCharShadow ? 0.25 : 1);
+    const ss = 0.9 - 0.2 * (1 - near);
+    blob.scale.set(ss, ss * 0.34, 1);
+  }
+
+  if (state === 'waving') {
+    waveElapsed += simDt;
+    if (waveElapsed >= 0.55 && dlg.phase === 'none') startScript(DIALOGUE, startPhoneIntro);
+  }
+  tickDialogue(simDt);
+
+  // dialogue bubble closes itself after 3 s of quiet
+  if (quote.classList.contains('show')) {
+    if (dlg.phase === 'holding' || dlg.phase === 'done') {
+      bubbleIdle += simDt;
+      if (bubbleIdle >= QUOTE_IDLE_HIDE) {
+        quote.classList.remove('show');
+        bubbleIdle = 0;
+        if (dlg.mode === 'single') dlg.phase = 'done';
+      }
+    } else {
+      bubbleIdle = 0;
+    }
+  } else {
+    bubbleIdle = 0;
+  }
+
+  if (model && model.visible) positionQuote();
+
+  const t = performance.now() / 1000;
+  camera.position.x = HOME.x + Math.sin(t * 0.22) * 0.035;
+  camera.position.y = HOME.y + Math.sin(t * 0.17) * 0.012;
+  camera.lookAt(LOOK);
+  renderer.render(scene, camera);
+}
+
+replayBtn.addEventListener('click', () => startSequence(true));
+</script>
+<script type="module" src="./ui/portfolio.js"></script>
+</body>
+</html>

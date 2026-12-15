@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Маскот — просмотр рига и анимаций</title>
+<style>
+  :root { color-scheme: dark; --bg:#101216; --panel:#181b21; --line:#2a2f38; --text:#eef0f3; --muted:#8d95a3; --acc:#3ecf8e; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #app { display: grid; grid-template-columns: 320px 1fr; height: 100%; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 16px; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stats span { background: #11141a; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; color: #c7ccd4; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .clips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .clip { background: #11141a; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
+  .clip:hover { border-color: #3b4350; }
+  .clip.active { border-color: var(--acc); background: #14251f; }
+  .clip b { display: block; font-size: 13px; font-weight: 600; }
+  .clip small { color: var(--muted); font-size: 11px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .btn { flex: 1; background: #11141a; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; cursor: pointer; font: inherit; }
+  .btn:hover { border-color: #3b4350; }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #c7ccd4; padding: 3px 0; }
+  label.check input { accent-color: var(--acc); width: 15px; height: 15px; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 0; }
+  kbd { background: #11141a; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; font-size: 11px; }
+  #stage { position: relative; min-width: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: absolute; left: 16px; bottom: 14px; right: 16px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; color: var(--muted); font-size: 12px; }
+  #hud b { color: var(--text); font-weight: 600; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; background: var(--bg); transition: opacity .3s; }
+  @media (max-width: 760px) { #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 46vh; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div>
+      <h1>Маскот · риг и анимации</h1>
+      <div class="sub">Hunyuan 3.1 → Blender → GLB · three.js</div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div>
+      <h2>Клипы</h2>
+      <div class="clips" id="clips"></div>
+    </div>
+
+    <div>
+      <h2>Воспроизведение</h2>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn" id="play">Пауза</button>
+        <button class="btn" id="replay">Заново</button>
+      </div>
+      <div class="row" style="margin-bottom:6px"><span style="flex:1;color:var(--muted)">Скорость</span><span id="speedVal">1.0×</span></div>
+      <input type="range" id="speed" min="0.25" max="2" step="0.05" value="1" />
+      <label class="check"><input type="checkbox" id="loop" checked /> Зациклить (для Idle / Walk / Run / Dance)</label>
+    </div>
+
+    <div>
+      <h2>Скелет</h2>
+      <label class="check"><input type="checkbox" id="bones" /> Показать скелет</label>
+      <label class="check"><input type="checkbox" id="xray" /> Рентген (полупрозрачный меш)</label>
+      <label class="check"><input type="checkbox" id="grid" checked /> Сетка и пол</label>
+      <label class="check"><input type="checkbox" id="spin" /> Автоповорот камеры</label>
+      <div class="row" style="margin-top:8px"><button class="btn" id="reset">Сбросить камеру</button></div>
+    </div>
+
+    <p class="note">
+      ЛКМ — вращать, колесо — зум, ПКМ — сдвинуть.<br />
+      <kbd>Space</kbd> пауза · <kbd>1</kbd>–<kbd>7</kbd> клипы.<br />
+      Включи «Показать скелет» и «Рентген», чтобы увидеть, как кости стоят внутри меша.
+    </p>
+  </aside>
+
+  <div id="stage">
+    <div id="loading">Загружаю модель…</div>
+    <div id="hud"><span id="now">—</span><span>ЛКМ вращать · колесо зум · ПКМ сдвиг</span></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101216);
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
+const CAM_HOME = new THREE.Vector3(0, 0.62, 3.1);
+camera.position.copy(CAM_HOME);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.5, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.9;
+controls.maxDistance = 7;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.update();
+
+// studio environment for PBR highlights
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+const key = new THREE.DirectionalLight(0xffffff, 1.25);
+key.position.set(-1.6, 2.6, 2.0);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -1.5; key.shadow.camera.right = 1.5;
+key.shadow.camera.top = 2.2; key.shadow.camera.bottom = -0.4;
+key.shadow.bias = -0.0005;
+key.shadow.radius = 4;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fd8ff, 0.5);
+rim.position.set(1.8, 1.6, -1.8);
+scene.add(rim);
+
+// floor + grid, toggleable
+const groundGroup = new THREE.Group();
+scene.add(groundGroup);
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(2.2, 64),
+  new THREE.MeshStandardMaterial({ color: 0x1a1e26, roughness: 0.92, metalness: 0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+groundGroup.add(ground);
+const grid = new THREE.GridHelper(4.4, 22, 0x2c3440, 0x1d232c);
+grid.position.y = 0.001;
+groundGroup.add(grid);
+
+// ------------------------------------------------------------------ loading
+const clipsEl = document.getElementById('clips');
+const statsEl = document.getElementById('stats');
+const nowEl = document.getElementById('now');
+const loadingEl = document.getElementById('loading');
+
+let model, mixer, skeletonHelper, meshes = [], actions = {}, current = null, currentName = '';
+let clipNames = [], playing = true, loopOn = true;
+const ONESHOT_BACK_TO_IDLE = new Set(['Wave', 'Jump']);
+const clock = new THREE.Clock();
+
+function label(name) {
+  return { Idle:'Покой', Wave:'Привет', Walk:'Шаг', Walk2:'Шаг спокойный', Walk3:'Шаг бодрый', Run:'Бег', Jump:'Прыжок', Fall:'Падение', Drop:'Сверху', Dance:'Танец' }[name] || name;
+}
+
+new GLTFLoader().load('./mascot.glb', (gltf) => {
+  model = gltf.scene;
+  scene.add(model);
+
+  let tris = 0, bones = 0;
+  model.traverse((o) => {
+    if (o.isMesh) {
+      meshes.push(o);
+      o.castShadow = true;
+      o.receiveShadow = false;
+      if (o.geometry.index) tris += o.geometry.index.count / 3;
+      else if (o.geometry.attributes.position) tris += o.geometry.attributes.position.count / 3;
+    }
+    if (o.isBone) bones++;
+  });
+
+  // --- skeleton helper (bright, drawn over the mesh)
+  skeletonHelper = new THREE.SkeletonHelper(model);
+  skeletonHelper.visible = false;
+  skeletonHelper.material.depthTest = false;
+  skeletonHelper.material.transparent = true;
+  skeletonHelper.renderOrder = 999;
+  scene.add(skeletonHelper);
+
+  mixer = new THREE.AnimationMixer(model);
+  gltf.animations.forEach((clip) => {
+    const action = mixer.clipAction(clip);
+    actions[clip.name] = action;
+  });
+  clipNames = gltf.animations.map((c) => c.name).sort((a, b) => {
+    const order = ['Idle','Walk','Walk2','Walk3','Run','Jump','Wave','Dance','Fall','Drop'];
+    return order.indexOf(a) - order.indexOf(b);
+  });
+
+  statsEl.innerHTML = `<span>${Math.round(tris).toLocaleString('ru-RU')} трис</span><span>${bones} костей</span><span>${gltf.animations.length} клипов</span>`;
+
+  clipNames.forEach((name, i) => {
+    const clip = gltf.animations.find((c) => c.name === name);
+    const btn = document.createElement('button');
+    btn.className = 'clip';
+    btn.dataset.name = name;
+    btn.innerHTML = `<b>${label(name)}</b><small>${name} · ${clip.duration.toFixed(2)} с · ${i + 1}</small>`;
+    btn.addEventListener('click', () => playClip(name));
+    clipsEl.appendChild(btn);
+  });
+
+  mixer.addEventListener('finished', (e) => {
+    const finished = Object.keys(actions).find((k) => actions[k] === e.action);
+    if (finished && ONESHOT_BACK_TO_IDLE.has(finished)) playClip('Idle');
+  });
+
+  loadingEl.style.opacity = '0';
+  setTimeout(() => loadingEl.remove(), 350);
+  playClip('Idle');
+  animate();
+}, undefined, (err) => {
+  loadingEl.textContent = 'Не удалось загрузить mascot.glb: ' + err.message;
+});
+
+function playClip(name) {
+  if (!actions[name]) return;
+  if (current) current.stop();
+  // reset all actions so blended poses do not leak into the next clip
+  Object.values(actions).forEach((a) => { a.enabled = true; a.setEffectiveWeight(1); });
+  const action = actions[name];
+  action.reset();
+  action.setEffectiveTimeScale(Number(document.getElementById('speed').value));
+  const oneshot = ONESHOT_BACK_TO_IDLE.has(name) || name === 'Fall' || name === 'Drop';
+  action.setLoop(oneshot ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+  action.clampWhenFinished = oneshot;
+  action.play();
+  current = action;
+  currentName = name;
+  playing = true;
+  document.getElementById('play').textContent = 'Пауза';
+  nowEl.innerHTML = `<b>${label(name)}</b> · ${name}`;
+  document.querySelectorAll('.clip').forEach((b) => b.classList.toggle('active', b.dataset.name === name));
+}
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  if (mixer) mixer.update(playing ? dt : 0);
+  controls.autoRotate = document.getElementById('spin').checked;
+  controls.autoRotateSpeed = 1.2;
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// ------------------------------------------------------------------ UI wiring
+document.getElementById('play').addEventListener('click', (e) => {
+  playing = !playing;
+  e.target.textContent = playing ? 'Пауза' : 'Играть';
+});
+document.getElementById('replay').addEventListener('click', () => { if (currentName) playClip(currentName); });
+document.getElementById('speed').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  document.getElementById('speedVal').textContent = v.toFixed(2).replace(/0$/, '') + '×';
+  if (current) current.setEffectiveTimeScale(v);
+});
+document.getElementById('bones').addEventListener('change', (e) => {
+  if (skeletonHelper) skeletonHelper.visible = e.target.checked;
+});
+document.getElementById('xray').addEventListener('change', (e) => {
+  meshes.forEach((m) => {
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    mats.forEach((mat) => {
+      mat.transparent = e.target.checked;
+      mat.opacity = e.target.checked ? 0.28 : 1.0;
+      mat.depthWrite = !e.target.checked;
+      mat.needsUpdate = true;
+    });
+  });
+});
+document.getElementById('grid').addEventListener('change', (e) => { groundGroup.visible = e.target.checked; });
+document.getElementById('reset').addEventListener('click', () => {
+  camera.position.copy(CAM_HOME);
+  controls.target.set(0, 0.5, 0);
+  controls.update();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('play').click(); }
+  const idx = Number(e.key) - 1;
+  if (idx >= 0 && idx < clipNames.length) playClip(clipNames[idx]);
+});
+</script>
+</body>
+</html>
