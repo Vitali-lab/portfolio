@@ -179,17 +179,14 @@ Story & scene facts:
 - Character pacing: `CHARACTER_SPEED = 1.22` multiplies character animation/root-motion dt
   (mixer, walk/stand/hop story, sofa drive-in, emojis) so the whole performance is ~22% snappier;
   typing and the 3 s bubble timeout stay in real time.
-- Approach/return path: one short smooth cubic Bezier around the sofa's front-left corner
-  (`WALK_P0 (0,0)`, `WALK_P1 (-0.18, 0.54)`, `WALK_P2 (0.38, 0.42)`, `WALK_P3 = STAND_POS
-  (0.431, 0.549)`), total length ≈ 0.84 m instead of the old 1.28 m waypoint detour
-  (`WALK_WP (-0.16, 0.66)`). It keeps ≈ 0.19 m clearance from the rotated sofa footprint
-  (same as before, no clipping) but no longer walks left past the sofa and back. Walk time
-  shortened to `WALK_TIME = 1.35 s` / `WALK_BACK_TIME = 1.3 s`; the character moves and turns
-  at the same time — all stop-and-turn phases (`turn/move1/turn2/move2/turnback`) are gone.
-  Yaw follows the path tangent via `dampAngle` and blends smoothly into `SOFA_YAW = -0.32`
-  near arrival / to camera `0` near origin; the return uses the same curve reversed. The
-  **whole sitting / standing-up / phone-tapping phase uses the same left-turned yaw as the
-  sofa**, so knees, arms and shoes stay clear of the armrests and cushion.
+- Approach/return path: with the new sofa shifted right and turned further left, a **direct
+  straight walk** from origin `(0, 0)` to `STAND_POS ≈ (0.554, 0.431)` is clear of the
+  rotated sofa footprint (0.288 m clearance vs 0.19 m before) and only 0.70 m long.
+  `WALK_TIME = 1.25 s` / `WALK_BACK_TIME = 1.2 s`; the character moves and turns at the
+  same time (`dampAngle`), blending into `SOFA_YAW = -0.72` near arrival and into camera `0`
+  near origin; the return uses the same line reversed. No waypoint, no curve, no stop-and-
+  turn phases. The **whole sitting / standing-up / phone-tapping phase uses the same
+  left-turned yaw as the sofa**, so knees, arms and shoes stay clear of armrests/cushion.
 - Phone hold: height 0.15 m, tilted back (`Euler(0.62, 0.14, -0.08)`) in the right palm,
   offset `(0.028, 0.030, 0.025)` rotated with `characterRoot`; screen faces the character,
   camera sees the back, hands wrap the edges without intersecting the body.
@@ -199,18 +196,20 @@ Story & scene facts:
   the character (tilted up to his eyes); the camera sees the iPhone back. The hands hold it
   at the sides/back; phone offset is tuned so fingers don't pass through the body
   (`palm.R + (0.025, 0.062, 0.008)`).
-- `sofa_chair.glb` → `viewer/sofa.glb`, scale 0.44 (mini-sofa: 0.74 m wide × 0.63 m tall,
-  seat top 0.333 m), placed at `x = 0.62, z = -0.02`, yaw −0.32 rad (turned left, 3/4 view).
-  All meshes opaque, no coplanar overlaps; soft floor shadow sprite follows it. It **drives in
-  from the right side** (`SOFA_ENTER_FROM_X = SOFA_X + 5.2`, `SOFA_ENTER_TIME = 1.2 s`,
-  ease-out cubic + subtle suspension bob) instead of falling from above: states
-  `hidden → entering → rest → sliding → gone`, shadow follows `sofaRoot.position.x`.
-  `bringSofaIn()` starts when `PhoneTake` finishes (with `PhoneSurprise`), and the sofa is in
-  place before the walk reaches it.
-- Sitting geometry: `SIT_DZ = 0.150` puts the lowest pelvis vertex at 0.337 m, 4 mm above the
-  0.333 m cushion (no sinking into the cushion); legs dangle in front of the seat and swing
-  in `SitPhone`. Seat anchor `SEAT_POS = (0.582, 0.094)`, approach stand spot
-  `STAND_POS = (0.444, 0.511)` (both derived from sofa yaw).
+- New two-seat sofa: `~/Downloads/sofa.glb` → `viewer/sofa.glb`, raw 80 × 39 × 38;
+  pre-rotated by `rotation.y = Math.PI/2` so its front faces +Z and width lies along X;
+  `SOFA_SCALE = 0.016` → 1.28 m wide × 0.61 m tall × 0.62 m deep, seat top ≈ 0.326 m
+  (1024 px albedo/roughness textures, SRGB + anisotropy, 14k tris). Placed at
+  `x = 0.95, z = -0.02`, yaw **`SOFA_YAW = -0.72` rad** (turned much further left than the
+  old -0.32; `SOFA_X` moved right so the wider body starts clear of origin — 0.33 m
+  clearance). Soft floor shadow `SOFA_SHADOW_W = 1.72, SOFA_SHADOW_D = 0.52` follows it.
+  It still **drives in from the right** (`SOFA_ENTER_FROM_X = SOFA_X + 5.5`,
+  `SOFA_ENTER_TIME = 1.2 s`, ease-out cubic + subtle bob): states
+  `hidden → entering → rest → sliding → gone`. `bringSofaIn()` starts when `PhoneTake`
+  finishes (with `PhoneSurprise`), and it is parked before the walk reaches it.
+- Sitting geometry: `SIT_DZ = 0.150` raises the hips onto the new ≈ 0.326 m cushion; legs
+  dangle in front and swing in `SitPhone`. Seat anchor `SEAT_POS = sofaWorld(0, 0.15)
+  ≈ (0.851, 0.093)`, stand spot `STAND_POS = sofaWorld(0, 0.60) ≈ (0.554, 0.431)`.
 - Root flow: walk from origin to the stand spot → turn his back to the sofa (face camera) →
   `SitDown` backwards hop (root moves from stand spot to seat with a 9.5 cm arc during frames
   8–25) → `SitPhone` with emoji sprites spawning from the phone every 0.42 s (8 canvas-drawn
@@ -238,11 +237,10 @@ Story & scene facts:
 - DevTools closing: browser security gives a web page no API to close DevTools, so closing
   was replaced by the pure-client picture prank above (works everywhere). Undocked DevTools
   does not change the viewport and therefore doesn't trigger detection; docked DevTools does.
-- Sitting polish: `SEAT_POS` moved forward to local z = 0.175 so knees/shins clear the cushion
-  edge and feet dangle; sitting spine/head lean reduced (`hips -4, spine 6, chest 2, neck 2,
-  head 8`) so the face stays open and friendly; butt clearance verified at 1.5 mm above the
-  0.333 m cushion top; phone height 0.145 m, tilt `Euler(0.95, 0.10, -0.10)`, offset
-  `(0.020, 0.038, 0.018)` rotates with `characterRoot`.
+- Sitting polish on the new sofa: `SEAT_POS` at local z = 0.15 so knees/shins clear the
+  cushion front edge and feet dangle; sitting spine/head lean (`hips -4, spine 6, chest 2,
+  neck 2, head 8`) stays open and friendly; phone height 0.145 m, tilt
+  `Euler(0.95, 0.10, -0.10)`, offset `(0.020, 0.038, 0.018)` rotates with `characterRoot`.
 
 ### Verification log (headless Chrome QA, `?speed=...` for fast-forward)
 - Full automatic path with `?idle=1&speed=20`: `Fall_Landing → Get_Up → Dust_Off →
@@ -321,20 +319,24 @@ Story & scene facts:
   portal, gun) are loaded together behind the loader before starting so any replay/entry
   switch is instant.
 - Cookies / returning visitor skip (`chibi_seen=1`, `chibi_seen_at=<ms>`, `chibi_entry=fall|
-  portal`; `max-age=31536000`, `path=/`, `SameSite=Lax` written through `readCookie`/
-  `writeCookie`): on the first visit the chosen entrance runs and `chibi_seen=1` is written
-  as it launches, so a reload does not replay the whole intro. `maybeStart()` detects
-  `hasSeenIntro()` and calls `startRestoredState()` instead: no entrance, monologue, phone or
-  menu bloom — immediately `idle / Idle_Breathing` at centre, no quote bubble,
-  `stage.dataset.restored = '1'`, menu + left contact cards open and glass-ready (same
-  final screen). «ещё раз» plays the opposite full entrance; `?intro=1` (or an entry override)
-  forces the full intro even with the cookie. `localStorage`/`sessionStorage` are no longer
-  used.
+  portal`, `chibi_rest=idle|tv`; `max-age=31536000`, `path=/`, `SameSite=Lax` written
+  through `readCookie`/`writeCookie`): on the first visit the chosen entrance runs and
+  `chibi_seen=1` is written as it launches, so a reload never replays the whole intro.
+  `maybeStart()` detects `hasSeenIntro()` and picks a restored scene via
+  `pickRestoredScene()` (alternates `idle ↔ tv` across reloads, random on the first reload;
+  `?restored=idle|tv` forces one for QA, also on a fresh browser):
+  - `idle` → `startRestoredState()`: no entrance, monologue, phone or menu bloom — instantly
+    `idle / Idle_Breathing` at centre, `stage.dataset.restored = '1'`,
+    `restoredScene = 'idle'`, menu + left contacts open;
+  - `tv` → `startRestoredTvScene()` (Stage 12): the mascot sits on the big sofa watching the
+    wall-mounted TV, `state = rest_tv`, menu + contacts open, no quote.
+  «ещё раз» plays the opposite full entrance; `?intro=1` (or an entry override) forces the
+  full intro even with the cookie. `localStorage`/`sessionStorage` are no longer used.
 - Loading screen + warm-up (fixes the hitch when the character first appears from the
   portal): `#loader` is an opaque white overlay (spinner, «Загружаю Чиби…», progress bar fed
-  by `THREE.LoadingManager` via the shared `loadingManager`). `maybeStart()` waits for all six
+  by `THREE.LoadingManager` via the shared `loadingManager`). `maybeStart()` waits for all seven
   flags, then `warmUpScene()` temporarily makes every prop (model, button, phone, portal,
-  halo, gun, sofa) visible behind the loader, sets portal scale to full size, calls
+  halo, gun, sofa, tv, tv shadow) visible behind the loader, sets portal scale to full size, calls
   `renderer.compile(scene, camera)` and renders two frames so all buffers, textures, shadow
   maps and material shader programs (including portal light + transparent gun glass) are
   uploaded/compiled before reveal; then props are reset/hidden. Loader fades out (300 ms) and
@@ -382,3 +384,45 @@ Story & scene facts:
   `state: idle`, `restored: 1`, `menu: open`, socials `x≈51`, quote hidden, 6 glass canvases
   ready; «ещё раз» switched entry, set `restored: 0`, `menu: hidden`, and started the other
   entrance.
+
+
+## Stage 12 — restored "sofa + TV" scene
+
+- New assets copied from Downloads: `sofa.glb` → `viewer/sofa.glb` (replaces the armchair;
+  see Stage 9 for dimensions/turn/seat), `928c4eb3c875463bbde6fda85b7d8b3a.glb` →
+  `viewer/tv.glb` (`assets/` copies updated too). TV raw panel is 1.32 × 0.84 × 0.18;
+  the desk-stand mesh (`Tv1_2` / `Tv1_Stand_Material`) is hidden so it is wall-mounted.
+- Wall TV prop: normalized to `TV_WIDTH = 1.06`, centered, placed at
+  `TV_POS = (-0.20, 1.16, 0.55)`, `TV_YAW = 0.12` (slightly angled to the sofa). Its glass
+  mesh had no UVs, so planar UVs are generated from its geometry bounds and replaced with
+  `MeshBasicMaterial` + a 512×288 animated `CanvasTexture`: `drawTvFrame(t)` paints dark
+  teal screen, rotating green rings, «CHIBI TV» / «LIVE · ПОРТФОЛИО 24/7», scanlines and
+  vignette; refreshed every 0.08 s while the TV is on. A soft blurred rounded-rect shadow
+  sprite sits on the white wall behind; a cyan `PointLight` in front adds screen glow.
+- Restored TV frame (`startRestoredTvScene`, chosen by `chibi_rest=tv` / `?restored=tv`):
+  states `rest_tv`, `stage.dataset.restored = '1'`, `restoredScene = 'tv'`; sofa forced to
+  `rest` at `(SOFA_X, 0, SOFA_Z)` with yaw `SOFA_YAW`; character at `SEAT_POS` with
+  `rotation.y = SOFA_YAW`, clip `SitPhone` looped (phone hidden, emojis off), no dialogue.
+  `applyTvGaze(dt)` layers a damped head/neck look-at on top of the seated pose
+  (yaw −0.44 rad, pitch −0.36 rad + tiny wobble, 68% head / 32% neck) so he watches the
+  TV at his left instead of looking down; `tvGazeW` resets when the TV scene ends.
+- Interrupting `rest_tv`: only a poke/tap on the mascot (`isPokeOnCharacter`, same
+  screen-space ellipse as the sofa story; cursor `pointer` on hover). Any other click/key is
+  ignored. `startTvWakeSequence()` calls `vanishTv()` and starts `tv_stand`
+  (`StandUpPhone`, root moves `SEAT_POS → STAND_POS`). When `StandUpPhone` finishes the
+  existing return walk starts (`Walk`, `sofa_return`, straight line back to origin),
+  `slideSofaAway()` sends the sofa off to the right like the armchair, then `idle /
+  Idle_Breathing` + wake line «Я думал, ты уже ушёл.».
+- TV disappearance animation (`vanishTv`/`updateTv`, `TV_VANISH_TIME = 0.68 s`): screen
+  brightness drops to near-black over 0.18 s, then the panel gives a tiny pop, lifts 10 cm,
+  tilts slightly and collapses upward (`lift³`) while material opacities, wall shadow and
+  cyan light fade out; then `resetTvProps()` hides it. Works when poked in `rest_tv` and
+  resets on replay (`abortSofaSequence()` calls `resetTvProps()`).
+- Verification: `?restored=tv&nodevtools=1` renders menu top, contacts left, TV center-left
+  with upright «CHIBI TV» screen and shadow, mascot seated on the new sofa right with head
+  turned toward the TV; no console errors. Clicking empty space / Space leaves `rest_tv`
+  unchanged; hovering mascot sets `cursor: pointer`; clicking him triggers `tv_stand
+  StandUpPhone` → `sofa_return Walk` → `idle Idle_Breathing` with wake line typed
+  (`21/21`), TV/sofa gone, `rootX/Z = 0`. `?sofa=1` on the new sofa also verified: sofa
+  drives in from the right, straight 0.70 m walk, seated on the new 1.28 m loveseat,
+  phone/emoji story intact.
