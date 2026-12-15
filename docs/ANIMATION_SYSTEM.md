@@ -358,7 +358,7 @@ Story & scene facts:
   5. `talking`: at `PhonePutAway` finished the exact same `DIALOGUE` (lines 0–4 incl.
      «Начинаем?») starts via `startScript(DIALOGUE, startPhoneIntro)`, so the phone tap →
      menu bloom → contact cards → explanation flow is identical.
-- Portal gun prop: normalized to `GUN_LENGTH = 0.33` (smaller, fits the chibi hand);
+- Portal gun prop: normalized to `GUN_LENGTH = 0.24` (compact, fits the chibi hand);
   pivot moved to the **middle of the handle grip** — measured from the GLB bounds: grip
   ≈ `(0, −1.06, −2.44)` from the box centre, so `obj.position = (-cx, -cy + 0.367·h,
   -cz + 0.472·len)` places the handle in the palm, not the barrel/base. Follows `palm.R`
