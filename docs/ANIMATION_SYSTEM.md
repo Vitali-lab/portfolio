@@ -179,11 +179,11 @@ Story & scene facts:
 - Character pacing: `CHARACTER_SPEED = 1.22` multiplies character animation/root-motion dt
   (mixer, walk/stand/hop story, sofa drive-in, emojis) so the whole performance is ~22% snappier;
   typing and the 3 s bubble timeout stay in real time.
-- Approach/return path: with the new sofa shifted right and turned further left, a **direct
-  straight walk** from origin `(0, 0)` to `STAND_POS ≈ (0.554, 0.431)` is clear of the
-  rotated sofa footprint (0.288 m clearance vs 0.19 m before) and only 0.70 m long.
+- Approach/return path: with the new sofa shifted right and turned strongly left, a **direct
+  straight walk** from origin `(0, 0)` to `STAND_POS ≈ (0.462, 0.329)` is clear of the
+  rotated sofa footprint (0.288 m clearance vs 0.19 m before) and only 0.57 m long.
   `WALK_TIME = 1.25 s` / `WALK_BACK_TIME = 1.2 s`; the character moves and turns at the
-  same time (`dampAngle`), blending into `SOFA_YAW = -0.72` near arrival and into camera `0`
+  same time (`dampAngle`), blending into `SOFA_YAW = -0.95` near arrival and into camera `0`
   near origin; the return uses the same line reversed. No waypoint, no curve, no stop-and-
   turn phases. The **whole sitting / standing-up / phone-tapping phase uses the same
   left-turned yaw as the sofa**, so knees, arms and shoes stay clear of armrests/cushion.
@@ -200,8 +200,8 @@ Story & scene facts:
   pre-rotated by `rotation.y = Math.PI/2` so its front faces +Z and width lies along X;
   `SOFA_SCALE = 0.016` → 1.28 m wide × 0.61 m tall × 0.62 m deep, seat top ≈ 0.326 m
   (1024 px albedo/roughness textures, SRGB + anisotropy, 14k tris). Placed at
-  `x = 0.95, z = -0.02`, yaw **`SOFA_YAW = -0.72` rad** (turned much further left than the
-  old -0.32; `SOFA_X` moved right so the wider body starts clear of origin — 0.33 m
+  `x = 0.95, z = -0.02`, yaw **`SOFA_YAW = -0.95` rad** (turned even further left than the
+  old -0.32; `SOFA_X` moved right so the wider body starts clear of origin — 0.47 m
   clearance). Soft floor shadow `SOFA_SHADOW_W = 1.72, SOFA_SHADOW_D = 0.52` follows it.
   It still **drives in from the right** (`SOFA_ENTER_FROM_X = SOFA_X + 5.5`,
   `SOFA_ENTER_TIME = 1.2 s`, ease-out cubic + subtle bob): states
@@ -209,7 +209,7 @@ Story & scene facts:
   finishes (with `PhoneSurprise`), and it is parked before the walk reaches it.
 - Sitting geometry: `SIT_DZ = 0.150` raises the hips onto the new ≈ 0.326 m cushion; legs
   dangle in front and swing in `SitPhone`. Seat anchor `SEAT_POS = sofaWorld(0, 0.15)
-  ≈ (0.851, 0.093)`, stand spot `STAND_POS = sofaWorld(0, 0.60) ≈ (0.554, 0.431)`.
+  ≈ (0.828, 0.067)`, stand spot `STAND_POS = sofaWorld(0, 0.60) ≈ (0.462, 0.329)`.
 - Root flow: walk from origin to the stand spot → turn his back to the sofa (face camera) →
   `SitDown` backwards hop (root moves from stand spot to seat with a 9.5 cm arc during frames
   8–25) → `SitPhone` with emoji sprites spawning from the phone every 0.42 s (8 canvas-drawn
@@ -404,8 +404,9 @@ Story & scene facts:
   `rest` at `(SOFA_X, 0, SOFA_Z)` with yaw `SOFA_YAW`; character at `SEAT_POS` with
   `rotation.y = SOFA_YAW`, clip `SitPhone` looped (phone hidden, emojis off), no dialogue.
   `applyTvGaze(dt)` layers a damped head/neck look-at on top of the seated pose
-  (yaw −0.44 rad, pitch −0.36 rad + tiny wobble, 68% head / 32% neck) so he watches the
-  TV at his left instead of looking down; `tvGazeW` resets when the TV scene ends.
+  (yaw −0.12 rad, pitch −0.36 rad + tiny wobble, 68% head / 32% neck) so he watches the
+  TV almost straight ahead of the strongly left-turned sofa; `tvGazeW` resets when the TV
+  scene ends.
 - Interrupting `rest_tv`: only a poke/tap on the mascot (`isPokeOnCharacter`, same
   screen-space ellipse as the sofa story; cursor `pointer` on hover). Any other click/key is
   ignored. `startTvWakeSequence()` calls `vanishTv()` and starts `tv_stand`
@@ -426,3 +427,15 @@ Story & scene facts:
   (`21/21`), TV/sofa gone, `rootX/Z = 0`. `?sofa=1` on the new sofa also verified: sofa
   drives in from the right, straight 0.70 m walk, seated on the new 1.28 m loveseat,
   phone/emoji story intact.
+
+### Mobile / responsive check
+
+- `fitCameraToAspect()` (called from `resize()`) switches to a portrait camera when
+  `aspect < 0.9`: pulls the camera back along the desktop view direction to fit a 3.05 m
+  wide slice (TV left edge to sofa right edge) and aims at `(0.22, 1.82, 0)` so the whole
+  scene sits in the free vertical band between the menu panel and the bottom contact row.
+  Desktop keeps `HOME/LOOK`; the idle camera bob now uses `camHome/camLook`.
+- At 390×844 (`?restored=tv`, headless Chromium): menu panel `x 15.6..374.4`, `y 67.5..379.8`;
+  contacts row `y 772..828` (3× 56 px icons); TV + sofa/mascot fully visible between them,
+  no horizontal overflow (`scrollWidth = 390`), no console errors. Before the fix the TV was
+  cut on the left and the sofa/mascot on the right (fixed FOV/7.2 m camera at aspect 0.46).
