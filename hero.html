@@ -179,6 +179,120 @@
     #portfolio-ui.is-open .portfolio-dots { transform: none; }
   }
 
+  /* DevTools button-press prank: one big fast explosion -> black screen -> 404 with 3-click resume. */
+  #boom-prank {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: 'Onest', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  .boom-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .boom-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 47%, rgba(255, 250, 235, .96) 0%, rgba(255, 150, 40, .82) 28%, rgba(255, 50, 0, .26) 55%, transparent 78%);
+    animation: boom-flash 720ms ease-out both;
+  }
+  @keyframes boom-flash {
+    0% { opacity: 0; }
+    6% { opacity: 1; }
+    30% { opacity: .72; }
+    100% { opacity: 0; }
+  }
+  .boom-404 {
+    position: relative;
+    z-index: 2;
+    width: min(620px, 88vw);
+    padding: 24px 0;
+    text-align: center;
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(.97);
+    pointer-events: none;
+    transition: opacity 320ms ease-out, transform 460ms cubic-bezier(.23, 1, .32, 1);
+  }
+  #boom-prank.is-404 .boom-404 { opacity: 1; transform: none; pointer-events: auto; }
+  .boom-code {
+    font-family: 'Unbounded', 'Onest', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(110px, 24vw, 230px);
+    font-weight: 600;
+    line-height: .8;
+    letter-spacing: -.07em;
+    color: #fff;
+    text-shadow: 0 0 70px rgba(255, 92, 32, .35);
+  }
+  .boom-title {
+    margin: 16px 0 0;
+    font-family: 'Unbounded', 'Onest', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(20px, 3vw, 30px);
+    font-weight: 500;
+    letter-spacing: -.03em;
+  }
+  .boom-text {
+    margin: 14px auto 0;
+    max-width: 42ch;
+    font-size: clamp(14px, 1.7vw, 16px);
+    line-height: 1.5;
+    color: rgba(255, 255, 255, .58);
+  }
+  .boom-resume {
+    margin-top: 28px;
+    padding: 13px 30px;
+    border: 1px solid rgba(255, 255, 255, .34);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .06);
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms ease;
+  }
+  .boom-resume:hover { background: #fff; color: #08090a; border-color: #fff; }
+  .boom-resume:active { transform: scale(.96); }
+  .boom-resume:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+  .boom-resume.is-pressed { animation: boom-btn-press 220ms ease-out; }
+  @keyframes boom-btn-press {
+    0% { transform: scale(1); }
+    35% { transform: scale(.94); }
+    100% { transform: scale(1); }
+  }
+  .boom-progress {
+    margin-top: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .38);
+  }
+  .boom-dots { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+  .boom-dots i {
+    width: 7px;
+    height: 7px;
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 50%;
+    background: transparent;
+    transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  }
+  .boom-dots i.is-on { background: #fff; border-color: #fff; transform: scale(1.15); }
+  @media (max-width: 760px) {
+    .boom-404 { width: 88vw; }
+    .boom-resume { margin-top: 22px; padding: 12px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boom-flash { animation: none; opacity: 0; }
+    .boom-404 { transition: opacity 200ms ease; }
+  }
+
   /* Loading screen: covers asset loading + WebGL warm-up so entrances start without a hitch. */
   #loader {
     position: fixed;
@@ -439,7 +553,7 @@ const COUCH_SHADOW_D = 0.52;
 // Wall-mounted TV (raw panel 1.32 x 0.84, stand mesh hidden): restored "watch TV" scene.
 const TV_WIDTH = 1.06;
 const TV_POS = new THREE.Vector3(-0.20, 1.16, 0.55);
-const TV_YAW = 0.12; // slightly angled from the wall toward the sofa
+const TV_YAW = 0.36; // left edge turned toward the camera / sofa
 const TV_VANISH_TIME = 0.68;
 const HOP_START = 8 / 30;
 const HOP_END = 25 / 30;
@@ -571,6 +685,13 @@ let gagPressed = false;
 let devtoolsLatch = false;
 let pendingPrank = false;
 let prankScheduled = false;
+let boomActive = false;
+let boomClicks = 0;
+let boomRAF = 0;
+let boomRevealTimer = 0;
+const boomSprite = new Image();
+boomSprite.src = './explosion-sheet.webp';
+boomSprite.decoding = 'async';
 const _buttonTmp = new THREE.Vector3();
 const _phoneOffsetTmp = new THREE.Vector3();
 
@@ -1921,19 +2042,131 @@ function schedulePicturePrank() {
 }
 
 function triggerPicturePrank() {
-  // The page look never changes. Only DevTools shows the ASCII portrait: it lives as a real
-  // HTML comment at the very top of this document (Elements tab), and we print the same
-  // text into the Console tab here.
+  // Keep the ASCII portrait behavior in DevTools: the art lives as an HTML comment at the
+  // very top of this document (Elements), and we print the same text into Console.
   try {
     const comment = [...document.childNodes].find(
       (n) => n.nodeType === Node.COMMENT_NODE && n.nodeValue.includes('░')
     );
-    if (!comment) return;
-    console.log(
-      '%c' + comment.nodeValue.replace(/^\n+|\n+$/g, ''),
-      'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:9px;line-height:1.02;color:#111417'
-    );
+    if (comment) {
+      console.log(
+        '%c' + comment.nodeValue.replace(/^\n+|\n+$/g, ''),
+        'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:9px;line-height:1.02;color:#111417'
+      );
+    }
   } catch (e) {}
+  triggerBoomPrank();
+}
+
+function triggerBoomPrank() {
+  if (boomActive) return;
+  boomActive = true;
+  boomClicks = 0;
+  const root = document.createElement('div');
+  root.id = 'boom-prank';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-label', 'Ошибка 404');
+  root.innerHTML = `
+    <canvas class="boom-canvas" id="boomCanvas"></canvas>
+    <div class="boom-flash" aria-hidden="true"></div>
+    <div class="boom-404">
+      <div class="boom-code">404</div>
+      <h1 class="boom-title">Страница не найдена</h1>
+      <p class="boom-text">Кажется, что-то взорвалось. Нажми «Возобновить» три раза, чтобы всё починить.</p>
+      <button type="button" class="boom-resume" id="boomResume">Возобновить</button>
+      <div class="boom-progress" id="boomProgress" aria-live="polite">нажатий: 0 / 3</div>
+      <div class="boom-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>`;
+  document.body.appendChild(root);
+  root.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+  const canvas = root.querySelector('#boomCanvas');
+  const btn = root.querySelector('#boomResume');
+  const prog = root.querySelector('#boomProgress');
+  const dots = [...root.querySelectorAll('.boom-dots i')];
+  const resizeCanvas = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+    canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+  };
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  root._resizeCanvas = resizeCanvas;
+
+  const start = performance.now();
+  const DURATION = 900; // one big fast explosion (~36 frames)
+  const playBoom = (now) => {
+    if (!boomActive) return;
+    const t = Math.min(DURATION, Math.max(0, now - start));
+    const W = canvas.width, H = canvas.height;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    if (boomSprite.complete && boomSprite.naturalWidth > 0) {
+      const k = t / DURATION;
+      const frame = Math.min(35, Math.floor(k * 36));
+      const cell = 384, cols = 6;
+      const sx = (frame % cols) * cell;
+      const sy = Math.floor(frame / cols) * cell;
+      const shake = Math.max(0, 1 - k * 2.4) * Math.min(W, H) * 0.022;
+      const ox = (Math.random() * 2 - 1) * shake;
+      const oy = (Math.random() * 2 - 1) * shake;
+      const size = Math.max(W, H) * 1.48 * (0.94 + 0.12 * Math.sin(Math.PI * Math.min(1, k * 1.3)));
+      ctx.drawImage(boomSprite, sx, sy, cell, cell, W / 2 - size / 2 + ox, H * 0.47 - size / 2 + oy, size, size);
+      const glow = Math.max(0, 1 - k * 3.2);
+      if (glow > 0) {
+        const g = ctx.createRadialGradient(W / 2, H * 0.47, 0, W / 2, H * 0.47, Math.max(W, H) * 0.75);
+        g.addColorStop(0, `rgba(255,246,220,${glow})`);
+        g.addColorStop(0.35, `rgba(255,140,50,${glow * 0.65})`);
+        g.addColorStop(0.7, `rgba(255,60,0,${glow * 0.25})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+    if (t < DURATION) {
+      boomRAF = requestAnimationFrame(playBoom);
+    } else {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+    }
+  };
+  boomRAF = requestAnimationFrame(playBoom);
+
+  boomRevealTimer = setTimeout(() => {
+    if (!boomActive) return;
+    root.classList.add('is-404');
+    try { btn.focus({ preventScroll: true }); } catch (e) {}
+  }, 860);
+
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!boomActive) return;
+    boomClicks++;
+    prog.textContent = `нажатий: ${boomClicks} / 3`;
+    dots.forEach((d, i) => d.classList.toggle('is-on', i < boomClicks));
+    btn.classList.remove('is-pressed');
+    void btn.offsetWidth;
+    btn.classList.add('is-pressed');
+    if (boomClicks >= 3) restoreAfterBoom();
+  });
+}
+
+function restoreAfterBoom() {
+  if (!boomActive) return;
+  boomActive = false;
+  boomClicks = 0;
+  cancelAnimationFrame(boomRAF);
+  clearTimeout(boomRevealTimer);
+  const root = document.getElementById('boom-prank');
+  if (root) {
+    if (root._resizeCanvas) window.removeEventListener('resize', root._resizeCanvas);
+    root.remove();
+  }
+  lastActivity = performance.now();
 }
 
 function handleDevtoolsOpen() {
