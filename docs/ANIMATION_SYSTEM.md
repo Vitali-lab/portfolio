@@ -127,29 +127,37 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
 
 ## Stage 9 — DevTools picture prank, phone + sofa idle story, dialogue polish
 
-### DevTools prank (final, pure client-side, ASCII comment)
-- The page look never changes — only DevTools changes. An ASCII/shade portrait of the mascot
-  (42 rows × max 54 cols made of `░▒▓█`, caption «код превратился в символы 😄») is a real
-  HTML comment at the very top of `viewer/hero.html`, right after `<!doctype html>` and before
-  `<html>`. In DevTools → Elements it appears as a top-level `#comment` node above `<html>`,
-  showing the character picture; the rendered page stays exactly the same (same canvas, same
-  portfolio UI, no DOM replacement, no pauses, no reload, no lag).
-- Comment syntax checked: the art contains no `--`, no `-->`, no `--!>`, and does not start
-  with `>` or `->`. `viewer/hero.html` is plain static HTML (no bundler/minifier), so the
-  comment is never stripped; if this markup is ever moved into a built bundle, disable
-  comment removal (`removeComments: false`) in the minifier.
-- Opening docked DevTools (window-size gap grows by >180 px over the baseline captured at
-  load; `?nodevtools=1` disables for QA) still triggers `ButtonGag` on the mascot; 280 ms
-  after the press `triggerPicturePrank()` finds that top-level comment and prints the same
-  portrait + caption into Console (`console.log('%c' + commentText, 'font-family:monospace…')`).
-  So Elements shows the comment art and Console shows the printed art, while the page DOM and
-  visuals remain untouched. Works on every device/browser with no local server helper, no OS
-  automation, no keyboard shortcuts and no menu clicks; `?button=1` previews the Console print.
-- Verification snapshot: `document.childNodes` = `[DOCTYPE html, #comment (1928 chars incl.
-  ░▒▓█ art), HTML]`; body children stayed `#stage`, `#portfolio-ui`, `#quoteAnchor`,
-  `#replay`, scripts; `title` stayed «Маскот — приветствие»; no `#prank-ascii` overlay was
-  created; after the gag the state returned to `idle / Idle_Breathing`; Console contained one
-  log entry with the full `░▒▓█` portrait; zero console errors.
+### DevTools prank (ASCII comment + Console art + explosion → 404)
+- Static DevTools art: an ASCII/shade portrait of the mascot (42 rows × max 54 cols made of
+  `░▒▓█`, caption «код превратился в символы 😄») is a real HTML comment at the very top of
+  `viewer/hero.html`, right after `<!doctype html>` and before `<html>`. In DevTools →
+  Elements it appears as a top-level `#comment` node above `<html>` (no `--`, `-->`, `--!>`
+  inside; plain static HTML so no minifier strips it). Before the gag triggers the rendered
+  page stays exactly the same.
+- Opening docked DevTools (window-size gap grows by >180 px over baseline; `?nodevtools=1`
+  disables for QA) plays `ButtonGag`. 280 ms after the red-button press,
+  `triggerPicturePrank()` prints the same ASCII comment text into Console
+  (`console.log('%c' + commentText, monospace...)`) and calls `triggerBoomPrank()`.
+- Explosion prank (`#boom-prank`, z-index 500, pure client-side): preloaded sprite
+  `viewer/explosion-sheet.webp` — 36 frames (6×6 grid, 384 px cells, 665 KB WebP) made from
+  the CC0 512×512 explosion animation at
+  <https://opengameart.org/content/512x512-explosion> (frames `0001..0036`, original PNGs
+  512×512, CC0 license). Canvas full-viewport loop (`triggerBoomPrank`) plays all 36 frames
+  in **900 ms** (one big fast fireball, scaled to `1.48 × max(viewport)`, with radial
+  white/orange flash, random screen shake decaying over 0.4 s and a bright glow overlay);
+  CSS `.boom-flash` adds a quick white-orange radial flash. Canvas ends on solid black.
+- After 860 ms `#boom-prank.is-404` reveals the dark 404 screen: huge «404», heading
+  «Страница не найдена», text «Кажется, что-то взорвалось. Нажми «Возобновить» три раза,
+  чтобы всё починить.», pill button **«Возобновить»**, progress «нажатий: 0 / 3» and three
+  dots. Each click increments the counter/dots; only the **third click** calls
+  `restoreAfterBoom()` — cancels rAF/timers, removes the overlay and returns to the live
+  page (ButtonGag underneath has finished to `idle / Idle_Breathing`), no reload. Works on
+  desktop and mobile (404 typography uses clamp / 88vw).
+- Verification (`?button=1&nodevtools=1&speed=20`, headless Chromium): Console received the
+  ASCII art log; `#boom-prank` appeared with 1280×860 canvas and black background; after
+  860 ms `is-404` set, button text «Возобновить», progress «нажатий: 0 / 3»; click 1 →
+  «1 / 3» + 1 dot; click 2 → «2 / 3» + 2 dots; click 3 → overlay removed, state `idle /
+  Idle_Breathing`, zero console errors.
 - `scripts/hero_server.py` is now a plain static preview server (no AppleScript, no POST
   endpoint). The earlier menu/shortcut closing experiment was removed entirely because web
   pages cannot close DevTools on visitors' devices.
@@ -400,40 +408,40 @@ Story & scene facts:
   1.32 × 0.84 × 0.18; desk-stand mesh `Tv1_2` / `Tv1_Stand_Material` hidden so it is
   wall-mounted).
 - Wall TV prop: normalized to `TV_WIDTH = 1.06`, centered, placed at
-  `TV_POS = (-0.20, 1.16, 0.55)`, `TV_YAW = 0.12` (slightly angled to the sofa). Its glass
+  `TV_POS = (-0.20, 1.16, 0.55)`, `TV_YAW = 0.36` rad (left edge turned toward the camera). Its glass
   mesh had no UVs, so planar UVs are generated from its geometry bounds and replaced with
   `MeshBasicMaterial` + a 512×288 animated `CanvasTexture`: `drawTvFrame(t)` paints dark
   teal screen, rotating green rings, «CHIBI TV» / «LIVE · ПОРТФОЛИО 24/7», scanlines and
   vignette; refreshed every 0.08 s while the TV is on. A soft blurred rounded-rect shadow
   sprite sits on the white wall behind; a cyan `PointLight` in front adds screen glow.
 - Restored TV frame (`startRestoredTvScene`, chosen by `chibi_rest=tv` / `?restored=tv`):
-  states `rest_tv`, `stage.dataset.restored = '1'`, `restoredScene = 'tv'`; sofa forced to
-  `rest` at `(SOFA_X, 0, SOFA_Z)` with yaw `SOFA_YAW`; character at `SEAT_POS` with
-  `rotation.y = SOFA_YAW`, clip `SitPhone` looped (phone hidden, emojis off), no dialogue.
+  states `rest_tv`, `stage.dataset.restored = '1'`, `restoredScene = 'tv'`; the big couch is
+  shown at rest (`showCouchAtRest` at `(COUCH_X, 0, COUCH_Z)` with yaw `COUCH_YAW`); mascot
+  at `COUCH_SEAT_POS` with `rotation.y = COUCH_YAW`, clip `SitPhone` looped (phone hidden,
+  emojis off), no dialogue.
   `applyTvGaze(dt)` layers a damped head/neck look-at on top of the seated pose
   (yaw −0.12 rad, pitch −0.36 rad + tiny wobble, 68% head / 32% neck) so he watches the
-  TV almost straight ahead of the strongly left-turned sofa; `tvGazeW` resets when the TV
+  TV almost straight ahead of the strongly left-turned couch; `tvGazeW` resets when the TV
   scene ends.
 - Interrupting `rest_tv`: only a poke/tap on the mascot (`isPokeOnCharacter`, same
   screen-space ellipse as the sofa story; cursor `pointer` on hover). Any other click/key is
   ignored. `startTvWakeSequence()` calls `vanishTv()` and starts `tv_stand`
-  (`StandUpPhone`, root moves `SEAT_POS → STAND_POS`). When `StandUpPhone` finishes the
-  existing return walk starts (`Walk`, `sofa_return`, straight line back to origin),
-  `slideSofaAway()` sends the sofa off to the right like the armchair, then `idle /
-  Idle_Breathing` + wake line «Я думал, ты уже ушёл.».
+  (`StandUpPhone`, root moves `COUCH_SEAT_POS → COUCH_STAND_POS`). When `StandUpPhone`
+  finishes, `tv_return` starts (`Walk`, straight line from `COUCH_STAND_POS` back to
+  origin), `slideCouchAway()` sends the big couch off to the right via `updateCouch`, then
+  `idle / Idle_Breathing` + wake line «Я думал, ты уже ушёл.».
 - TV disappearance animation (`vanishTv`/`updateTv`, `TV_VANISH_TIME = 0.68 s`): screen
   brightness drops to near-black over 0.18 s, then the panel gives a tiny pop, lifts 10 cm,
   tilts slightly and collapses upward (`lift³`) while material opacities, wall shadow and
   cyan light fade out; then `resetTvProps()` hides it. Works when poked in `rest_tv` and
   resets on replay (`abortSofaSequence()` calls `resetTvProps()`).
-- Verification: `?restored=tv&nodevtools=1` renders menu top, contacts left, TV center-left
-  with upright «CHIBI TV» screen and shadow, mascot seated on the new sofa right with head
-  turned toward the TV; no console errors. Clicking empty space / Space leaves `rest_tv`
-  unchanged; hovering mascot sets `cursor: pointer`; clicking him triggers `tv_stand
-  StandUpPhone` → `sofa_return Walk` → `idle Idle_Breathing` with wake line typed
-  (`21/21`), TV/sofa gone, `rootX/Z = 0`. `?sofa=1` on the new sofa also verified: sofa
-  drives in from the right, straight 0.70 m walk, seated on the new 1.28 m loveseat,
-  phone/emoji story intact.
+- Verification: `?restored=tv&nodevtools=1` renders menu top, contacts left, angled TV
+  center-left with «CHIBI TV» screen, mascot seated on the new big couch right; no console
+  errors. Clicking empty space / Space leaves `rest_tv` unchanged; hovering mascot sets
+  `cursor: pointer`; clicking him triggers `tv_stand StandUpPhone` → `tv_return Walk` →
+  `idle Idle_Breathing` with wake line typed (`21/21`), TV and couch gone on the right,
+  `rootX/Z = 0`. `?sofa=1` verified separately: the old armchair drives in from the right,
+  curved 0.84 m walk, armchair sits with phone/emojis (root 0.56, 0.15).
 
 ### Mobile / responsive check
 
@@ -449,5 +457,6 @@ Story & scene facts:
 - At 390×844 headless Chromium: current character point in idle restored is `x = 195`
   (centre of 390), TV restored is centred on the seated mascot, full TV + couch + mascot
   visible between menu (`y 67.5..379.8`) and contacts (`y 772..828`), `scrollWidth = 390`,
-  zero console errors. Old armchair scene (`?sofa=1`) renders the armchair again (root at
-  `0.56, 0.15`, SitPhone) while TV scene renders the big couch.
+  zero console errors. Old armchair scene (`?sofa=1`) renders the armchair (root at
+  `0.56, 0.15`, SitPhone) while TV scene renders the big couch. TV scene character point in
+  portrait is `x ≈ 194.8` of 390 (centred).
