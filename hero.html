@@ -54,12 +54,16 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230c0e10'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 <meta name="description" content="Портфолио Виталия: интерфейсы, сайты и фронтенд. Чиби-маскот, живое меню и проекты." />
 <meta name="theme-color" content="#ffffff" />
-<link rel="preload" href="./fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="./fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="./fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="./fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="./ui/portfolio.css" />
 <style>
+  /* Tiny inlined subsets for the loader only: no font swap on the LCP text. */
+  @font-face {
+    font-family: 'LoaderDisplay'; font-style: normal; font-weight: 500; font-display: block;
+    src: url(data:font/woff2;base64,d09GMgABAAAAAAUIAA8AAAAACQQAAASuAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbggYcgRQGYD9TVEFUKgBMEQgKhFCEBgsSAAE2AiQDIAQgBYRSByAbnwfIBB6+78q/VV3Ti9nTE6JXTmZBBTC+8szBM0O1Bmtqi6qy7NnIWtdPy1dAUMhj4SYsqMohSQIh5+SEtnuokyQzqYhRp77jXjsCCOAWlQhms10R87A/UaSiFRZXdqHZ4JmTxjDZmIFTxvlQGc0/jKbRQyeNw9c2qNcr/PBFYx79CMBqBV8knUrUMslEib3WU+sJEiPmGDBc8r8E5OM61dutoQkFAXFBk64iz25p/Zpm7OJtNtJJJI4QOgyNdHa1tL5DIq3/0KyX4Lfu6bf9iUSzHqFbDwkQVzKMm8pvZZRul/kl9SatGurzTRoR4hbEmEnSs5wcM34wedDJEEaqQHiyDboPXSZ9gCT0uTBXPKRQmiHuYwO5SvZgASquK0Q/nKIrlfIDyB9dg8UD1XnV8BqmStV+texwgbopOoDY/ulnbEKmyZuA2SjXl5rpk+2Q04ePmCLU2kB7kr7i/lrBbCCXU8sdV6TShdkelZgqXHVWqUO3uCPWn8++ffbFs4+YWbBE0bJwDBWSs9GaZJ03NOvW1ygpXJK5Gf6rSinVVG+kgoyA5P525T/drvxHOTCkA2PgKo9HaHa5wG1f7fWKMpfL1b2bZpddB6/yCGEnbqSi63uurja7yvjNhd7uXu+718M54nJ1cbmgxWWv177a7WaBy9Wtgvct9Hj8V7m6uN12m10mD7crfy1pSLmmOpeLBa8jrnpTLPR069biJtjyVmHBSXfX239C5f9Hbh5p/P/Rm0df/V/fpH+gb9KJN2rG5aZPr886HlJZUp3fuTAitCqxj1/3sjkT8i4aQd6Bx2cFvcK4u/uOHtj5+qnLPfv3HJAyo/V1v+U/bOp4/u7NkzfZbUw92qP78ekXb3x4wSix9fV5b1fy6pLcgEE+Jdoi2/zFc9r2TqqrmhRR0H1hbunUmoaG2dsKBs5zlgWH58XEhOeWBTuLRpa2yXUUjaknJ+3Iz6u6ub1pR/5Z3ed7FhsjDub2mlQxYOfUDUa7Lk361qdF/N8lKCWlS9D/Eal9q/o0r3D0Gt9hSJec6g1dl1FCP/mrN2nx/T9Gyy6Ukt+8lfFOWat8x/7gPcuG1fScsb8AXUeAAkix7shPZNpTBCAuT/23x1nV35H5wFfT/gL4MWfdEoCf+gTXvXzr5ef6c3UB0JGwj4yr+lCfZi/fer5Vf766ID3gq9VRJe+Sog0gWmP1SC2cHH/Ch47LGjk62I8PtftxTnKqX4F93kr3Kr9r8pwIc5UCU+hKicFjpUYib21X6Uob3Rin1DGpVhgk08orFHcGcLbvY1DFUIYwkqmMpTu0jmQ4I5iiDk5hApNJJ/5y2WQGM4mRTGAKt8W99eynY4hjPJMYTjw1FFNJV8YxiPFMZRxDUHfGorO70aRyTx3POEw6E0cKnehMBsMZxhSIjmcM0+5NJ+JIqztJJQ6pdRpJRDP82ugkjRTS+M6+CNVq8qgWG+oEu/54w5nKGAYyKaeu2VrAeCYwc/BGav6yiZNOOHFi0oURDMVEsNWy1vGMYiiDS8TzmEosKNt/MiYRJMeHMzJ1cCqDiGMw4zliQIpt+DU+lGHEYQ4ovpklzVHkr5O5H2TtwYkEAA==) format('woff2');
+  }
+  @font-face {
+    font-family: 'LoaderUI'; font-style: normal; font-weight: 400 600; font-display: block;
+    src: url(data:font/woff2;base64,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) format('woff2');
+  }
   @font-face {
     font-family: 'Onest'; font-style: normal; font-weight: 400 600; font-display: swap;
     src: url('./fonts/onest-cyrillic.woff2') format('woff2');
@@ -119,11 +123,11 @@
   @keyframes blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
 
   .replay {
-    position: absolute; right: 18px; top: 18px; border: 1px solid var(--line); background: #fff;
-    border-radius: 12px; padding: 8px 12px; font: inherit; font-size: 13px; color: #4b5563;
-    cursor: pointer; opacity: .45; transition: opacity .2s;
+    position: absolute; right: 18px; top: 18px; border: 1px solid rgba(12, 14, 16, 0.14); background: rgba(255, 255, 255, 0.82);
+    border-radius: 12px; padding: 8px 12px; font: inherit; font-size: 13px; color: #0c0e10;
+    cursor: pointer; opacity: .72; transition: opacity .2s, border-color .2s;
   }
-  .replay:hover { opacity: 1; }
+  .replay:hover, .replay:focus-visible { opacity: 1; border-color: rgba(12, 14, 16, 0.34); }
 
   /* Portfolio menu: hidden at first, blooms out of the phone tap with a liquid-glass reveal. */
   #portfolio-ui { visibility: hidden; pointer-events: none; }
@@ -330,7 +334,7 @@
     overflow: hidden;
     background: #ffffff;
     color: #111417;
-    font-family: 'Onest', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: 'LoaderUI', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 360ms;
     will-change: opacity;
   }
@@ -382,7 +386,7 @@
   }
   .loader__brand {
     margin: clamp(16px, 2.8vw, 26px) 0 clamp(20px, 3.2vw, 30px);
-    font-family: 'Unbounded', 'Onest', ui-sans-serif, system-ui, sans-serif;
+    font-family: 'LoaderDisplay', 'LoaderUI', ui-sans-serif, system-ui, sans-serif;
     font-size: clamp(3rem, 8.4vw, 5.4rem);
     font-weight: 500;
     line-height: 0.86;
@@ -451,10 +455,9 @@
 <button class="replay" id="replay">ещё раз</button>
 
 <script type="module">
-import * as THREE from './vendor/hero3d.js';
-import { GLTFLoader, RoomEnvironment, MeshoptDecoder } from './vendor/hero3d.js';
 
 const stage = document.getElementById('stage');
+if (stage) stage.dataset.outfit = 'jersey';
 const quoteAnchor = document.getElementById('quoteAnchor');
 const quote = document.getElementById('quote');
 const quoteText = document.getElementById('quoteText');
@@ -532,6 +535,18 @@ const DEVTOOLS_ENABLED = params.get('nodevtools') !== '1';
 // window/embedded browser, so DevTools is detected as an *increase* over baseline.
 const DEVTOOLS_BASE_W = window.outerWidth - window.innerWidth;
 const DEVTOOLS_BASE_H = window.outerHeight - window.innerHeight;
+
+// Let the loader (already in the HTML) paint before fetching three.js, so first
+// paint never waits on the 3D module graph.
+await new Promise((resolve) => {
+  let settled = false;
+  const done = () => { if (!settled) { settled = true; resolve(); } };
+  if (document.visibilityState === 'visible') requestAnimationFrame(() => setTimeout(done, 30));
+  else setTimeout(done, 0);
+  setTimeout(done, 300);
+});
+const THREE = await import('./vendor/hero3d.js');
+const { GLTFLoader, RoomEnvironment, MeshoptDecoder } = THREE;
 
 // ---------------------------------------------------------------- renderer / scene
 // Phones get a lighter GL profile: capped pixel ratio, cheaper shadow filter, 1K shadow map.
@@ -631,9 +646,13 @@ const camHome = HOME.clone();
 const camLook = LOOK.clone();
 camera.position.copy(HOME);
 
+// Break the WebGL bootstrap into separate tasks: renderer creation, the studio
+// environment bake and the scene graph each stay short on a throttled phone CPU.
+await new Promise((resolve) => setTimeout(resolve, 0));
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.5;
+await new Promise((resolve) => setTimeout(resolve, 0));
 
 const key = new THREE.DirectionalLight(0xffffff, 1.1);
 key.position.set(-1.4, 2.4, 2.2);
@@ -1028,7 +1047,7 @@ function clearEmojis() {
 // Critical first-screen GLBs are fetched with byte progress; the rest
 // (other entrance, idle sofa story, TV couch) preloads in idle time afterwards.
 const MASCOT_URL = MOBILE_PROFILE ? './mascot-mobile.glb' : './mascot.glb';
-const ASSET_WEIGHTS = { model: MOBILE_PROFILE ? 1270000 : 1540000, phone: 102000, button: 50000, tv: 14000, portal: 400000, gun: 111000, sofa: 125000, couch: 190000 };
+const ASSET_WEIGHTS = { model: MOBILE_PROFILE ? 2950000 : 3680000, phone: 102000, button: 50000, tv: 14000, portal: 400000, gun: 111000, sofa: 125000, couch: 190000 };
 function markAssetFlag(name) {
   if (name === 'phone') phoneLoaded = true;
   else if (name === 'sofa') sofaLoaded = true;
@@ -1472,6 +1491,13 @@ function loadTv() {
 
 // ---------------------------------------------------------------- head-positioned bubble
 const _headAnchor = new THREE.Vector3(0, 1.02, 0);
+// Keep the bubble inside the visual viewport: an off-screen mission bubble on a
+// phone used to widen the layout viewport and clip the page.
+function clampQuoteX(x) {
+  const w = stage.clientWidth || window.innerWidth || 1;
+  const half = Math.min(w * 0.86, 440) / 2 + 10;
+  return Math.max(half, Math.min(w - half, x));
+}
 function positionQuote() {
   camera.updateMatrixWorld();
   const p = _headAnchor.clone();
@@ -1480,7 +1506,7 @@ function positionQuote() {
     p.y += 0.42;
   }
   p.project(camera);
-  const x = (p.x * 0.5 + 0.5) * stage.clientWidth;
+  const x = clampQuoteX((p.x * 0.5 + 0.5) * stage.clientWidth);
   const y = (-p.y * 0.5 + 0.5) * stage.clientHeight;
   // compositor-only tracking: no layout/paint churn while the character moves
   quoteAnchor.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px, 0)`;
@@ -1725,6 +1751,7 @@ function startMenuExplanation() {
 
 function startPhoneIntro() {
   if (!model || !phoneLoaded) return;
+  loadPortfolioUI();
   hideButton();
   pendingPrank = false;
   gestureActive = false;
@@ -2877,7 +2904,7 @@ function positionMissionQuote() {
   }
   p.project(camera);
   const shiftX = (L.xFrac - 0.5) * stage.clientWidth;
-  const x = (p.x * 0.5 + 0.5) * stage.clientWidth + shiftX;
+  const x = clampQuoteX((p.x * 0.5 + 0.5) * stage.clientWidth + shiftX);
   const y = (-p.y * 0.5 + 0.5) * stage.clientHeight;
   quoteAnchor.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - 20).toFixed(1)}px, 0)`;
 }
@@ -2904,15 +2931,31 @@ function missionStoryForCard(card) {
 function missionLayout() {
   const aspect = Math.max(0.35, window.innerWidth / Math.max(1, window.innerHeight));
   const narrow = aspect < 0.75;
-  const visH = narrow ? 4.4 : 3.5;
-  const centerY = narrow ? 1.75 : 1.55;
-  const fromY = narrow ? 4.72 : 3.92; // starts above the viewport, slides in from "nowhere"
-  const toY = narrow ? 2.06 : 1.80; // final rest: slightly above the middle of the screen
+  if (narrow) {
+    // Phone portrait: match the menu camera's visible world height so the mascot
+    // keeps the same small on-screen size on every screen (menu, TV, sofa, mission).
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+    const visH = Math.max(2 * 7.4 * tanHalf, 3.8 / aspect);
+    const unit = visH / 4.4; // old narrow mission was 4.4 world units tall
+    const centerY = 1.75;
+    return {
+      aspect, narrow, visH, centerY,
+      fromY: centerY + (4.72 - 1.75) * unit,
+      toY: centerY + (2.06 - 1.75) * unit,
+      ropeTop: centerY + (6.4 - 1.75) * unit,
+      unit,
+      autoProgress: 1, autoRate: 0.5, xFrac: 0.72,
+    };
+  }
   return {
-    aspect, narrow, visH, centerY, fromY, toY,
+    aspect, narrow, visH: 3.5, centerY: 1.55,
+    fromY: 3.92, // starts above the viewport, slides in from "nowhere"
+    toY: 1.80, // final rest: slightly above the middle of the screen
+    ropeTop: 6.4,
+    unit: 1,
     autoProgress: 1, // quick auto slide-in goes straight to the rest spot
     autoRate: 0.5, // progress per second (~2 s from above the viewport to rest)
-    xFrac: narrow ? 0.72 : 0.80, // character centre on the right side of the page
+    xFrac: 0.80, // character centre on the right side of the page
   };
 }
 
@@ -2983,7 +3026,7 @@ function updateMissionFrame(dt) {
       if (dt > 0) missionElapsed += dt;
       const baseY = THREE.MathUtils.lerp(L.fromY, L.toY, missionProgress);
       const bob = reduced ? 0 : (Math.sin(missionElapsed * Math.PI * 2 / 4.4) * 0.034
-        + Math.sin(missionElapsed * Math.PI * 2 / 7.3 + 0.8) * 0.012);
+        + Math.sin(missionElapsed * Math.PI * 2 / 7.3 + 0.8) * 0.012) * L.unit;
       const longRoll = reduced ? 0 : Math.sin(missionElapsed * Math.PI * 2 / 6.2) * 0.055;
       const idleScreenRoll = reduced ? 0 : Math.sin(missionElapsed * Math.PI * 2 / 5.1 + 1.1) * 0.018;
       _mQ2.copy(MISSION_BASE_Q);
@@ -2996,7 +3039,7 @@ function updateMissionFrame(dt) {
       characterRoot.quaternion.copy(_mQ2);
       characterRoot.position.set(-_mCenter.x, centerY - _mCenter.y, -_mCenter.z);
       missionRope.position.set(0.07, centerY - 0.02, -0.13);
-      missionRope.scale.y = Math.max(0.1, 6.4 - missionRope.position.y);
+      missionRope.scale.y = Math.max(0.1, L.ropeTop - missionRope.position.y);
       applyMissionCamera();
       positionMissionQuote();
       stage.dataset.mission = missionProgress.toFixed(3);
@@ -3017,13 +3060,13 @@ function updateMissionFrame(dt) {
     const climbDur = reduced ? 0.4 : 1.35;
     if (dt > 0) missionClimbT = Math.min(1, missionClimbT + dt / climbDur);
     const e = missionClimbT * missionClimbT * (3 - 2 * missionClimbT);
-    const centerY = THREE.MathUtils.lerp(missionClimbStartY, L.fromY + 0.72, e);
+    const centerY = THREE.MathUtils.lerp(missionClimbStartY, L.fromY + 0.72 * L.unit, e);
     _mQ2.copy(MISSION_BASE_Q);
     _mCenter.copy(MISSION_CENTER_LOCAL).applyQuaternion(_mQ2);
     characterRoot.quaternion.copy(_mQ2);
     characterRoot.position.set(-_mCenter.x, centerY - _mCenter.y, -_mCenter.z);
     missionRope.position.set(0.07, centerY - 0.02, -0.13);
-    missionRope.scale.y = Math.max(0.1, 6.4 - missionRope.position.y);
+    missionRope.scale.y = Math.max(0.1, L.ropeTop - missionRope.position.y);
     applyMissionCamera();
     stage.dataset.mission = missionProgress.toFixed(3);
     stage.dataset.missionClosing = missionClimbT.toFixed(3);
@@ -3055,7 +3098,7 @@ function updateMissionFrame(dt) {
   // Slow floating idle: vertical bob + gentle longitudinal roll only (no Y-axis
   // turntable — he must keep facing the viewer, never turn his back).
   const bob = reduced ? 0 : (Math.sin(missionElapsed * Math.PI * 2 / 4.4) * 0.034
-    + Math.sin(missionElapsed * Math.PI * 2 / 7.3 + 0.8) * 0.012);
+    + Math.sin(missionElapsed * Math.PI * 2 / 7.3 + 0.8) * 0.012) * L.unit;
   const spin = 0;
   const longRoll = reduced ? 0 : Math.sin(missionElapsed * Math.PI * 2 / 6.2) * 0.055;
   const idleScreenRoll = reduced ? 0 : Math.sin(missionElapsed * Math.PI * 2 / 5.1 + 1.1) * 0.018;
@@ -3083,7 +3126,7 @@ function updateMissionFrame(dt) {
 
   // Single rope running from above the viewport down behind the back.
   missionRope.position.set(0.07, centerY - 0.02, -0.13);
-  missionRope.scale.y = Math.max(0.1, 6.4 - missionRope.position.y);
+  missionRope.scale.y = Math.max(0.1, L.ropeTop - missionRope.position.y);
 
   applyMissionCamera();
   positionMissionQuote();
@@ -3398,9 +3441,9 @@ function buildInitialPlan() {
   if (skipIntro) {
     const restScene = REST_SCENE_OVERRIDE || pickRestoredScene();
     if (restScene === 'tv') {
-      return { assets: ['model', 'phone', 'button', 'tv', 'couch'], launch: () => startRestoredTvScene() };
+      return { assets: ['model', 'phone', 'button', 'tv', 'couch'], uiEarly: true, launch: () => startRestoredTvScene() };
     }
-    return { assets: ['model', 'phone', 'button', 'tv'], launch: () => startRestoredState() };
+    return { assets: ['model', 'phone', 'button', 'tv'], uiEarly: true, launch: () => startRestoredState() };
   }
   const entry = pickEntry(false);
   const assets = entry === 'portal'
@@ -3436,10 +3479,10 @@ function warmUpScene() {
   if (buttonRoot) buttonRoot.position.set(0, 0.55, 0.08);
   model.updateMatrixWorld(true);
   camera.updateMatrixWorld();
+  // One warm-up frame with every loaded prop visible uploads all buffers/textures
+  // and compiles the shaders (incl. the shadow pass). The restored scene is left
+  // untouched: the next animation frame draws the real empty/white scene.
   try {
-    renderer.compile(scene, camera);
-    renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, camera);
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   } catch (e) {}
@@ -3452,10 +3495,6 @@ function warmUpScene() {
   if (buttonRoot) buttonRoot.visible = false;
   if (model) model.visible = false;
   if (portalGlow) portalGlow.material.opacity = 0;
-  try {
-    renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, camera);
-  } catch (e) {}
 }
 
 function scheduleDeferredLoads() {
@@ -3481,14 +3520,21 @@ let uiLoadStarted = false;
 function loadPortfolioUI() {
   if (uiLoadStarted) return;
   uiLoadStarted = true;
-  // The React menu is not needed for the first frame: mount it after the critical
-  // 3D load so it never competes with the mascot/loader on slow mobile networks.
-  import('./ui/portfolio.js').catch((err) => console.error('portfolio UI failed', err));
+  // React menu + its CSS are not needed for the first frame: fetch them while the
+  // mascot finishes the intro (or in parallel with critical GLBs on repeat visits).
+  const start = () => import('./ui/portfolio.js').catch((err) => console.error('portfolio UI failed', err));
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = './ui/portfolio.css';
+  link.onload = start;
+  link.onerror = start;
+  document.head.appendChild(link);
 }
 
 function startInitialLoad() {
   launchPlan = buildInitialPlan();
   requiredAssets = launchPlan.assets.slice();
+  if (launchPlan.uiEarly) loadPortfolioUI();
   paintLoader();
   for (const name of requiredAssets) {
     ALL_LOADERS[name]().catch(() => {});
@@ -3507,11 +3553,15 @@ function maybeStart() {
   window.__heroSim = {
     devtools: () => handleDevtoolsOpen(),
     characterPoint: () => characterScreenPoint(0, 0.52, 0),
+    unitPixels: () => {
+      const r = renderer.domElement.getBoundingClientRect();
+      const a = new THREE.Vector3(0, 0, 0).project(camera);
+      const b = new THREE.Vector3(1, 0, 0).project(camera);
+      return Math.hypot((b.x - a.x) * 0.5 * r.width, (b.y - a.y) * 0.5 * r.height);
+    },
   };
   requestAnimationFrame(() => {
-    loadPortfolioUI();
     warmUpScene();
-    animate();
     model.updateMatrixWorld(true);
     positionQuote();
     const launch = () => {
@@ -3528,6 +3578,9 @@ function maybeStart() {
     } else {
       launch();
     }
+    // Start the live loop in its own task: the warm-up render (shader compile +
+    // texture upload) must not share one long task with the first animated frame.
+    setTimeout(() => animate(), 0);
   });
 }
 
