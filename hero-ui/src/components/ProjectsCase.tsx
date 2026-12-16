@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { GlassButton, GlassLayer } from '@/components/liquid-glass'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { GlassButton } from '@/components/liquid-glass'
 import bigfood from '@/assets/bigfood-1.jpg'
 import golden from '@/assets/golden-1.jpg'
 
@@ -8,8 +8,6 @@ const openIcon = (
     <path d="M7 17 17 7M8 7h9v9" />
   </svg>
 )
-
-const CARD_OPTICS = { dispersion: 0 }
 
 type Project = {
   id: string
@@ -48,39 +46,72 @@ const PROJECTS: Project[] = [
   },
 ]
 
-function ProjectCard({ project }: { project: Project }) {
-  const [pulse, setPulse] = useState(0)
+export function ProjectsCase() {
+  const [active, setActive] = useState(0)
+  const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  const project = PROJECTS[active]
+  const panelId = `project-panel-${project.id}`
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return
+    event.preventDefault()
+    const count = PROJECTS.length
+    const next = event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? count - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + count) % count
+    setActive(next)
+    tabs.current[next]?.focus()
+  }
 
   return (
-    <article
-      className="project-card"
-      data-glass-host=""
-      aria-labelledby={`project-${project.id}`}
-      onPointerDown={() => setPulse((value) => value + 1)}
-    >
-      <GlassLayer
-        material="clear"
-        tint={0.1}
-        pull={false}
-        pulse={pulse}
-        optics={CARD_OPTICS}
-        except="#stage"
-      />
+    <div className="projects-showcase">
+      <div className="projects-tabs" role="tablist" aria-label="Проекты">
+        {PROJECTS.map((item, index) => {
+          const isActive = index === active
+          return (
+            <button
+              key={item.id}
+              ref={(node) => { tabs.current[index] = node }}
+              type="button"
+              role="tab"
+              id={`project-tab-${item.id}`}
+              aria-selected={isActive}
+              aria-controls={isActive ? panelId : undefined}
+              tabIndex={isActive ? 0 : -1}
+              className={`project-tab${isActive ? ' is-active' : ''}`}
+              onClick={() => setActive(index)}
+              onKeyDown={(event) => onTabKeyDown(event, index)}
+            >
+              <span className="project-tab__idx" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <span className="project-tab__name">{item.title}</span>
+            </button>
+          )
+        })}
+      </div>
 
-      <div className="project-card__inner">
-        <figure className="project-card__cover">
+      <article
+        key={project.id}
+        className="project-detail"
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={`project-tab-${project.id}`}
+      >
+        <h2 className="sr-only">{project.title}</h2>
+
+        <figure className="project-detail__cover">
           <img src={project.cover} alt={project.alt} width={1280} height={900} loading="lazy" decoding="async" />
         </figure>
 
-        <div className="project-card__body">
-          <span className="project-card__tag">{project.tag}</span>
-          <h2 className="project-card__title" id={`project-${project.id}`}>{project.title}</h2>
-          <p className="project-card__scope">сайт с нуля · разработка под ключ</p>
-          <p className="project-card__summary">{project.summary}</p>
-          <p className="project-card__stack">{project.stack}</p>
+        <div className="project-detail__info">
+          <span className="project-detail__tag">{project.tag}</span>
+          <p className="project-detail__scope">сайт с нуля · разработка под ключ</p>
+          <p className="project-detail__summary">{project.summary}</p>
+          <p className="project-detail__stack">{project.stack}</p>
 
-          <div className="project-card__foot">
-            <span className="project-card__host">{project.host}</span>
+          <div className="project-detail__foot">
+            <span className="project-detail__host">{project.host}</span>
             <GlassButton
               asChild
               material="clear"
@@ -88,7 +119,7 @@ function ProjectCard({ project }: { project: Project }) {
               size="md"
               pull={false}
               icon={openIcon}
-              className="project-card__link"
+              className="project-detail__link"
             >
               <a href={project.href} target="_blank" rel="noopener noreferrer" aria-label={`${project.title} — открыть сайт`}>
                 открыть сайт
@@ -96,17 +127,7 @@ function ProjectCard({ project }: { project: Project }) {
             </GlassButton>
           </div>
         </div>
-      </div>
-    </article>
-  )
-}
-
-export function ProjectsCase() {
-  return (
-    <div className="projects-grid">
-      {PROJECTS.map((project) => (
-        <ProjectCard key={project.id} project={project} />
-      ))}
+      </article>
     </div>
   )
 }

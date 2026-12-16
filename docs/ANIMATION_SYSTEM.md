@@ -479,10 +479,11 @@ Story & scene facts:
   GLB clip `MissionFloat` (150 frames = 5 s loop at 30 fps): body horizontal and **face-down** (belly angled
   toward the floor, 25° tilt toward the camera), T-pose arms (relaxed elbows, open hands/fingers), legs
   spread wider than shoulders, soft knees and pointed feet, with gentle limb lag/sway. Root orientation is
-  `qz(90°) * qy(-65°)`; the head/neck adds ~61° yaw to look at the viewer. Because that large head turn on
-  the LBS rig collapsed the chin/jaw, every vertex touched by the `head` bone was rigidified to head=1.0 in
-  `scenes/mascot_rig.blend` (4 139 vertices), so the face/jaw rotates as one rigid oval and stays symmetric
-  while the body remains face-down. There is **no Y-axis spin** — he keeps facing the viewer. Runtime adds
+  `qz(90°) * qy(-65°)`; the head/neck adds ~61° yaw to look at the viewer. Because the lower face/chin
+  vertices were originally weighted to `neck`/`chest`, a large head turn broke half the face on this LBS rig;
+  therefore every non-jersey vertex above rest `z = 0.50` (whole head, hair, chin/jaw and neck cap — 72 961
+  vertices) is rigidified to `head = 1.0` in `scenes/mascot_rig.blend`. The entire head/face rotates as one
+  rigid oval and stays symmetric while the body remains face-down. There is **no Y-axis spin** — he keeps facing the viewer. Runtime adds
   a slow vertical bob (~4.4 s / 7.3 s layers), tiny longitudinal roll (~6.2 s) and screen-space cursor
   tilt/kick (spring-damper) plus small additive bone head/arm/thigh reactions; desktop fine-pointer only,
   disabled on mobile/touch and under `prefers-reduced-motion: reduce`.
@@ -494,7 +495,33 @@ Story & scene facts:
   contributes descent (`missionScroll`, 0..1). Reduced motion starts directly at the rest spot (no bob/roll,
   no cursor reaction); scroll still works. Closing via `.portfolio-page__back`, Escape or hash clear restores
   the green jersey, camera/canvas layer and scene.
-- Verified headless desktop 1280×860, mobile 390×844 and reduced-motion: outfit `sweater` only while
-  `.portfolio-panel.is-page` is open, plain black sweater with no logos, clean symmetric face with no seam
-  lines or collapsed jaw, one rope, `missionSpin = 0.000`, faster slide-in, cursor reaction changes `missionReact`, touch
-  scroll descends, close returns `idle` (green jersey) / `rest_tv`, zero console/page errors.
+- **Projects page only:** `isMissionPageOpen()` requires `.portfolio-panel.is-page` containing
+  `.projects-grid` / `.project-card` (or hash `#/projects`). Other sections (`о себе`, `бэграунд`, `стэк`)
+  keep the normal green-jersey hero behind the page, no rope/black sweater/mission dialog, and Back closes
+  them immediately.
+- **Dialog bubble** (`#mission-dialog`, fixed glass card, `pointer-events: none`, z-index 60): opens with the
+  mission and follows the mascot (`--dlg-x/y`, desktop left of the head with a right-pointing tail; mobile
+  full-width below him). Intro line: «Такс, что это у нас тут за бриллианты?» + hint «нажми на проект —
+  расскажу о нём». Clicking any `.project-card` (capture-phase delegate, links still work) swaps the text
+  to a project story: current mock stories for BigFoodMarket and Golden Motors in `MISSION_PROJECT_STORIES`,
+  other cards fall back to their DOM title/summary/stack/host; the bubble plays a small pop/voice-dot pulse.
+  Dialog is hidden/reset on exit and under non-project pages.
+- **Mission completion:** clicking `.portfolio-page__back` or pressing Escape on the projects page is
+  intercepted (`capture` + `stopImmediatePropagation`) while `missionMode` is active. First the bubble says
+  «Миссия выполнена.», the mascot climbs back up the rope (`missionClosing`, `missionClimbT`, ~1.35 s;
+  reduced motion 0.4 s) and fades as he leaves; only after the climb `finishMissionRise()` re-clicks the
+  page's real Back button (`missionBackBypass`) so the UI closes. Non-project pages and non-mission states
+  are untouched.
+- **Return to main:** completed projects mission exits with the green jersey restored and calls
+  `startMissionReturnWalk()` (state `mission_return`): the mascot appears offscreen right
+  (`MISSION_RETURN_START_X = 3.05`), walks in with the `Walk` clip over ~1.05 s, turns to face the camera
+  near the centre, settles at `(0, 0, 0)` into `idle / Idle_Breathing`, and types «Ухх, это было круто!»
+  in the existing quote bubble. This fixes the missing mascot after closing the menu. From the restored TV
+  scene the TV view is restored and the same line is shown. If the UI closes the page without the
+  completion climb, `startRestoredState()` still restores the visible green-jersey mascot at centre.
+- Verified headless desktop 1280×860, mobile 390×844 and reduced-motion: projects opens mission + dialog +
+  two project stories; Back/Escape keeps page open while «Миссия выполнена.» is shown/climb plays, then
+  closes and returns walking in with full quote «Ухх, это было круто!»; `#/about` shows no mission/dialog
+  and closes immediately; mobile dialog rect fits below the mascot with cursor reaction off; outfit
+  `sweater` only while projects page open, plain black sweater, clean symmetric face, one rope,
+  `missionSpin = 0.000`, zero console/page errors.
