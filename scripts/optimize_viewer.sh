@@ -11,14 +11,16 @@ trap 'rm -rf "$TMP"' EXIT
 
 log() { printf '\n▸ %s\n' "$1"; }
 
-# Mascot: 247k → ~51k triangles, keeps all 32 clips, rig, materials and 2K WebP maps.
-log "mascot.glb (desktop: 2K maps) + mascot-mobile.glb (phone: 1K maps)"
-"${GT[@]}" simplify "$ROOT/exports/mascot_rigged.glb" "$TMP/mascot-s.glb" --ratio 0.2 --error 0.002
-"${GT[@]}" webp "$TMP/mascot-s.glb" "$TMP/mascot-w.glb" --quality 82 --effort 80
-"${GT[@]}" meshopt "$TMP/mascot-w.glb" "$ROOT/viewer/mascot.glb" --level high
-"${GT[@]}" resize "$TMP/mascot-s.glb" "$TMP/mascot-mr.glb" --width 1024 --height 1024
-"${GT[@]}" webp "$TMP/mascot-mr.glb" "$TMP/mascot-mw.glb" --quality 80 --effort 80
-"${GT[@]}" meshopt "$TMP/mascot-mw.glb" "$ROOT/viewer/mascot-mobile.glb" --level high
+# Mascot desktop: keep the full 247k-triangle mesh and the original 2K WebP maps
+# (no triangle reduction, no texture recompression); only meshopt packs the buffers.
+log "mascot.glb (desktop: full 247k geometry + original 2K maps)"
+"${GT[@]}" meshopt "$ROOT/exports/mascot_rigged.glb" "$ROOT/viewer/mascot.glb" --level high
+
+# Mascot phones: 50% triangle simplification (still the sharp original 2K maps),
+# visually indistinguishable at phone size with much less vertex work.
+log "mascot-mobile.glb (phone: 50% geometry + original 2K maps)"
+"${GT[@]}" simplify "$ROOT/exports/mascot_rigged.glb" "$TMP/mascot-mobile-s.glb" --ratio 0.5 --error 0.0003
+"${GT[@]}" meshopt "$TMP/mascot-mobile-s.glb" "$ROOT/viewer/mascot-mobile.glb" --level high
 
 # Phone: 84k → ~8k triangles, 512px WebP textures.
 log "phone.glb"

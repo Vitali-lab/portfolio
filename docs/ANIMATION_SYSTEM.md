@@ -6,7 +6,12 @@
 
 - Model: `viewer/mascot.glb` (source `exports/mascot_rigged.glb`), 1.0 m tall in glTF units,
   Y-up, **forward +Z**, feet on Y = 0.
-- Mesh: 247k tris, 2K WebP textures; no geometry/scale changes in this pass.
+- Mesh: 247k tris, 2K WebP textures in the source `exports/mascot_rigged.glb`; the shipped
+  `viewer/mascot.glb` is built by `scripts/optimize_viewer.sh` and keeps the full
+  **247 405 tris + original 2K WebP maps** (meshopt only, 3.68 MB). The phone copy
+  `viewer/mascot-mobile.glb` keeps the original maps with 167 121 tris (50% simplify,
+  2.95 MB); the earlier 51k + 1K WebP variant was reverted after a visible quality loss.
+  Same rig/skin/32 clips/materials. See `docs/QA.md`.
 - Skeleton: 25 bones, root of the body chain `hips` (rest translation Y = 0.300):
   `hips, spine, chest, neck, head, shoulder.L/R, upper_arm.L/R, forearm.L/R, hand.L/R,
   fingers.L/R, palm.L/R, thigh.L/R, shin.L/R, foot.L/R, toe.L/R`.
@@ -138,8 +143,8 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
   disables for QA) plays `ButtonGag`. 280 ms after the red-button press,
   `triggerPicturePrank()` prints the same ASCII comment text into Console
   (`console.log('%c' + commentText, monospace...)`) and calls `triggerBoomPrank()`.
-- Explosion prank (`#boom-prank`, z-index 500, pure client-side): preloaded sprite
-  `viewer/explosion-sheet.webp` — 36 frames (6×6 grid, 384 px cells, 665 KB WebP) made from
+- Explosion prank (`#boom-prank`, z-index 500, pure client-side): lazy-loaded sprite
+  `viewer/explosion-sheet.webp` (fetched on the first trigger, not during page load) — 36 frames (6×6 grid, 384 px cells, 665 KB WebP) made from
   the CC0 512×512 explosion animation at
   <https://opengameart.org/content/512x512-explosion> (frames `0001..0036`, original PNGs
   512×512, CC0 license). Canvas full-viewport loop (`triggerBoomPrank`) plays all 36 frames
@@ -539,19 +544,28 @@ Story & scene facts:
 - **Viewer assets pipeline:** `scripts/optimize_viewer.sh` derives lightweight `viewer/*.glb` from the
   source models (`exports/mascot_rigged.glb`, `assets/*.glb`) with `@gltf-transform/cli`:
   meshopt compression (`EXT_meshopt_compression` + `KHR_mesh_quantization`), triangle simplification
-  (mascot ratio 0.2 → ~51k tris, keeps 32 clips, rig, `Material.001` + `JerseyOutfit` and 2K WebP maps)
-  and smaller WebP textures for phone/portal/gun/button/couch; phones get a separate 1K-texture
-  `viewer/mascot-mobile.glb` (~1.2 MB) plus a lighter GL profile (DPR capped 1.5, 1K shadow map). Result:
-  desktop mascot ~1.5 MB, mobile mascot ~1.2 MB, portal ~381 KB, phone ~97 KB, couch ~181 KB, chair
-  ~119 KB, gun ~106 KB, button ~47 KB, TV ~13 KB (initial required set ~1.6 MB for returning idle, ~2.5 MB
-  for portal intro instead of ~36 MB).
+  for the phone mascot (50% → 167 121 tris; the desktop copy keeps the full 247 405 tris) and smaller
+  WebP textures for phone/portal/gun/button/couch. Both mascot files keep the original 2K WebP maps
+  untouched (no recompression) plus `Material.001` + `JerseyOutfit`, rig and 32 clips; phones use
+  `viewer/mascot-mobile.glb` (2.95 MB / 2.16 MB gzip) plus a lighter GL profile (DPR capped 1.5, 1K
+  shadow map). Result: desktop mascot 3.68 MB, mobile mascot 2.95 MB, portal ~381 KB, phone ~97 KB,
+  couch ~181 KB, chair ~119 KB, gun ~106 KB, button ~47 KB, TV ~13 KB (critical set ~2.5–3.2 MB gzip
+  instead of ~36 MB).
 - **Code-side changes:** `GLTFLoader.setMeshoptDecoder(MeshoptDecoder)`; local `viewer/vendor/hero3d.js`
-  (single 732 KB bundle of three r170 + GLTFLoader + RoomEnvironment + MeshoptDecoder) replaces CDN module
-  requests; Onest/Unbounded woff2 fonts are local and preloaded. `buildInitialPlan()` picks only the GLBs
-  needed for the current entrance/restored scene; `scheduleDeferredLoads()` fetches the remaining props
-  after 420 ms / `requestIdleCallback` and compiles them off the critical path. The loader shows real byte
-  progress via `fetchArrayBuffer` + `paintLoader` and offers click-to-retry on error; replay waits for
-  portal/gun only when that entrance is requested. The React portfolio UI (`ui/portfolio.js`) is
-  dynamically imported after the critical 3D load so it never competes with the mascot on slow mobile;
-  `scripts/bundle_hero3d.sh` rebuilds the vendor bundle.
+  (single ~732 KB / 194 KB gzip bundle of three r170 + GLTFLoader + RoomEnvironment + MeshoptDecoder,
+  with a linked sourcemap) replaces CDN module requests and is imported only after the loader's first
+  paint (rAF + 30 ms), keeping FCP/LCP at ~0.9 s. Loader fonts are tiny inlined woff2 subsets
+  (`LoaderDisplay` 1.3 KB, `LoaderUI` ~9 KB, data-URI, `font-display: block`); full Onest/Unbounded
+  woff2 files live in `viewer/fonts/` and load only when the React menu mounts. `buildInitialPlan()`
+  picks only the GLBs needed for the current entrance/restored scene (1.7–2.2 MB critical on mobile);
+  `scheduleDeferredLoads()` fetches the remaining props after 420 ms / `requestIdleCallback` and
+  compiles them off the critical path. The loader shows real byte progress via `fetchArrayBuffer` +
+  `paintLoader` and offers click-to-retry on error; replay waits for portal/gun only when that entrance
+  is requested. `portfolio.css` and `ui/portfolio.js` are inserted dynamically: on a first visit when the
+  phone intro starts, on returning visits in parallel with the critical GLBs. `scripts/bundle_hero3d.sh`
+  rebuilds the vendor bundle (use `--sourcemap=linked --sources-content=false`).
+- **Rendering profile:** desktop DPR cap 2 / PCFSoftShadowMap 2048; phones DPR cap 1.5 / PCFShadowMap
+  1024, shadow refresh every second frame, adaptive DPR step-down (min 0.8) when the smoothed frame time
+  stays above ~35 fps; canvas paused in hidden tabs. Mission quote position is clamped to the visual
+  viewport (it used to widen the mobile layout viewport to 506 px on a 390 px phone).
 

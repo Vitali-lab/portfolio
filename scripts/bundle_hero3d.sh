@@ -6,14 +6,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-cat > "$TMP/entry.js" <<ENTRY
-export * from 'three';
-export { GLTFLoader } from '$ROOT/viewer/vendor/three/addons/loaders/GLTFLoader.js';
-export { RoomEnvironment } from '$ROOT/viewer/vendor/three/addons/environments/RoomEnvironment.js';
-export { MeshoptDecoder } from '$ROOT/viewer/vendor/three/addons/libs/meshopt_decoder.module.js';
-ENTRY
+# Export only the THREE.* symbols hero.html actually uses, so esbuild tree-shakes
+# the rest of three.js (keeps the single-file bundle smaller and faster to parse).
+NAMES="$(grep -o 'THREE\.[A-Za-z0-9_]*' "$ROOT/viewer/hero.html" | sed 's/^THREE\.//' | sort -u | paste -sd, -)"
+{
+  printf "export { %s } from 'three';\n" "$NAMES"
+  echo "export { GLTFLoader } from '$ROOT/viewer/vendor/three/addons/loaders/GLTFLoader.js';"
+  echo "export { RoomEnvironment } from '$ROOT/viewer/vendor/three/addons/environments/RoomEnvironment.js';"
+  echo "export { MeshoptDecoder } from '$ROOT/viewer/vendor/three/addons/libs/meshopt_decoder.module.js';"
+} > "$TMP/entry.js"
 npx -y esbuild@0.25.0 "$TMP/entry.js" \
   --bundle --format=esm --minify --target=es2020 --legal-comments=eof \
   --alias:three="$ROOT/viewer/vendor/three/three.module.min.js" \
+  --sourcemap=linked --sources-content=false \
   --outfile="$ROOT/viewer/vendor/hero3d.js"
 ls -lh "$ROOT/viewer/vendor/hero3d.js"
