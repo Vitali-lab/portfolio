@@ -515,15 +515,16 @@ Story & scene facts:
   0.4 s) with the quote hidden; only after the climb `finishMissionRise()` re-clicks the page's real Back
   button (`missionBackBypass`) so the UI closes. Non-project pages and non-mission states are untouched.
 - **Return to main:** completed projects mission exits with the green jersey restored and calls
-  `startMissionReturnWalk()` (state `mission_return`): after the menu closed he waits offscreen right
-  (`MISSION_RETURN_START_X = 3.40`) for `MISSION_RETURN_DELAY = 2.0 s`, then walks in calmly with the `Walk`
-  clip over `MISSION_RETURN_WALK_TIME = 2.6 s` (smoothstep), turns to face the camera near the centre,
+  `startMissionReturnWalk()` (state `mission_return`): after the menu closed he waits fully off-screen
+  **behind the left edge** (`MISSION_RETURN_START_X = -3.60`, yaw +π/2) for `MISSION_RETURN_DELAY = 2.0 s`,
+  then walks in calmly from the left with the `Walk` clip over `MISSION_RETURN_WALK_TIME = 4.0 s`
+  (smoothstep, ~0.9 m/s), turns to face the camera near the centre,
   settles at `(0, 0, 0)` into `idle / Idle_Breathing`, and types «Ухх, это было круто!» in the same quote
   bubble. This fixes the missing mascot after closing the menu. From the restored TV
   scene the TV view is restored and the same line is shown. If the UI closes the page without the
   completion climb, `startRestoredState()` still restores the visible green-jersey mascot at centre.
 - Verified headless: intro quote stays hidden during descent and types only at rest; project clicks
   narrate both BigFoodMarket and Golden Motors in the original quote bubble; Back/Escape shows «Миссия
-  выполнена.», waits 1.5 s after speaking, climbs up, closes page, then after 2 s off-screen the mascot
-  walks in calmly and types «Ухх, это было круто!»; `#/about` shows no mission/quote and closes immediately;
+  выполнена.», waits 1.5 s after speaking, climbs up, closes page, then after 2 s fully off-screen left he
+  walks in calmly from the left and types «Ухх, это было круто!»; `#/about` shows no mission/quote and closes immediately;
   zero console/page errors.

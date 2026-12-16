@@ -2601,8 +2601,8 @@ const MISSION_DONE_LINE = 'Миссия выполнена.';
 const MISSION_RETURN_LINE = 'Ухх, это было круто!';
 const MISSION_DONE_TO_CLIMB_DELAY = 1.5;
 const MISSION_RETURN_DELAY = 2.0;
-const MISSION_RETURN_WALK_TIME = 2.6;
-const MISSION_RETURN_START_X = 3.4;
+const MISSION_RETURN_WALK_TIME = 4.0;
+const MISSION_RETURN_START_X = -3.6;
 const MISSION_PROJECT_STORIES = [
   {
     match: ['bigfoodmarket', 'bigfood', 'bigfoodmarket.by'],
@@ -3012,9 +3012,9 @@ function finishMissionRise() {
 function startMissionReturnWalk() {
   if (!model) return;
   startRestoredState();
-  // Wait 2 s after the menu closes while he is off-screen right, then walk in calmly.
+  // Wait 2 s after the menu closes while he is fully off-screen LEFT, then walk in calmly.
   characterRoot.position.set(MISSION_RETURN_START_X, 0, 0);
-  characterRoot.rotation.set(0, -Math.PI / 2, 0);
+  characterRoot.rotation.set(0, Math.PI / 2, 0);
   missionReturnTl = { t: 0, walking: false, walkT: 0 };
   setState('mission_return');
   hideButton();
@@ -3045,7 +3045,7 @@ function updateMissionReturn(simDt) {
   characterRoot.position.y = 0;
   characterRoot.position.z = 0;
   const turn = smoothstep((k - 0.72) / 0.28);
-  characterRoot.rotation.y = -Math.PI / 2 * (1 - turn);
+  characterRoot.rotation.y = Math.PI / 2 * (1 - turn);
   if (k >= 1) {
     missionReturnTl = null;
     characterRoot.position.set(0, 0, 0);
