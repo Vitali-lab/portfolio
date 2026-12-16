@@ -1,4 +1,5 @@
 import { GlassButton } from '@/components/liquid-glass'
+import { ProjectsCase } from './ProjectsCase'
 import { COUNT, type Section } from './portfolio-data'
 
 const backIcon = (
@@ -16,6 +17,8 @@ type PortfolioPageProps = {
 
 /** Placeholder inner page rendered inside the stretched menu panel. */
 export function PortfolioPage({ section, index, open, onBack }: PortfolioPageProps) {
+  const isProjects = section.id === 'projects'
+
   return (
     <div
       className={`portfolio-page ${open ? 'is-open' : 'is-leaving'}`}
@@ -44,29 +47,33 @@ export function PortfolioPage({ section, index, open, onBack }: PortfolioPagePro
         </span>
       </header>
 
-      <main className="portfolio-page__content">
+      <main className={`portfolio-page__content${isProjects ? ' is-case' : ''}`}>
         <div className="portfolio-page__intro">
           <h1 className="portfolio-page__title">{section.label}</h1>
           <p className="portfolio-page__body">{section.body}</p>
         </div>
 
-        <div className="portfolio-page__slots" aria-hidden="true">
-          <div className="portfolio-slot portfolio-slot--wide">
-            <span className="portfolio-slot__line portfolio-slot__line--short" />
-            <span className="portfolio-slot__line portfolio-slot__line--title" />
-            <span className="portfolio-slot__line" />
+        {isProjects ? (
+          <ProjectsCase />
+        ) : (
+          <div className="portfolio-page__slots" aria-hidden="true">
+            <div className="portfolio-slot portfolio-slot--wide">
+              <span className="portfolio-slot__line portfolio-slot__line--short" />
+              <span className="portfolio-slot__line portfolio-slot__line--title" />
+              <span className="portfolio-slot__line" />
+            </div>
+            <div className="portfolio-slot">
+              <span className="portfolio-slot__orb" />
+              <span className="portfolio-slot__line portfolio-slot__line--short" />
+              <span className="portfolio-slot__line" />
+            </div>
+            <div className="portfolio-slot">
+              <span className="portfolio-slot__line portfolio-slot__line--title" />
+              <span className="portfolio-slot__line" />
+              <span className="portfolio-slot__line portfolio-slot__line--short" />
+            </div>
           </div>
-          <div className="portfolio-slot">
-            <span className="portfolio-slot__orb" />
-            <span className="portfolio-slot__line portfolio-slot__line--short" />
-            <span className="portfolio-slot__line" />
-          </div>
-          <div className="portfolio-slot">
-            <span className="portfolio-slot__line portfolio-slot__line--title" />
-            <span className="portfolio-slot__line" />
-            <span className="portfolio-slot__line portfolio-slot__line--short" />
-          </div>
-        </div>
+        )}
       </main>
     </div>
   )

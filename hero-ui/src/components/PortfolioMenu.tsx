@@ -73,6 +73,7 @@ const DURATION = 600
 const SWIPE_THRESHOLD = 56
 const AUTOPLAY_MS = 5200
 const PAGE_LEAVE_MS = 820
+const MORPH_OPEN_MS = 720
 const PANEL_OPTICS = { dispersion: 0 }
 
 function sectionFromHash(): SectionId | null {
@@ -139,6 +140,7 @@ export function PortfolioMenu() {
   const suppressClick = useRef(false)
   const timer = useRef<number | null>(null)
   const closeTimer = useRef<number | null>(null)
+  const morphTimer = useRef<number | null>(null)
   const raf = useRef<number | null>(null)
   const pointer = useRef<{ id: number; x: number; dragged: boolean } | null>(null)
   const panelRef = useRef<HTMLElement>(null)
@@ -154,6 +156,7 @@ export function PortfolioMenu() {
       document.removeEventListener('visibilitychange', onVisibility)
       if (timer.current) window.clearTimeout(timer.current)
       if (closeTimer.current) window.clearTimeout(closeTimer.current)
+      if (morphTimer.current) window.clearTimeout(morphTimer.current)
       if (raf.current) window.cancelAnimationFrame(raf.current)
     }
   }, [])
@@ -223,6 +226,10 @@ export function PortfolioMenu() {
         window.clearTimeout(closeTimer.current)
         closeTimer.current = null
       }
+      if (morphTimer.current) {
+        window.clearTimeout(morphTimer.current)
+        morphTimer.current = null
+      }
       setPage(null)
       setPageShown(null)
       setMorphText(null)
@@ -239,6 +246,10 @@ export function PortfolioMenu() {
       if (closeTimer.current) {
         window.clearTimeout(closeTimer.current)
         closeTimer.current = null
+      }
+      if (morphTimer.current) {
+        window.clearTimeout(morphTimer.current)
+        morphTimer.current = null
       }
       setPage(next)
       setPageShown(next)
@@ -331,13 +342,31 @@ export function PortfolioMenu() {
       setPageShown(id)
       window.history.pushState({ portfolioSection: id }, '', `#/${id}`)
       window.dispatchEvent(new CustomEvent('portfolio:section', { detail: { id } }))
+      if (morphTimer.current) window.clearTimeout(morphTimer.current)
+      // Once the title has reached the page, hand it back to the real heading so content can scroll.
+      morphTimer.current = window.setTimeout(() => {
+        morphTimer.current = null
+        morphPhase.current = 'idle'
+        setMorphText(null)
+      }, MORPH_OPEN_MS)
     },
     [page, pageShown],
   )
 
   const closeSection = useCallback(() => {
     if (!page) return
-    if (morphFrom.current && morphTo.current) morphPhase.current = 'close'
+    const panel = panelRef.current
+    const pageTitle = panel?.querySelector<HTMLElement>('.portfolio-page__title')
+    const section = SECTIONS.find((item) => item.id === page)
+    if (panel && pageTitle && section && morphFrom.current) {
+      if (morphTimer.current) {
+        window.clearTimeout(morphTimer.current)
+        morphTimer.current = null
+      }
+      morphTo.current = localPoint(pageTitle, panel)
+      morphPhase.current = 'close'
+      setMorphText(section.label)
+    }
     setPage(null)
     window.history.replaceState({}, '', window.location.pathname + window.location.search)
     window.dispatchEvent(new CustomEvent('portfolio:section', { detail: { id: null } }))
@@ -465,7 +494,9 @@ export function PortfolioMenu() {
         onPointerCancel={isPage ? undefined : endPointer}
       >
         <GlassLayer material="clear" tint={0.04} pull={false} swell={false} pulse={pulse} optics={PANEL_OPTICS} except="#stage" />
-        <h2 ref={morphRef} className="portfolio-morph-title" aria-hidden="true">{morphText}</h2>
+        <div className="portfolio-morph-clip" aria-hidden="true">
+          <h2 ref={morphRef} className="portfolio-morph-title">{morphText}</h2>
+        </div>
 
         <div className="portfolio-menu-layer" aria-hidden={isPage ? 'true' : undefined} inert={isPage || isClosing ? true : undefined}>
           <div className="portfolio-counter" aria-hidden="true">

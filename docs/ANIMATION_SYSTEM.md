@@ -464,30 +464,37 @@ Story & scene facts:
 ### Section page: suspended-agent mission mode + outfit swap
 
 - Full-screen section page (external `hero-ui` / `viewer/ui`, `.portfolio-panel.is-page`) opens a dedicated
-  overlay scene with the mascot in the **black sweater** on a **single rope**. Outfit swap is tied strictly to
-  page-open state: `setMascotOutfit(true/false)` swaps `Material.001.map` between the packed glTF baseColor
-  atlas and `viewer/mascot_sweater.webp` and flattens normal/roughness/metalness maps for the plain knit;
-  closing the page restores the green jersey and the prior restored scene (`idle` or `rest_tv` TV).
-- `viewer/mascot_sweater.webp` is generated from the original 2048² baseColor atlas by selecting the jersey
-  UV triangles in 3D (flood-fill from teal faces, including yellow/white crest faces; skin excluded by hue),
-  rasterizing their UV footprint, wiping the rest of the garment padding in the atlas, and repainting all
-  garment texels as charcoal knit. No crest or lettering remains (no logos).
-- Mission mode (`?` state `mission`, stage dataset `mission`, `missionSpin`, `missionReact`, `outfit`) begins
-  in new GLB clip `MissionFloat` (150 frames = 5 s loop at 30 fps): body horizontal and face-down, T-pose
-  arms (relaxed elbows, open hands/fingers), legs spread wider than shoulders, soft knees and pointed feet,
-  head lifted and turned ~61° toward the camera (gaze at viewer), with gentle limb lag/sway. Root orientation
-  is `qz(90°) * qy(-65°)` (25° face-down tilt toward the camera) and does **not** spin around Y (latest
-  request: keep facing the viewer). Runtime adds a slow vertical bob (~4.4 s / 7.3 s layers), tiny
-  longitudinal roll (~6.2 s) and screen-space cursor tilt/kick (spring-damper) plus small additive bone
-  head/arm/thigh reactions; desktop fine-pointer only, disabled on mobile/touch and under
-  `prefers-reduced-motion: reduce`.
-- Rope descent: one rope cylinder behind the back; on opening the page he auto-slides in from above the
-  viewport (`autoRate` progress over ~6 s) and wheel/touch scroll adds further descent to the bottom
-  (`missionScroll`, 0..1). Reduced motion starts directly at the visible resting spot (no auto bob/roll) and
-  scroll still works. Closing via `.portfolio-page__back`, Escape or hash clear restores green jersey,
-  camera/canvas layers and scene.
-- Verified headless desktop 1280×860, mobile 390×844 touch swipe and reduced-motion context: outfit
-  `sweater` only while `.portfolio-panel.is-page` is open, plain black sweater, single rope, no Y spin
-  (`missionSpin = 0.000`), cursor reaction changes `missionReact` and pose, touch scroll descends, close
-  returns `idle`/`rest_tv` with `outfit = jersey`, zero console/page errors.
-
+  overlay scene with the mascot in a **plain black sweater** on a **single rope**. The shirt faces are assigned
+  to a second material slot `JerseyOutfit` (same atlas initially) in `scenes/mascot_rig.blend`; the other
+  faces keep the untouched `Material.001` atlas/normal/roughness maps. `setMascotOutfit(true)` switches only
+  `JerseyOutfit` to a plain charcoal material (maps removed, color `#25221f`, roughness 0.84, metalness 0)
+  — no crest/lettering is possible because no texture is bound. Face/hair albedo and normal maps stay
+  original; in mission mode only their noisy metallic/roughness maps are flattened (`metalness=0`,
+  `roughness=0.86`) and `normalScale` zeroed, so the face renders clean without seam/acne lines at large size.
+  Closing the page restores the green jersey and the prior restored scene (`idle` or TV).
+- `JerseyOutfit` face assignment is computed from the baseColor atlas + 3D flood fill from teal jersey
+  triangles inside the torso shell (yellow/cream logo faces included; skin excluded by hue), 26 397 faces;
+  the shared atlas itself is not re-encoded, so the face texture is bit-identical to the original.
+- Mission mode (`state = mission`, datasets `mission`, `missionSpin`, `missionReact`, `outfit`) plays the
+  GLB clip `MissionFloat` (150 frames = 5 s loop at 30 fps): body horizontal and **face-down** (belly angled
+  toward the floor, 25° tilt toward the camera), T-pose arms (relaxed elbows, open hands/fingers), legs
+  spread wider than shoulders, soft knees and pointed feet, with gentle limb lag/sway. Root orientation is
+  `qz(90°) * qy(-65°)`; the head/neck adds ~61° yaw to look at the viewer. Because that large head turn on
+  the LBS rig collapsed the chin/jaw, every vertex touched by the `head` bone was rigidified to head=1.0 in
+  `scenes/mascot_rig.blend` (4 139 vertices), so the face/jaw rotates as one rigid oval and stays symmetric
+  while the body remains face-down. There is **no Y-axis spin** — he keeps facing the viewer. Runtime adds
+  a slow vertical bob (~4.4 s / 7.3 s layers), tiny longitudinal roll (~6.2 s) and screen-space cursor
+  tilt/kick (spring-damper) plus small additive bone head/arm/thigh reactions; desktop fine-pointer only,
+  disabled on mobile/touch and under `prefers-reduced-motion: reduce`.
+- Camera in mission mode looks straight at the mascot (no off-axis perspective skew on the face) and shifts
+  the transparent canvas right by `(xFrac - 0.5) × width`, placing him at 80% desktop / 72% mobile. One rope
+  cylinder hangs behind his back from above the viewport. On page open he slides in quickly from above the
+  viewport (auto progress 0→1 at 0.5/s ≈ 2 s, smoothing `1 - exp(-dt·10)`) and rests **slightly above the
+  vertical middle of the screen** (desktop `toY = 1.80`, mobile `2.06`). Wheel/touch scroll accelerates/
+  contributes descent (`missionScroll`, 0..1). Reduced motion starts directly at the rest spot (no bob/roll,
+  no cursor reaction); scroll still works. Closing via `.portfolio-page__back`, Escape or hash clear restores
+  the green jersey, camera/canvas layer and scene.
+- Verified headless desktop 1280×860, mobile 390×844 and reduced-motion: outfit `sweater` only while
+  `.portfolio-panel.is-page` is open, plain black sweater with no logos, clean symmetric face with no seam
+  lines or collapsed jaw, one rope, `missionSpin = 0.000`, faster slide-in, cursor reaction changes `missionReact`, touch
+  scroll descends, close returns `idle` (green jersey) / `rest_tv`, zero console/page errors.

@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig(({ command }) => ({
+  base: './',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -19,7 +20,10 @@ export default defineConfig(({ command }) => ({
             input: fileURLToPath(new URL('./src/mount.tsx', import.meta.url)),
             output: {
               entryFileNames: 'portfolio.js',
-              assetFileNames: 'portfolio.[ext]',
+              assetFileNames: (asset) => {
+                const name = asset.names?.[0] ?? asset.name ?? ''
+                return name.endsWith('.css') ? 'portfolio.css' : 'assets/[name]-[hash][extname]'
+              },
             },
           },
         }
