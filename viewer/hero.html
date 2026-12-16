@@ -2600,7 +2600,6 @@ const MISSION_INTRO_LINE = 'Такс, что это у нас тут за бри
 const MISSION_DONE_LINE = 'Миссия выполнена.';
 const MISSION_RETURN_LINE = 'Ухх, это было круто!';
 const MISSION_DONE_TO_CLIMB_DELAY = 1.5;
-const MISSION_RETURN_DELAY = 2.0;
 const MISSION_RETURN_WALK_TIME = 4.0;
 const MISSION_RETURN_START_X = -3.6;
 const MISSION_PROJECT_STORIES = [
@@ -3012,14 +3011,14 @@ function finishMissionRise() {
 function startMissionReturnWalk() {
   if (!model) return;
   startRestoredState();
-  // Wait 2 s after the menu closes while he is fully off-screen LEFT, then walk in calmly.
+  // No delay: as soon as the menu closes he starts walking in from behind the left edge.
   characterRoot.position.set(MISSION_RETURN_START_X, 0, 0);
   characterRoot.rotation.set(0, Math.PI / 2, 0);
-  missionReturnTl = { t: 0, walking: false, walkT: 0 };
+  missionReturnTl = { walkT: 0 };
   setState('mission_return');
   hideButton();
   if (phoneRoot) phoneRoot.visible = false;
-  playClip('Idle_Breathing', { loop: true, fade: 0 });
+  playClip('Walk', { loop: true, fade: 0.15 });
   if (mixer) mixer.update(0);
   model.updateMatrixWorld(true);
   lastActivity = performance.now();
@@ -3028,16 +3027,6 @@ function startMissionReturnWalk() {
 function updateMissionReturn(simDt) {
   if (state !== 'mission_return' || !missionReturnTl) return;
   const tl = missionReturnTl;
-  tl.t += simDt;
-  if (!tl.walking) {
-    if (tl.t >= MISSION_RETURN_DELAY) {
-      tl.walking = true;
-      tl.walkT = 0;
-      characterRoot.position.set(MISSION_RETURN_START_X, 0, 0);
-      playClip('Walk', { loop: true, fade: 0.18 });
-    }
-    return;
-  }
   tl.walkT += simDt;
   const k = Math.min(1, tl.walkT / MISSION_RETURN_WALK_TIME);
   const e = smoothstep(k);
