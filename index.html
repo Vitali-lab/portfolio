@@ -457,6 +457,56 @@ renderer.toneMappingExposure = 1.02;
 stage.appendChild(renderer.domElement);
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
+// Outfit swap: base texture = green jersey; mascot_sweater.webp = charcoal sweater (section page only).
+let mascotMats = [];
+let mascotSweaterMap = null;
+let mascotSweaterWanted = false;
+function setMascotOutfit(sweater) {
+  mascotSweaterWanted = !!sweater;
+  if (stage) stage.dataset.outfit = sweater ? 'sweater' : 'jersey';
+  for (const m of mascotMats) {
+    const base = m.userData.baseMascotMap;
+    if (m.userData.baseLook === undefined) {
+      m.userData.baseLook = true;
+      m.userData.baseNormalMap = m.normalMap || null;
+      m.userData.baseRoughnessMap = m.roughnessMap || null;
+      m.userData.baseMetalness = m.metalness;
+      m.userData.baseRoughness = m.roughness;
+    }
+    const target = (sweater && mascotSweaterMap) ? mascotSweaterMap : base;
+    let touched = false;
+    if (target === mascotSweaterMap && base) {
+      target.flipY = base.flipY;
+      target.colorSpace = base.colorSpace;
+      target.wrapS = base.wrapS;
+      target.wrapT = base.wrapT;
+      target.channel = base.channel;
+      target.anisotropy = base.anisotropy || MAX_ANISO;
+      target.needsUpdate = true;
+    }
+    if (target && (m.map !== target || m.userData.currentOutfit !== target)) {
+      m.map = target;
+      m.userData.currentOutfit = target;
+      touched = true;
+    }
+    // Plain black sweater: hide the embossed logo relief from the normal/roughness maps.
+    const wantNormal = sweater ? null : m.userData.baseNormalMap;
+    if (m.normalMap !== wantNormal) { m.normalMap = wantNormal; touched = true; }
+    const wantRoughMap = sweater ? null : m.userData.baseRoughnessMap;
+    if (m.roughnessMap !== wantRoughMap) { m.roughnessMap = wantRoughMap; touched = true; }
+    const wantRough = sweater ? 0.86 : m.userData.baseRoughness;
+    if (m.roughness !== wantRough) { m.roughness = wantRough; touched = true; }
+    const wantMetal = sweater ? 0.0 : m.userData.baseMetalness;
+    if (m.metalness !== wantMetal) { m.metalness = wantMetal; touched = true; }
+    if (touched) m.needsUpdate = true;
+  }
+}
+new THREE.TextureLoader().load('./mascot_sweater.webp', (tex) => {
+  mascotSweaterMap = tex;
+  try { renderer.initTexture(tex); } catch (e) {}
+  if (mascotSweaterWanted) setMascotOutfit(true);
+});
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xffffff);
 
@@ -525,6 +575,17 @@ scene.add(couchShadow);
 // characterRoot owns world placement (fall height, walking to the sofa, sitting)
 const characterRoot = new THREE.Group();
 scene.add(characterRoot);
+
+// Mission: Impossible rope-hang scene (shown over the full-screen section page).
+const missionGroup = new THREE.Group();
+missionGroup.visible = false;
+scene.add(missionGroup);
+const ropeGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 1, 8);
+ropeGeo.translate(0, 0.5, 0); // pivot at the bottom, scales upward
+const ropeMat = new THREE.MeshStandardMaterial({ color: 0x332d26, roughness: 0.9, metalness: 0.03 });
+const missionRope = new THREE.Mesh(ropeGeo, ropeMat);
+missionRope.frustumCulled = false;
+missionGroup.add(missionRope);
 
 // ---------------------------------------------------------------- constants
 const FALL_HEIGHT = 2.25;
@@ -2494,6 +2555,294 @@ function startTvWakeSequence() {
   characterRoot.rotation.y = COUCH_YAW;
 }
 
+// ---------------------------------------------------------------- section-page mission mode
+let missionMode = false;
+let missionProgress = 0;
+let missionTarget = 0;
+let missionAuto = 0;
+let missionScroll = 0;
+let missionReturnScene = 'idle';
+let missionTouchY = null;
+let missionElapsed = 0;
+let missionBones = null;
+
+// Model-local centre of the mascot (from the GLB bbox): lets the whole body spin
+// and tilt around its own centre instead of orbiting the feet origin.
+const MISSION_CENTER_LOCAL = new THREE.Vector3(0.002, 0.5, -0.054);
+
+// Body hangs horizontally face-down, tilted slightly toward the viewer so the
+// silhouette, T-pose arms and spread legs read clearly over the glass page.
+const MISSION_TILT = THREE.MathUtils.degToRad(25);
+const MISSION_BASE_Q = new THREE.Quaternion()
+  .setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2)
+  .multiply(new THREE.Quaternion().setFromAxisAngle(
+    new THREE.Vector3(0, 1, 0), -Math.PI / 2 + MISSION_TILT
+  ));
+
+const _mQ1 = new THREE.Quaternion();
+const _mQ2 = new THREE.Quaternion();
+const _mQ3 = new THREE.Quaternion();
+const _mQ4 = new THREE.Quaternion();
+const _mAxisX = new THREE.Vector3(1, 0, 0);
+const _mAxisY = new THREE.Vector3(0, 1, 0);
+const _mAxisZ = new THREE.Vector3(0, 0, 1);
+const _mCenter = new THREE.Vector3();
+
+const missionReact = {
+  x: 0, y: 0, vx: 0, vy: 0,
+  kx: 0, ky: 0, kvx: 0, kvy: 0,
+  prevX: null, prevY: null,
+};
+
+const reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+function prefersReducedMotion() {
+  return !!(reduceMotionQuery && reduceMotionQuery.matches);
+}
+function missionPointerEnabled() {
+  if (prefersReducedMotion()) return false;
+  if (window.innerWidth < 760) return false;
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return false;
+  return true;
+}
+
+function getMissionBones() {
+  if (missionBones) return missionBones;
+  missionBones = {};
+  if (model) model.traverse((o) => { if (o.isBone) missionBones[o.name] = o; });
+  return missionBones;
+}
+
+function addBoneTwist(bone, ax, ay, az) {
+  if (!bone) return;
+  _mQ4.setFromEuler(new THREE.Euler(ax, ay, az, 'XYZ'));
+  bone.quaternion.multiply(_mQ4);
+}
+
+function isMissionPageOpen() {
+  return !!document.querySelector('.portfolio-panel.is-page');
+}
+
+function missionLayout() {
+  const aspect = Math.max(0.35, window.innerWidth / Math.max(1, window.innerHeight));
+  const narrow = aspect < 0.75;
+  const visH = narrow ? 4.4 : 3.5;
+  const centerY = narrow ? 1.75 : 1.55;
+  const fromY = narrow ? 4.95 : 4.1; // starts above the viewport, slides in from "nowhere"
+  const toY = narrow ? 0.55 : 0.68;
+  const visibleY = narrow ? 3.5 : 2.74; // resting-visible spot reached by the slow auto crawl
+  const autoProgress = (fromY - visibleY) / (fromY - toY);
+  return {
+    aspect, narrow, visH, centerY, fromY, toY, autoProgress,
+    autoRate: 0.065, // progress per second of the slow entrance crawl
+    xFrac: narrow ? 0.72 : 0.80, // character centre on the right side of the page
+  };
+}
+
+function applyMissionCamera() {
+  const L = missionLayout();
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const dist = L.visH / (2 * tanHalf);
+  const visW = L.visH * L.aspect;
+  const lookX = -(L.xFrac - 0.5) * visW; // world x = 0 maps to xFrac of the viewport
+  camera.aspect = L.aspect;
+  camera.updateProjectionMatrix();
+  camera.position.set(lookX, L.centerY, dist);
+  camera.lookAt(lookX, L.centerY, 0);
+}
+
+function resetMissionReaction() {
+  missionReact.x = missionReact.y = missionReact.vx = missionReact.vy = 0;
+  missionReact.kx = missionReact.ky = missionReact.kvx = missionReact.kvy = 0;
+  missionReact.prevX = missionReact.prevY = null;
+}
+
+function updateMissionReaction(dt, active) {
+  const dtc = Math.min(0.05, Math.max(0.001, dt));
+  const tx = active ? THREE.MathUtils.clamp(mouse.x, -1.25, 1.25) : 0;
+  const ty = active ? THREE.MathUtils.clamp(mouse.y, -1.25, 1.25) : 0;
+  if (missionReact.prevX === null) { missionReact.prevX = tx; missionReact.prevY = ty; }
+  const dx = tx - missionReact.prevX;
+  const dy = ty - missionReact.prevY;
+  missionReact.prevX = tx;
+  missionReact.prevY = ty;
+  if (active) {
+    const speed = Math.hypot(dx, dy) / dtc;
+    if (speed > 1.8) {
+      const gain = Math.min(1, (speed - 1.8) * 0.22);
+      missionReact.kvx += THREE.MathUtils.clamp(dx * 5.0, -1.0, 1.0) * gain * 6.0;
+      missionReact.kvy += THREE.MathUtils.clamp(dy * 5.0, -1.0, 1.0) * gain * 6.0;
+    }
+  }
+  // Smooth spring toward the cursor (never a direct coordinate snap).
+  const kT = 34, dT = 8.6;
+  missionReact.vx += ((tx - missionReact.x) * kT - missionReact.vx * dT) * dtc;
+  missionReact.vy += ((ty - missionReact.y) * kT - missionReact.vy * dT) * dtc;
+  missionReact.x += missionReact.vx * dtc;
+  missionReact.y += missionReact.vy * dtc;
+  // Kick impulse spring for sharp pointer movement -> small extra sway.
+  const kK = 44, dK = 7.4;
+  missionReact.kvx += (-missionReact.kx * kK - missionReact.kvx * dK) * dtc;
+  missionReact.kvy += (-missionReact.ky * kK - missionReact.kvy * dK) * dtc;
+  missionReact.kx += missionReact.kvx * dtc;
+  missionReact.ky += missionReact.kvy * dtc;
+  missionReact.x = THREE.MathUtils.clamp(missionReact.x, -1.4, 1.4);
+  missionReact.y = THREE.MathUtils.clamp(missionReact.y, -1.4, 1.4);
+  missionReact.kx = THREE.MathUtils.clamp(missionReact.kx, -1.5, 1.5);
+  missionReact.ky = THREE.MathUtils.clamp(missionReact.ky, -1.5, 1.5);
+}
+
+function updateMissionFrame(dt) {
+  const L = missionLayout();
+  const reduced = prefersReducedMotion();
+  if (dt > 0) {
+    if (reduced) {
+      missionAuto = L.autoProgress;
+    } else {
+      missionElapsed += dt;
+      // Gentle automatic slide-in on menu open; scroll adds further descent.
+      if (missionAuto < L.autoProgress) {
+        missionAuto = Math.min(L.autoProgress, missionAuto + dt * L.autoRate);
+      }
+    }
+    missionTarget = THREE.MathUtils.clamp(missionAuto + missionScroll, 0, 1);
+    if (!reduced) updateMissionReaction(dt, missionPointerEnabled());
+    else resetMissionReaction();
+  }
+  const k = (dt > 0 && !reduced) ? 1 - Math.exp(-dt * 6) : 1;
+  missionProgress += (missionTarget - missionProgress) * k;
+  const baseY = THREE.MathUtils.lerp(L.fromY, L.toY, missionProgress);
+  // Slow floating idle: vertical bob + gentle longitudinal roll only (no Y-axis
+  // turntable — he must keep facing the viewer, never turn his back).
+  const bob = reduced ? 0 : (Math.sin(missionElapsed * Math.PI * 2 / 4.4) * 0.034
+    + Math.sin(missionElapsed * Math.PI * 2 / 7.3 + 0.8) * 0.012);
+  const spin = 0;
+  const longRoll = reduced ? 0 : Math.sin(missionElapsed * Math.PI * 2 / 6.2) * 0.055;
+  const idleScreenRoll = reduced ? 0 : Math.sin(missionElapsed * Math.PI * 2 / 5.1 + 1.1) * 0.018;
+
+  const canReact = missionPointerEnabled();
+  const rx = canReact ? missionReact.x : 0;
+  const ry = canReact ? missionReact.y : 0;
+  const kx = canReact ? missionReact.kx : 0;
+  const ky = canReact ? missionReact.ky : 0;
+
+  // Orientation: static face-down hang -> gentle local body roll -> cursor tilt.
+  _mQ2.copy(MISSION_BASE_Q);
+  _mQ3.setFromAxisAngle(_mAxisY, longRoll);
+  _mQ2.multiply(_mQ3);
+  // Cursor screen-space tilt + tiny impulse sway, applied around the spin.
+  _mQ3.setFromAxisAngle(_mAxisZ, -rx * 0.105 - kx * 0.062 + idleScreenRoll);
+  _mQ2.premultiply(_mQ3);
+  _mQ3.setFromAxisAngle(_mAxisX, ry * 0.075 + ky * 0.045);
+  _mQ2.premultiply(_mQ3);
+
+  const centerY = baseY + bob;
+  _mCenter.copy(MISSION_CENTER_LOCAL).applyQuaternion(_mQ2);
+  characterRoot.quaternion.copy(_mQ2);
+  characterRoot.position.set(0.045 * rx - _mCenter.x, centerY - _mCenter.y, -_mCenter.z);
+
+  // Single rope running from above the viewport down behind the back.
+  missionRope.position.set(0.07, centerY - 0.02, -0.13);
+  missionRope.scale.y = Math.max(0.1, 6.4 - missionRope.position.y);
+
+  applyMissionCamera();
+
+  // Subtle secondary rig reaction: head follows the cursor, limbs drift slightly.
+  if (missionMode) {
+    const bones = getMissionBones();
+    const reactAmt = canReact ? 1 : 0;
+    if (reactAmt) {
+      addBoneTwist(bones['head'], ry * 0.08 + ky * 0.05, rx * 0.06, rx * 0.14 + kx * 0.08);
+      addBoneTwist(bones['spine'], ry * 0.02, 0, -rx * 0.02);
+      addBoneTwist(bones['upper_arm.L'], 0, 0, rx * 0.045 + kx * 0.03);
+      addBoneTwist(bones['upper_arm.R'], 0, 0, rx * 0.045 + kx * 0.03);
+      addBoneTwist(bones['thigh.L'], 0, 0, rx * 0.03);
+      addBoneTwist(bones['thigh.R'], 0, 0, rx * 0.03);
+    }
+  }
+
+  stage.dataset.mission = missionProgress.toFixed(3);
+  stage.dataset.missionSpin = spin.toFixed(3);
+  stage.dataset.missionReact = rx.toFixed(3);
+  model.updateMatrixWorld(true);
+}
+
+function enterMissionMode() {
+  if (missionMode || !model || !started) return;
+  missionMode = true;
+  missionReturnScene = (state === 'rest_tv' || state === 'tv_stand') ? 'tv' : 'idle';
+  abortSofaSequence();
+  resetDialogue();
+  hideButton();
+  pendingPrank = false;
+  quote.classList.remove('show');
+  dlg.phase = 'done';
+  for (const a of Object.values(actions)) a.stop();
+  current = null;
+  missionElapsed = 0;
+  missionProgress = 0;
+  missionTarget = 0;
+  missionAuto = 0;
+  missionScroll = 0;
+  missionTouchY = null;
+  resetMissionReaction();
+  const L = missionLayout();
+  if (prefersReducedMotion()) {
+    missionAuto = L.autoProgress;
+    missionTarget = L.autoProgress;
+    missionProgress = L.autoProgress;
+  }
+  characterRoot.position.set(0, L.fromY, 0);
+  characterRoot.quaternion.copy(MISSION_BASE_Q);
+  model.visible = true;
+  blob.visible = false;
+  scene.background = null;
+  renderer.setClearColor(0x000000, 0);
+  stage.style.zIndex = '40';
+  stage.style.pointerEvents = 'none';
+  missionGroup.visible = true;
+  setMascotOutfit(true);
+  playClip('MissionFloat', { loop: true, fade: 0.2 });
+  if (mixer) mixer.update(0);
+  setState('mission');
+  updateMissionFrame(0);
+}
+
+function exitMissionMode() {
+  if (!missionMode) return;
+  missionMode = false;
+  missionGroup.visible = false;
+  characterRoot.quaternion.identity();
+  characterRoot.rotation.set(0, 0, 0);
+  stage.style.zIndex = '';
+  stage.style.pointerEvents = '';
+  stage.dataset.mission = '';
+  stage.dataset.missionSpin = '';
+  stage.dataset.missionReact = '';
+  scene.background = new THREE.Color(0xffffff);
+  renderer.setClearColor(0xffffff, 1);
+  blob.visible = true;
+  setMascotOutfit(false);
+  if (missionReturnScene === 'tv' && tvLoaded) startRestoredTvScene();
+  else startRestoredState();
+}
+
+addEventListener('wheel', (e) => {
+  if (!missionMode || e.ctrlKey) return;
+  missionScroll = THREE.MathUtils.clamp(missionScroll + e.deltaY * 0.0011, 0, 1);
+}, { passive: true });
+addEventListener('touchstart', (e) => {
+  if (!missionMode || e.touches.length !== 1) return;
+  missionTouchY = e.touches[0].clientY;
+}, { passive: true });
+addEventListener('touchmove', (e) => {
+  if (!missionMode || missionTouchY === null || e.touches.length !== 1) return;
+  const y = e.touches[0].clientY;
+  const dy = missionTouchY - y;
+  missionTouchY = y;
+  missionScroll = THREE.MathUtils.clamp(missionScroll + dy * 0.0024, 0, 1);
+}, { passive: true });
+addEventListener('touchend', () => { missionTouchY = null; }, { passive: true });
+
 function startSequence(alternateEntry = false) {
   if (!model) return;
   if (alternateEntry) setEntry(pickEntry(true));
@@ -2533,6 +2882,7 @@ function startSequence(alternateEntry = false) {
 // ---------------------------------------------------------------- asset readiness
 const loaded = { model: false, button: false, phone: false, sofa: false, couch: false, portal: false, gun: false, tv: false };
 let started = false;
+let appLaunched = false;
 
 function warmUpScene() {
   // Show every prop once behind the opaque loader and draw two frames, so all
@@ -2592,6 +2942,7 @@ function maybeStart() {
     const forceRestored = !!REST_SCENE_OVERRIDE && !forceIntro;
     const skipIntro = !forceIntro && (hasSeenIntro() || forceRestored);
     const launch = () => {
+      appLaunched = true;
       if (FORCE_SOFA_TEST) startSofaSequence();
       else if (FORCE_BUTTON_TEST) playButtonGag();
       else if (skipIntro) {
@@ -2623,7 +2974,17 @@ new GLTFLoader(loadingManager).load('./mascot.glb', (gltf) => {
   characterRoot.add(model);
 
   model.traverse((o) => {
-    if (o.isMesh) o.castShadow = true;
+    if (o.isMesh) {
+      o.castShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (m && m.map && !m.userData.baseMascotMap) {
+          m.userData.baseMascotMap = m.map;
+          m.userData.currentOutfit = m.map;
+          mascotMats.push(m);
+        }
+      }
+    }
     if (!o.isBone) return;
     if (/^head$/i.test(o.name)) headBone = o;
     else if (/^neck$/i.test(o.name)) neckBone = o;
@@ -2797,6 +3158,22 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const simDt = dt * TIME_SCALE;
+
+  // Section page open → horizontal Mission: Impossible rope-hang scene with black sweater.
+  if (missionMode || (appLaunched && isMissionPageOpen() && portfolioUi.classList.contains('is-open'))) {
+    if (!missionMode) enterMissionMode();
+    if (missionMode) {
+      if (!isMissionPageOpen() || !portfolioUi.classList.contains('is-open')) {
+        exitMissionMode();
+      } else {
+        const missionDt = Math.min(dt, 0.05);
+        if (mixer) mixer.update(missionDt * CHARACTER_SPEED);
+        updateMissionFrame(missionDt);
+        renderer.render(scene, camera);
+        return;
+      }
+    }
+  }
 
   const k = 1 - Math.exp(-simDt * 12);
   smooth.x += (mouse.x - smooth.x) * k;
