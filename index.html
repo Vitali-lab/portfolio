@@ -179,6 +179,71 @@
     #portfolio-ui.is-open .portfolio-dots { transform: none; }
   }
 
+  /* Mission dialog (projects page only): glass speech bubble next to the mascot. */
+  #mission-dialog {
+    position: fixed; left: 0; top: 0; z-index: 60;
+    width: min(330px, calc(100vw - 28px));
+    pointer-events: none; opacity: 0; visibility: hidden;
+    transform: translate3d(var(--dlg-x, -999px), var(--dlg-y, -999px), 0);
+    transition: opacity .32s ease, visibility 0s linear .32s;
+    will-change: transform, opacity;
+  }
+  #mission-dialog.is-open { opacity: 1; visibility: visible; transition: opacity .32s ease; }
+  #mission-dialog.is-fading { opacity: 0; transition: opacity .28s ease; }
+  .mission-dialog__box {
+    position: relative; padding: 11px 16px 12px; border-radius: 20px;
+    background: linear-gradient(160deg, rgba(255,255,255,.93), rgba(246,248,250,.80));
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: 0 18px 46px rgba(17,20,23,.16), 0 3px 10px rgba(17,20,23,.06), inset 0 1px 0 rgba(255,255,255,.95);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
+    color: #111417; transform: scale(.96); transform-origin: 100% 30px;
+    transition: transform .34s cubic-bezier(.2,.9,.2,1), opacity .25s ease;
+  }
+  #mission-dialog.is-open .mission-dialog__box { transform: scale(1); }
+  #mission-dialog.is-fading .mission-dialog__box { transform: translateY(-8px) scale(.97); }
+  .mission-dialog__box::after {
+    content: ""; position: absolute; right: -7px; top: 31px; width: 14px; height: 14px;
+    background: rgba(255,255,255,.90);
+    border-top: 1px solid rgba(255,255,255,.95);
+    border-right: 1px solid rgba(210,216,222,.65);
+    transform: rotate(45deg); border-radius: 0 3px 0 0;
+    box-shadow: 3px -3px 8px rgba(17,20,23,.04);
+  }
+  .mission-dialog__kicker {
+    display: flex; align-items: center; gap: 7px; margin-bottom: 5px;
+    font-size: 10px; line-height: 1; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: #737b86;
+  }
+  .mission-dialog__lede {
+    width: 6px; height: 6px; border-radius: 50%; background: #1b8f6c;
+    box-shadow: 0 0 0 3px rgba(27,143,108,.13);
+  }
+  #mission-dialog[data-talking="1"] .mission-dialog__lede { animation: mission-dialog-voice .55s ease-out; }
+  @keyframes mission-dialog-voice {
+    0% { box-shadow: 0 0 0 2px rgba(27,143,108,.35); }
+    100% { box-shadow: 0 0 0 7px rgba(27,143,108,0); }
+  }
+  .mission-dialog__text {
+    margin: 0; font-size: 14px; line-height: 1.42; font-weight: 600;
+    letter-spacing: -.01em; color: #14181c;
+  }
+  .mission-dialog__hint {
+    margin: 6px 0 0; font-size: 11px; line-height: 1.35; font-weight: 500; color: #7c8590;
+  }
+  .mission-dialog__hint[hidden] { display: none; }
+  .mission-dialog__box.is-pop { animation: mission-dialog-pop 360ms cubic-bezier(.2,.9,.2,1); }
+  @keyframes mission-dialog-pop {
+    0% { transform: scale(.97); }
+    55% { transform: scale(1.025); }
+    100% { transform: scale(1); }
+  }
+  @media (max-width: 759px) {
+    .mission-dialog__box::after { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #mission-dialog, .mission-dialog__box { transition: none !important; animation: none !important; }
+  }
+
   /* DevTools button-press prank: one big fast explosion -> black screen -> 404 with 3-click resume. */
   #boom-prank {
     position: fixed;
@@ -349,6 +414,13 @@
 </div>
 <div id="stage"></div>
 <div id="portfolio-ui" aria-hidden="true"></div>
+<div id="mission-dialog" role="status" aria-live="polite" aria-hidden="true">
+  <div class="mission-dialog__box" id="missionDialogBox">
+    <div class="mission-dialog__kicker"><span class="mission-dialog__lede" aria-hidden="true"></span><span>маскот</span></div>
+    <p class="mission-dialog__text" id="missionDialogText"></p>
+    <p class="mission-dialog__hint" id="missionDialogHint" hidden></p>
+  </div>
+</div>
 <div class="quote-anchor" id="quoteAnchor"><div class="quote" id="quote" role="status" aria-live="polite"><span id="quoteText"></span><span class="cursor" id="quoteCursor">▍</span></div></div>
 <button class="replay" id="replay">ещё раз</button>
 
@@ -372,6 +444,10 @@ const replayBtn = document.getElementById('replay');
 const portfolioUi = document.getElementById('portfolio-ui');
 const loaderEl = document.getElementById('loader');
 const loaderBar = document.getElementById('loaderBar');
+const missionDialog = document.getElementById('mission-dialog');
+const missionDialogBox = document.getElementById('missionDialogBox');
+const missionDialogText = document.getElementById('missionDialogText');
+const missionDialogHint = document.getElementById('missionDialogHint');
 
 const params = new URLSearchParams(location.search);
 const TIME_SCALE = Math.max(0.05, Math.min(20, parseFloat(params.get('speed') || '1') || 1));
@@ -2574,6 +2650,31 @@ let missionReturnScene = 'idle';
 let missionTouchY = null;
 let missionElapsed = 0;
 let missionBones = null;
+let missionClosing = false;
+let missionClimbT = 0;
+let missionClimbStartY = 0;
+let missionFinishDispatched = false;
+let missionBackBypass = false;
+let missionCompletedReturn = false;
+let missionReturnTl = null;
+let missionDialogTalkTimer = 0;
+
+const MISSION_INTRO_LINE = 'Такс, что это у нас тут за бриллианты?';
+const MISSION_DONE_LINE = 'Миссия выполнена.';
+const MISSION_RETURN_LINE = 'Ухх, это было круто!';
+const MISSION_INTRO_HINT = 'нажми на проект — расскажу о нём';
+const MISSION_RETURN_WALK_TIME = 1.05;
+const MISSION_RETURN_START_X = 3.05;
+const MISSION_PROJECT_STORIES = [
+  {
+    match: ['bigfoodmarket', 'bigfood', 'bigfoodmarket.by'],
+    text: 'BigFoodMarket — витрина для поставщика фруктов и овощей. Каталог, адаптив и SEO помогают ресторанам и магазинам Минска быстро находить нужные позиции. Настоящий бриллиант в подборке!',
+  },
+  {
+    match: ['golden motors', 'golden-motors', 'golden'],
+    text: 'Golden Motors — лендинг ручной мойки и детейлинга в Минске. Пятнадцать услуг, галерея работ, защита плёнкой и запись через WhatsApp. Сделано на React, Vite и GitHub Pages — быстро и сочно!',
+  },
+];
 
 // Model-local centre of the mascot (from the GLB bbox): lets the whole body spin
 // and tilt around its own centre instead of orbiting the feet origin.
@@ -2628,7 +2729,82 @@ function addBoneTwist(bone, ax, ay, az) {
 }
 
 function isMissionPageOpen() {
-  return !!document.querySelector('.portfolio-panel.is-page');
+  const panel = document.querySelector('.portfolio-panel.is-page');
+  if (!panel) return false;
+  // Rope-mission only happens on the projects section page.
+  if (panel.querySelector('.projects-grid, .project-card')) return true;
+  return /^#\/projects(?:$|[/?#])/.test(window.location.hash || '');
+}
+
+function setMissionDialog(text, hint = '') {
+  if (missionDialogText) missionDialogText.textContent = text;
+  if (missionDialogHint) {
+    missionDialogHint.textContent = hint;
+    missionDialogHint.hidden = !hint;
+  }
+  if (missionDialogBox) {
+    missionDialogBox.classList.remove('is-pop');
+    void missionDialogBox.offsetWidth;
+    missionDialogBox.classList.add('is-pop');
+  }
+  if (missionDialog) {
+    missionDialog.dataset.talking = '1';
+    window.clearTimeout(missionDialogTalkTimer);
+    missionDialogTalkTimer = window.setTimeout(() => {
+      if (missionDialog) missionDialog.dataset.talking = '0';
+    }, 560);
+  }
+}
+
+function openMissionDialog(text, hint = '') {
+  if (!missionDialog) return;
+  setMissionDialog(text, hint);
+  missionDialog.classList.remove('is-fading');
+  missionDialog.classList.add('is-open');
+  missionDialog.setAttribute('aria-hidden', 'false');
+}
+
+function hideMissionDialog() {
+  if (!missionDialog) return;
+  missionDialog.classList.remove('is-open', 'is-fading');
+  missionDialog.setAttribute('aria-hidden', 'true');
+}
+
+function updateMissionDialogPosition(L, centerY) {
+  if (!missionDialog) return;
+  const w = window.innerWidth, h = window.innerHeight;
+  const mx = L.xFrac * w;
+  const my = (0.5 - (centerY - L.centerY) / L.visH) * h;
+  let x, y;
+  if (L.narrow) {
+    x = 14;
+    y = Math.min(h - 156, my + 96);
+  } else {
+    const bw = Math.min(330, w - 28);
+    x = Math.max(20, mx - 145 - bw - 16);
+    y = Math.min(h - 164, my - 48);
+  }
+  missionDialog.style.setProperty('--dlg-x', `${x.toFixed(1)}px`);
+  missionDialog.style.setProperty('--dlg-y', `${y.toFixed(1)}px`);
+}
+
+function missionStoryForCard(card) {
+  const read = (sel) => {
+    const el = card.querySelector(sel);
+    return el ? el.textContent.trim() : '';
+  };
+  const title = read('.project-card__title') || read('h2') || read('h3') || 'Этот проект';
+  const summary = read('.project-card__summary');
+  const stack = read('.project-card__stack');
+  const host = read('.project-card__host');
+  const hay = `${title} ${host}`.toLowerCase();
+  for (const row of MISSION_PROJECT_STORIES) {
+    if (row.match.some((key) => hay.includes(key))) return row.text;
+  }
+  const parts = [`${title} — ${summary || 'один из проектов в подборке.'}`];
+  if (stack) parts.push(`Сделано: ${stack}.`);
+  if (host) parts.push(`Сайт: ${host}.`);
+  return parts.join(' ');
 }
 
 function missionLayout() {
@@ -2705,6 +2881,32 @@ function updateMissionReaction(dt, active) {
 function updateMissionFrame(dt) {
   const L = missionLayout();
   const reduced = prefersReducedMotion();
+
+  // Completion: say "Миссия выполнена.", climb up the rope, then close the page.
+  if (missionClosing) {
+    const climbDur = reduced ? 0.4 : 1.35;
+    if (dt > 0) missionClimbT = Math.min(1, missionClimbT + dt / climbDur);
+    const e = missionClimbT * missionClimbT * (3 - 2 * missionClimbT);
+    const centerY = THREE.MathUtils.lerp(missionClimbStartY, L.fromY + 0.72, e);
+    _mQ2.copy(MISSION_BASE_Q);
+    _mCenter.copy(MISSION_CENTER_LOCAL).applyQuaternion(_mQ2);
+    characterRoot.quaternion.copy(_mQ2);
+    characterRoot.position.set(-_mCenter.x, centerY - _mCenter.y, -_mCenter.z);
+    missionRope.position.set(0.07, centerY - 0.02, -0.13);
+    missionRope.scale.y = Math.max(0.1, 6.4 - missionRope.position.y);
+    applyMissionCamera();
+    updateMissionDialogPosition(L, centerY);
+    if (missionDialog) missionDialog.classList.toggle('is-fading', missionClimbT > 0.62);
+    stage.dataset.mission = missionProgress.toFixed(3);
+    stage.dataset.missionClosing = missionClimbT.toFixed(3);
+    model.updateMatrixWorld(true);
+    if (missionClimbT >= 1 && !missionFinishDispatched) {
+      missionFinishDispatched = true;
+      finishMissionRise();
+    }
+    return;
+  }
+
   if (dt > 0) {
     if (reduced) {
       missionAuto = L.autoProgress;
@@ -2756,6 +2958,7 @@ function updateMissionFrame(dt) {
   missionRope.scale.y = Math.max(0.1, 6.4 - missionRope.position.y);
 
   applyMissionCamera();
+  updateMissionDialogPosition(L, centerY);
 
   // Subtle secondary rig reaction: head follows the cursor, limbs drift slightly.
   if (missionMode) {
@@ -2774,6 +2977,7 @@ function updateMissionFrame(dt) {
   stage.dataset.mission = missionProgress.toFixed(3);
   stage.dataset.missionSpin = spin.toFixed(3);
   stage.dataset.missionReact = rx.toFixed(3);
+  stage.dataset.missionClosing = '';
   model.updateMatrixWorld(true);
 }
 
@@ -2795,7 +2999,15 @@ function enterMissionMode() {
   missionAuto = 0;
   missionScroll = 0;
   missionTouchY = null;
+  missionClosing = false;
+  missionClimbT = 0;
+  missionFinishDispatched = false;
+  missionBackBypass = false;
+  missionCompletedReturn = false;
+  missionReturnTl = null;
   resetMissionReaction();
+  if (stage) stage.dataset.missionClosing = '';
+  openMissionDialog(MISSION_INTRO_LINE, MISSION_INTRO_HINT);
   const L = missionLayout();
   if (prefersReducedMotion()) {
     missionAuto = L.autoProgress;
@@ -2818,9 +3030,83 @@ function enterMissionMode() {
   updateMissionFrame(0);
 }
 
+function startMissionClimb() {
+  if (!missionMode || missionClosing) return;
+  missionClosing = true;
+  missionClimbT = 0;
+  missionFinishDispatched = false;
+  const L = missionLayout();
+  missionClimbStartY = THREE.MathUtils.lerp(L.fromY, L.toY, missionProgress);
+  resetMissionReaction();
+  if (missionDialog) missionDialog.classList.remove('is-fading');
+  setMissionDialog(MISSION_DONE_LINE, '');
+  if (stage) stage.dataset.missionClosing = '0';
+}
+
+function finishMissionRise() {
+  if (missionBackBypass) return;
+  missionBackBypass = true;
+  missionCompletedReturn = true;
+  const backBtn = document.querySelector('.portfolio-page__back');
+  if (backBtn) {
+    backBtn.click();
+  } else {
+    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    window.dispatchEvent(new CustomEvent('portfolio:section', { detail: { id: null } }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  }
+}
+
+function startMissionReturnWalk() {
+  if (!model) return;
+  startRestoredState();
+  characterRoot.position.set(MISSION_RETURN_START_X, 0, 0);
+  characterRoot.rotation.set(0, -Math.PI / 2, 0);
+  missionReturnTl = { t: 0 };
+  setState('mission_return');
+  hideButton();
+  if (phoneRoot) phoneRoot.visible = false;
+  playClip('Walk', { loop: true, fade: 0.15 });
+  if (mixer) mixer.update(0);
+  model.updateMatrixWorld(true);
+  lastActivity = performance.now();
+}
+
+function updateMissionReturn(simDt) {
+  if (state !== 'mission_return' || !missionReturnTl) return;
+  const tl = missionReturnTl;
+  tl.t += simDt;
+  const k = Math.min(1, tl.t / MISSION_RETURN_WALK_TIME);
+  const e = 1 - Math.pow(1 - k, 2.1);
+  characterRoot.position.x = MISSION_RETURN_START_X * (1 - e);
+  characterRoot.position.y = 0;
+  characterRoot.position.z = 0;
+  const turn = smoothstep((k - 0.68) / 0.32);
+  characterRoot.rotation.y = -Math.PI / 2 * (1 - turn);
+  if (k >= 1) {
+    missionReturnTl = null;
+    characterRoot.position.set(0, 0, 0);
+    characterRoot.rotation.set(0, 0, 0);
+    setState('idle');
+    hideButton();
+    if (phoneRoot) phoneRoot.visible = false;
+    playClip('Idle_Breathing', { loop: true, fade: 0.35 });
+    startSingleLine(MISSION_RETURN_LINE);
+    lastActivity = performance.now();
+  }
+}
+
 function exitMissionMode() {
   if (!missionMode) return;
+  const completed = missionCompletedReturn;
   missionMode = false;
+  missionClosing = false;
+  missionClimbT = 0;
+  missionFinishDispatched = false;
+  missionBackBypass = false;
+  missionCompletedReturn = false;
+  missionReturnTl = null;
+  hideMissionDialog();
   missionGroup.visible = false;
   characterRoot.quaternion.identity();
   characterRoot.rotation.set(0, 0, 0);
@@ -2830,24 +3116,58 @@ function exitMissionMode() {
   stage.dataset.mission = '';
   stage.dataset.missionSpin = '';
   stage.dataset.missionReact = '';
+  stage.dataset.missionClosing = '';
   scene.background = new THREE.Color(0xffffff);
   renderer.setClearColor(0xffffff, 1);
   blob.visible = true;
   setMascotOutfit(false);
-  if (missionReturnScene === 'tv' && tvLoaded) startRestoredTvScene();
-  else startRestoredState();
+  if (missionReturnScene === 'tv' && tvLoaded) {
+    startRestoredTvScene();
+    if (completed) startSingleLine(MISSION_RETURN_LINE);
+  } else if (completed) {
+    startMissionReturnWalk();
+  } else {
+    startRestoredState();
+  }
 }
 
+// Back button / Escape on the projects page: first the mascot says the mission is done
+// and climbs up the rope; only after the climb we let the real UI close the page.
+document.addEventListener('click', (e) => {
+  if (!missionMode || missionBackBypass) return;
+  const target = e.target && e.target.closest ? e.target : null;
+  if (!target) return;
+  if (target.closest('.portfolio-page__back')) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    startMissionClimb();
+    return;
+  }
+  if (missionClosing) return;
+  const card = target.closest('.project-card, .projects-grid > article, .projects-grid > *');
+  if (card) setMissionDialog(missionStoryForCard(card), '');
+}, true);
+
+addEventListener('keydown', (e) => {
+  if (!missionMode || missionBackBypass) return;
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+  startMissionClimb();
+}, true);
+
 addEventListener('wheel', (e) => {
-  if (!missionMode || e.ctrlKey) return;
+  if (!missionMode || missionClosing || e.ctrlKey) return;
   missionScroll = THREE.MathUtils.clamp(missionScroll + e.deltaY * 0.0022, 0, 1);
 }, { passive: true });
 addEventListener('touchstart', (e) => {
-  if (!missionMode || e.touches.length !== 1) return;
+  if (!missionMode || missionClosing || e.touches.length !== 1) return;
   missionTouchY = e.touches[0].clientY;
 }, { passive: true });
 addEventListener('touchmove', (e) => {
-  if (!missionMode || missionTouchY === null || e.touches.length !== 1) return;
+  if (!missionMode || missionClosing || missionTouchY === null || e.touches.length !== 1) return;
   const y = e.touches[0].clientY;
   const dy = missionTouchY - y;
   missionTouchY = y;
@@ -3213,6 +3533,7 @@ function animate() {
   if (model && model.visible) {
     updateSofaStory(charDt);
     updateIntroStory(simDt);
+    updateMissionReturn(simDt);
 
     if (state === 'falling') {
       const t = actions['Fall_Landing'] ? actions['Fall_Landing'].time : 0;
