@@ -1045,6 +1045,34 @@ PHONE_PUT_AWAY = [
     (52, grounded(base())), (60, grounded(base())),
 ]
 
+# Section-page suspended-agent "Floating Idle" pose (laid horizontally face-down by JS).
+# Arms wide T-pose with relaxed elbows/open hands, legs apart, knees soft, pointed feet,
+# head lifted and turned toward the viewer. Gentle organic sway with limb lag.
+def mission_float_pose(t):
+    ph = 2 * math.pi * t
+    sw = math.sin(ph)
+    sw2 = math.sin(2 * ph)
+    lag = math.sin(ph - 0.55)
+    lag2 = math.sin(2 * ph - 0.85)
+    armL = arm_pose("L", shoulder=0 + 1.2 * sw, up_ry=6 + 2.4 * sw, up_rx=1.5 * sw2,
+                    fore=12 + 2.6 * lag, hand=1.5 + 2.0 * sw2, fingers=7 + 2.0 * lag)
+    armR = arm_pose("R", shoulder=0 + 1.2 * lag, up_ry=6 - 2.4 * lag, up_rx=1.5 * lag2,
+                    fore=12 - 2.6 * sw, hand=1.5 - 2.0 * lag2, fingers=7 - 2.0 * sw)
+    legs = (leg("L", 1.5 + 2.6 * sw, 10 + 3.0 * lag2, -12 + 2.5 * sw,
+                thigh_ry=-(25 + 2.2 * sw))
+            | leg("R", 1.5 - 2.6 * sw, 10 - 3.0 * lag2, -12 - 2.5 * lag,
+                  thigh_ry=(25 - 2.2 * sw)))
+    return P({"hips": (1.2 * sw, 1.2 * sw2, 0.8 * lag),
+              "_loc": (0.003 * sw, 0.003 * lag2, 0.004 * sw2),
+              "spine": (-2.0 + 0.9 * sw, 1.5 * lag2, 0.6 * lag),
+              "chest": (0.4 * sw, 0.7 * lag, 0),
+              "neck": (-1.5 + 0.6 * sw, 0.8 * lag2, 14 + 1.2 * lag),
+              "head": (-8 + 1.4 * lag, 1.8 * sw2, 47 + 2.4 * lag2)},
+             armL, armR, legs)
+
+
+MISSION_FLOAT = [(f, mission_float_pose(f / 150.0)) for f in range(0, 151, 6)]
+
 CLIPS = [("Idle", IDLE, True), ("Walk", WALK, True), ("Walk2", WALK2, True), ("Walk3", WALK3, True),
          ("Run", RUN, True), ("Jump", JUMP, False), ("Wave", WAVE, False), ("Dance", DANCE, True),
          ("Fall", FALL, False), ("Drop", DROP, False), ("HeroDrop", HERO_DROP, False), ("SitDrop", SITDROP, False),
@@ -1057,7 +1085,7 @@ CLIPS = [("Idle", IDLE, True), ("Walk", WALK, True), ("Walk2", WALK2, True), ("W
          ("PhoneSurprise", PHONE_SURPRISE, False), ("WalkPhone", WALK_PHONE, True),
          ("SitDown", PHONE_SIT_DOWN, False), ("SitPhone", SIT_PHONE, True),
          ("StandUpPhone", PHONE_STAND_UP, False), ("PhoneButtonTap", PHONE_BUTTON_TAP, False),
-         ("PhonePutAway", PHONE_PUT_AWAY, False)]
+         ("PhonePutAway", PHONE_PUT_AWAY, False), ("MissionFloat", MISSION_FLOAT, True)]
 ACTIONS = {}
 for name, keys, loop in CLIPS:
     ACTIONS[name] = build_action(name, keys, loop)
