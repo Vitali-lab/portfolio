@@ -496,32 +496,34 @@ Story & scene facts:
   no cursor reaction); scroll still works. Closing via `.portfolio-page__back`, Escape or hash clear restores
   the green jersey, camera/canvas layer and scene.
 - **Projects page only:** `isMissionPageOpen()` requires `.portfolio-panel.is-page` containing
-  `.projects-grid` / `.project-card` (or hash `#/projects`). Other sections (`о себе`, `бэграунд`, `стэк`)
+  `.projects-grid` / `.projects-stack` / `.project-card` / `.project-item` (or hash `#/projects`). Other sections (`о себе`, `бэграунд`, `стэк`)
   keep the normal green-jersey hero behind the page, no rope/black sweater/mission dialog, and Back closes
   them immediately.
-- **Dialog bubble** (`#mission-dialog`, fixed glass card, `pointer-events: none`, z-index 60): opens with the
-  mission and follows the mascot (`--dlg-x/y`, desktop left of the head with a right-pointing tail; mobile
-  full-width below him). Intro line: «Такс, что это у нас тут за бриллианты?» + hint «нажми на проект —
-  расскажу о нём». Clicking any `.project-card` (capture-phase delegate, links still work) swaps the text
-  to a project story: current mock stories for BigFoodMarket and Golden Motors in `MISSION_PROJECT_STORIES`,
-  other cards fall back to their DOM title/summary/stack/host; the bubble plays a small pop/voice-dot pulse.
-  Dialog is hidden/reset on exit and under non-project pages.
+- **Dialog bubble** reuses the hero's original `#quote` speech bubble — identical white rounded card,
+  tail, shadow, font, typing cursor and `startSingleLine` typewriter — positioned above the mascot's head
+  by `positionMissionQuote()` (projects `headBone` through the mission camera plus the canvas x-shift,
+  `quoteAnchor` z-index 60 while in mission). The intro line «Такс, что это у нас тут за бриллианты?»
+  starts only after he has finished descending and rests slightly above the middle. Clicking any
+  `.project-card` or `.project-item` (capture-phase delegate; links and accordion still work) retypes the
+  bubble with a project story: current mock stories for BigFoodMarket and Golden Motors in
+  `MISSION_PROJECT_STORIES`, other items fall back to their DOM title/summary/stack/host. Clicking the
+  bubble only finishes the typing; the quote is hidden on exit and on non-project pages.
 - **Mission completion:** clicking `.portfolio-page__back` or pressing Escape on the projects page is
-  intercepted (`capture` + `stopImmediatePropagation`) while `missionMode` is active. First the bubble says
-  «Миссия выполнена.», the mascot climbs back up the rope (`missionClosing`, `missionClimbT`, ~1.35 s;
-  reduced motion 0.4 s) and fades as he leaves; only after the climb `finishMissionRise()` re-clicks the
-  page's real Back button (`missionBackBypass`) so the UI closes. Non-project pages and non-mission states
-  are untouched.
+  intercepted (`capture` + `stopImmediatePropagation`) while `missionMode` is active. First the quote bubble types
+  «Миссия выполнена.», then after a 1.5 s pause once the line is spoken (`missionClimbPhase: speak` →
+  `climb`) the mascot climbs back up the rope (`missionClosing`, `missionClimbT`, ~1.35 s; reduced motion
+  0.4 s) with the quote hidden; only after the climb `finishMissionRise()` re-clicks the page's real Back
+  button (`missionBackBypass`) so the UI closes. Non-project pages and non-mission states are untouched.
 - **Return to main:** completed projects mission exits with the green jersey restored and calls
-  `startMissionReturnWalk()` (state `mission_return`): the mascot appears offscreen right
-  (`MISSION_RETURN_START_X = 3.05`), walks in with the `Walk` clip over ~1.05 s, turns to face the camera
-  near the centre, settles at `(0, 0, 0)` into `idle / Idle_Breathing`, and types «Ухх, это было круто!»
-  in the existing quote bubble. This fixes the missing mascot after closing the menu. From the restored TV
+  `startMissionReturnWalk()` (state `mission_return`): after the menu closed he waits offscreen right
+  (`MISSION_RETURN_START_X = 3.40`) for `MISSION_RETURN_DELAY = 2.0 s`, then walks in calmly with the `Walk`
+  clip over `MISSION_RETURN_WALK_TIME = 2.6 s` (smoothstep), turns to face the camera near the centre,
+  settles at `(0, 0, 0)` into `idle / Idle_Breathing`, and types «Ухх, это было круто!» in the same quote
+  bubble. This fixes the missing mascot after closing the menu. From the restored TV
   scene the TV view is restored and the same line is shown. If the UI closes the page without the
   completion climb, `startRestoredState()` still restores the visible green-jersey mascot at centre.
-- Verified headless desktop 1280×860, mobile 390×844 and reduced-motion: projects opens mission + dialog +
-  two project stories; Back/Escape keeps page open while «Миссия выполнена.» is shown/climb plays, then
-  closes and returns walking in with full quote «Ухх, это было круто!»; `#/about` shows no mission/dialog
-  and closes immediately; mobile dialog rect fits below the mascot with cursor reaction off; outfit
-  `sweater` only while projects page open, plain black sweater, clean symmetric face, one rope,
-  `missionSpin = 0.000`, zero console/page errors.
+- Verified headless: intro quote stays hidden during descent and types only at rest; project clicks
+  narrate both BigFoodMarket and Golden Motors in the original quote bubble; Back/Escape shows «Миссия
+  выполнена.», waits 1.5 s after speaking, climbs up, closes page, then after 2 s off-screen the mascot
+  walks in calmly and types «Ухх, это было круто!»; `#/about` shows no mission/quote and closes immediately;
+  zero console/page errors.

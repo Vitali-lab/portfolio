@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { GlassButton } from '@/components/liquid-glass'
 import bigfood from '@/assets/bigfood-1.jpg'
 import golden from '@/assets/golden-1.jpg'
@@ -6,6 +6,12 @@ import golden from '@/assets/golden-1.jpg'
 const openIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M7 17 17 7M8 7h9v9" />
+  </svg>
+)
+
+const chevronIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
   </svg>
 )
 
@@ -47,87 +53,73 @@ const PROJECTS: Project[] = [
 ]
 
 export function ProjectsCase() {
-  const [active, setActive] = useState(0)
-  const tabs = useRef<(HTMLButtonElement | null)[]>([])
-  const project = PROJECTS[active]
-  const panelId = `project-panel-${project.id}`
-
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return
-    event.preventDefault()
-    const count = PROJECTS.length
-    const next = event.key === 'Home'
-      ? 0
-      : event.key === 'End'
-        ? count - 1
-        : (index + (event.key === 'ArrowRight' ? 1 : -1) + count) % count
-    setActive(next)
-    tabs.current[next]?.focus()
-  }
+  const [active, setActive] = useState<number | null>(0)
 
   return (
-    <div className="projects-showcase">
-      <div className="projects-tabs" role="tablist" aria-label="Проекты">
-        {PROJECTS.map((item, index) => {
-          const isActive = index === active
-          return (
+    <div className="projects-stack">
+      {PROJECTS.map((project, index) => {
+        const open = active === index
+        const headId = `project-head-${project.id}`
+        const bodyId = `project-body-${project.id}`
+
+        return (
+          <section key={project.id} className={`project-item${open ? ' is-open' : ''}`}>
             <button
-              key={item.id}
-              ref={(node) => { tabs.current[index] = node }}
               type="button"
-              role="tab"
-              id={`project-tab-${item.id}`}
-              aria-selected={isActive}
-              aria-controls={isActive ? panelId : undefined}
-              tabIndex={isActive ? 0 : -1}
-              className={`project-tab${isActive ? ' is-active' : ''}`}
-              onClick={() => setActive(index)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
+              id={headId}
+              className="project-item__head"
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => setActive(open ? null : index)}
             >
-              <span className="project-tab__idx" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-              <span className="project-tab__name">{item.title}</span>
+              <span className="project-item__idx" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <span className="project-item__name">{project.title}</span>
+              <span className="project-item__tag">{project.tag}</span>
+              <span className="project-item__toggle" aria-hidden="true">{chevronIcon}</span>
             </button>
-          )
-        })}
-      </div>
 
-      <article
-        key={project.id}
-        className="project-detail"
-        id={panelId}
-        role="tabpanel"
-        aria-labelledby={`project-tab-${project.id}`}
-      >
-        <h2 className="sr-only">{project.title}</h2>
-
-        <figure className="project-detail__cover">
-          <img src={project.cover} alt={project.alt} width={1280} height={900} loading="lazy" decoding="async" />
-        </figure>
-
-        <div className="project-detail__info">
-          <span className="project-detail__tag">{project.tag}</span>
-          <p className="project-detail__scope">сайт с нуля · разработка под ключ</p>
-          <p className="project-detail__summary">{project.summary}</p>
-          <p className="project-detail__stack">{project.stack}</p>
-
-          <div className="project-detail__foot">
-            <span className="project-detail__host">{project.host}</span>
-            <GlassButton
-              asChild
-              material="clear"
-              tint={0.04}
-              size="md"
-              pull={false}
-              icon={openIcon}
-              className="project-detail__link"
+            <div
+              id={bodyId}
+              className="project-item__body"
+              role="region"
+              aria-labelledby={headId}
+              aria-hidden={open ? undefined : 'true'}
+              inert={open ? undefined : true}
             >
-              <a href={project.href} target="_blank" rel="noopener noreferrer" aria-label={`${project.title} — открыть сайт`}>
-                открыть сайт
-              </a>
-            </GlassButton>
-          </div>
-        </div>
-      </article>
+              <div className="project-item__clip">
+                <div className="project-item__content">
+                  <figure className="project-item__cover">
+                    <img src={project.cover} alt={project.alt} width={1280} height={900} loading="lazy" decoding="async" />
+                  </figure>
+
+                  <div className="project-item__info">
+                    <p className="project-item__scope">сайт с нуля · разработка под ключ</p>
+                    <p className="project-item__summary">{project.summary}</p>
+                    <p className="project-item__stack">{project.stack}</p>
+
+                    <div className="project-item__foot">
+                      <span className="project-item__host">{project.host}</span>
+                      <GlassButton
+                        asChild
+                        material="clear"
+                        tint={0.04}
+                        size="md"
+                        pull={false}
+                        icon={openIcon}
+                        className="project-item__link"
+                      >
+                        <a href={project.href} target="_blank" rel="noopener noreferrer" aria-label={`${project.title} — открыть сайт`}>
+                          открыть сайт
+                        </a>
+                      </GlassButton>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )
+      })}
     </div>
   )
 }
