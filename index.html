@@ -457,55 +457,64 @@ renderer.toneMappingExposure = 1.02;
 stage.appendChild(renderer.domElement);
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
-// Outfit swap: base texture = green jersey; mascot_sweater.webp = charcoal sweater (section page only).
+// Outfit swap: the jersey faces use their own material slot (`JerseyOutfit`,
+// exported with the same atlas initially). In the section-page mission he wears a
+// plain charcoal sweater (no maps -> no logos), while face/hair keep the untouched
+// original material and texture (no atlas bleed onto the face).
 let mascotMats = [];
-let mascotSweaterMap = null;
 let mascotSweaterWanted = false;
 function setMascotOutfit(sweater) {
   mascotSweaterWanted = !!sweater;
   if (stage) stage.dataset.outfit = sweater ? 'sweater' : 'jersey';
   for (const m of mascotMats) {
-    const base = m.userData.baseMascotMap;
-    if (m.userData.baseLook === undefined) {
-      m.userData.baseLook = true;
-      m.userData.baseNormalMap = m.normalMap || null;
-      m.userData.baseRoughnessMap = m.roughnessMap || null;
-      m.userData.baseMetalness = m.metalness;
-      m.userData.baseRoughness = m.roughness;
+    const jersey = m.userData.isJersey;
+    if (m.normalScale && m.userData.baseNormalScale) {
+      if (sweater) m.normalScale.set(0, 0);
+      else m.normalScale.copy(m.userData.baseNormalScale);
     }
-    const target = (sweater && mascotSweaterMap) ? mascotSweaterMap : base;
-    let touched = false;
-    if (target === mascotSweaterMap && base) {
-      target.flipY = base.flipY;
-      target.colorSpace = base.colorSpace;
-      target.wrapS = base.wrapS;
-      target.wrapT = base.wrapT;
-      target.channel = base.channel;
-      target.anisotropy = base.anisotropy || MAX_ANISO;
-      target.needsUpdate = true;
+    if (!jersey) {
+      // Keep the untouched face/hair albedo + normal map, but drop the noisy
+      // metallic/roughness maps that cause seam lines when the face is large.
+      if (sweater) {
+        m.roughnessMap = null;
+        m.metalnessMap = null;
+        m.roughness = 0.86;
+        m.metalness = 0.0;
+      } else {
+        m.roughnessMap = m.userData.baseRoughnessMap;
+        m.metalnessMap = m.userData.baseMetalnessMap;
+        m.roughness = m.userData.baseRoughness;
+        m.metalness = m.userData.baseMetalness;
+      }
+      if (m.userData.lookState !== (sweater ? 'sweater' : 'jersey')) {
+        m.userData.lookState = sweater ? 'sweater' : 'jersey';
+        m.needsUpdate = true;
+      }
+      continue;
     }
-    if (target && (m.map !== target || m.userData.currentOutfit !== target)) {
-      m.map = target;
-      m.userData.currentOutfit = target;
-      touched = true;
+    if (sweater) {
+      m.map = null;
+      m.normalMap = null;
+      m.roughnessMap = null;
+      m.metalnessMap = null;
+      m.color.setHex(0x25221f);
+      m.roughness = 0.84;
+      m.metalness = 0.0;
+    } else {
+      m.map = m.userData.baseMascotMap;
+      m.normalMap = m.userData.baseNormalMap;
+      m.roughnessMap = m.userData.baseRoughnessMap;
+      m.metalnessMap = m.userData.baseMetalnessMap;
+      m.color.copy(m.userData.baseColor);
+      m.roughness = m.userData.baseRoughness;
+      m.metalness = m.userData.baseMetalness;
     }
-    // Plain black sweater: hide the embossed logo relief from the normal/roughness maps.
-    const wantNormal = sweater ? null : m.userData.baseNormalMap;
-    if (m.normalMap !== wantNormal) { m.normalMap = wantNormal; touched = true; }
-    const wantRoughMap = sweater ? null : m.userData.baseRoughnessMap;
-    if (m.roughnessMap !== wantRoughMap) { m.roughnessMap = wantRoughMap; touched = true; }
-    const wantRough = sweater ? 0.86 : m.userData.baseRoughness;
-    if (m.roughness !== wantRough) { m.roughness = wantRough; touched = true; }
-    const wantMetal = sweater ? 0.0 : m.userData.baseMetalness;
-    if (m.metalness !== wantMetal) { m.metalness = wantMetal; touched = true; }
-    if (touched) m.needsUpdate = true;
+    if (m.userData.lookState !== (sweater ? 'sweater' : 'jersey')) {
+      m.userData.lookState = sweater ? 'sweater' : 'jersey';
+      m.needsUpdate = true;
+    }
   }
 }
-new THREE.TextureLoader().load('./mascot_sweater.webp', (tex) => {
-  mascotSweaterMap = tex;
-  try { renderer.initTexture(tex); } catch (e) {}
-  if (mascotSweaterWanted) setMascotOutfit(true);
-});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xffffff);
@@ -2627,13 +2636,12 @@ function missionLayout() {
   const narrow = aspect < 0.75;
   const visH = narrow ? 4.4 : 3.5;
   const centerY = narrow ? 1.75 : 1.55;
-  const fromY = narrow ? 4.95 : 4.1; // starts above the viewport, slides in from "nowhere"
-  const toY = narrow ? 0.55 : 0.68;
-  const visibleY = narrow ? 3.5 : 2.74; // resting-visible spot reached by the slow auto crawl
-  const autoProgress = (fromY - visibleY) / (fromY - toY);
+  const fromY = narrow ? 4.72 : 3.92; // starts above the viewport, slides in from "nowhere"
+  const toY = narrow ? 2.06 : 1.80; // final rest: slightly above the middle of the screen
   return {
-    aspect, narrow, visH, centerY, fromY, toY, autoProgress,
-    autoRate: 0.065, // progress per second of the slow entrance crawl
+    aspect, narrow, visH, centerY, fromY, toY,
+    autoProgress: 1, // quick auto slide-in goes straight to the rest spot
+    autoRate: 0.5, // progress per second (~2 s from above the viewport to rest)
     xFrac: narrow ? 0.72 : 0.80, // character centre on the right side of the page
   };
 }
@@ -2643,11 +2651,14 @@ function applyMissionCamera() {
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const dist = L.visH / (2 * tanHalf);
   const visW = L.visH * L.aspect;
-  const lookX = -(L.xFrac - 0.5) * visW; // world x = 0 maps to xFrac of the viewport
+  // Point the camera straight at the mascot (no off-axis perspective skew on the
+  // face) and shift the transparent canvas right so he still sits at xFrac.
   camera.aspect = L.aspect;
   camera.updateProjectionMatrix();
-  camera.position.set(lookX, L.centerY, dist);
-  camera.lookAt(lookX, L.centerY, 0);
+  camera.position.set(0, L.centerY, dist);
+  camera.lookAt(0, L.centerY, 0);
+  const shiftX = (L.xFrac - 0.5) * stage.clientWidth;
+  renderer.domElement.style.transform = `translate3d(${shiftX.toFixed(1)}px,0,0)`;
 }
 
 function resetMissionReaction() {
@@ -2708,7 +2719,7 @@ function updateMissionFrame(dt) {
     if (!reduced) updateMissionReaction(dt, missionPointerEnabled());
     else resetMissionReaction();
   }
-  const k = (dt > 0 && !reduced) ? 1 - Math.exp(-dt * 6) : 1;
+  const k = (dt > 0 && !reduced) ? 1 - Math.exp(-dt * 10) : 1;
   missionProgress += (missionTarget - missionProgress) * k;
   const baseY = THREE.MathUtils.lerp(L.fromY, L.toY, missionProgress);
   // Slow floating idle: vertical bob + gentle longitudinal roll only (no Y-axis
@@ -2815,6 +2826,7 @@ function exitMissionMode() {
   characterRoot.rotation.set(0, 0, 0);
   stage.style.zIndex = '';
   stage.style.pointerEvents = '';
+  renderer.domElement.style.transform = '';
   stage.dataset.mission = '';
   stage.dataset.missionSpin = '';
   stage.dataset.missionReact = '';
@@ -2828,7 +2840,7 @@ function exitMissionMode() {
 
 addEventListener('wheel', (e) => {
   if (!missionMode || e.ctrlKey) return;
-  missionScroll = THREE.MathUtils.clamp(missionScroll + e.deltaY * 0.0011, 0, 1);
+  missionScroll = THREE.MathUtils.clamp(missionScroll + e.deltaY * 0.0022, 0, 1);
 }, { passive: true });
 addEventListener('touchstart', (e) => {
   if (!missionMode || e.touches.length !== 1) return;
@@ -2839,7 +2851,7 @@ addEventListener('touchmove', (e) => {
   const y = e.touches[0].clientY;
   const dy = missionTouchY - y;
   missionTouchY = y;
-  missionScroll = THREE.MathUtils.clamp(missionScroll + dy * 0.0024, 0, 1);
+  missionScroll = THREE.MathUtils.clamp(missionScroll + dy * 0.0042, 0, 1);
 }, { passive: true });
 addEventListener('touchend', () => { missionTouchY = null; }, { passive: true });
 
@@ -2978,11 +2990,18 @@ new GLTFLoader(loadingManager).load('./mascot.glb', (gltf) => {
       o.castShadow = true;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of mats) {
-        if (m && m.map && !m.userData.baseMascotMap) {
-          m.userData.baseMascotMap = m.map;
-          m.userData.currentOutfit = m.map;
-          mascotMats.push(m);
-        }
+        if (!m || m.userData.baseMascotMap !== undefined) continue;
+        m.userData.baseMascotMap = m.map || null;
+        m.userData.baseNormalMap = m.normalMap || null;
+        m.userData.baseRoughnessMap = m.roughnessMap || null;
+        m.userData.baseMetalnessMap = m.metalnessMap || null;
+        m.userData.baseColor = m.color ? m.color.clone() : null;
+        m.userData.baseNormalScale = m.normalScale ? m.normalScale.clone() : null;
+        m.userData.baseRoughness = m.roughness;
+        m.userData.baseMetalness = m.metalness;
+        m.userData.isJersey = /Jersey/i.test(m.name || '');
+        m.userData.lookState = 'jersey';
+        mascotMats.push(m);
       }
     }
     if (!o.isBone) return;
