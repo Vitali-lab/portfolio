@@ -528,3 +528,30 @@ Story & scene facts:
   выполнена.», waits 1.5 s after speaking, climbs up, closes page, then immediately walks in calmly from behind the left
   edge (no return delay) and types «Ухх, это было круто!»; `#/about` shows no mission/quote and closes immediately;
   zero console/page errors.
+
+### Startup / initial load optimization
+
+- **What made the old start slow:** the hero awaited all eight original GLBs before hiding the loader
+  (`model + button + phone + sofa + couch + portal + gun + tv`), totaling ~36 MB: `mascot.glb` 16 MB
+  (247k triangles), `portal.glb` 9.8 MB, `phone.glb` 3.5 MB, `sofa.glb` 3.4 MB, `sofa_chair.glb` 1.3 MB,
+  `red_button.glb` 1.1 MB, `portal_gun.glb` 0.5 MB and `tv.glb` 44 KB. Three.js was also fetched from
+  jsDelivr and all requests competed for bandwidth before first launch.
+- **Viewer assets pipeline:** `scripts/optimize_viewer.sh` derives lightweight `viewer/*.glb` from the
+  source models (`exports/mascot_rigged.glb`, `assets/*.glb`) with `@gltf-transform/cli`:
+  meshopt compression (`EXT_meshopt_compression` + `KHR_mesh_quantization`), triangle simplification
+  (mascot ratio 0.2 → ~51k tris, keeps 32 clips, rig, `Material.001` + `JerseyOutfit` and 2K WebP maps)
+  and smaller WebP textures for phone/portal/gun/button/couch; phones get a separate 1K-texture
+  `viewer/mascot-mobile.glb` (~1.2 MB) plus a lighter GL profile (DPR capped 1.5, 1K shadow map). Result:
+  desktop mascot ~1.5 MB, mobile mascot ~1.2 MB, portal ~381 KB, phone ~97 KB, couch ~181 KB, chair
+  ~119 KB, gun ~106 KB, button ~47 KB, TV ~13 KB (initial required set ~1.6 MB for returning idle, ~2.5 MB
+  for portal intro instead of ~36 MB).
+- **Code-side changes:** `GLTFLoader.setMeshoptDecoder(MeshoptDecoder)`; local `viewer/vendor/hero3d.js`
+  (single 732 KB bundle of three r170 + GLTFLoader + RoomEnvironment + MeshoptDecoder) replaces CDN module
+  requests; Onest/Unbounded woff2 fonts are local and preloaded. `buildInitialPlan()` picks only the GLBs
+  needed for the current entrance/restored scene; `scheduleDeferredLoads()` fetches the remaining props
+  after 420 ms / `requestIdleCallback` and compiles them off the critical path. The loader shows real byte
+  progress via `fetchArrayBuffer` + `paintLoader` and offers click-to-retry on error; replay waits for
+  portal/gun only when that entrance is requested. The React portfolio UI (`ui/portfolio.js`) is
+  dynamically imported after the critical 3D load so it never competes with the mascot on slow mobile;
+  `scripts/bundle_hero3d.sh` rebuilds the vendor bundle.
+

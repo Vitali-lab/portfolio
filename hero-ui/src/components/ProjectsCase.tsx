@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { GlassButton } from '@/components/liquid-glass'
 import bigfood from '@/assets/bigfood-1.jpg'
 import golden from '@/assets/golden-1.jpg'
+import karma from '@/assets/karma.jpg'
+import holly from '@/assets/holly.jpg'
+import hush from '@/assets/hush.jpg'
+import avtobus from '@/assets/avtobus.jpg'
 
 const openIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -50,10 +54,54 @@ const PROJECTS: Project[] = [
     cover: golden,
     alt: 'Golden Motors — первый экран',
   },
+  {
+    id: 'karma',
+    tag: 'сайт · бьюти-коворкинг',
+    title: 'Karma Studio',
+    summary: 'Karma Studio — бьюти-коворкинг в Минске: аренда кресел, каталог мастеров и запись без посредников.',
+    stack: 'Дизайн · Фронтенд · Адаптив',
+    host: 'vitali-lab.github.io/karma-studio',
+    href: 'https://vitali-lab.github.io/karma-studio/',
+    cover: karma,
+    alt: 'Karma Studio — первый экран',
+  },
+  {
+    id: 'holly',
+    tag: 'дипломный проект',
+    title: 'Holly',
+    summary: 'Дипломный проект: интернет-магазин одежды и аксессуаров — от структуры до последнего отступа.',
+    stack: 'Дизайн · Фронтенд · Адаптив',
+    host: 'vitali-lab.github.io/Holly',
+    href: 'https://vitali-lab.github.io/Holly/',
+    cover: holly,
+    alt: 'Holly — первый экран магазина',
+  },
+  {
+    id: 'hush',
+    tag: 'сайт · лендинг',
+    title: 'Hush',
+    summary: 'Hush — диктовка на устройстве для macOS и Windows. Лендинг объясняет продукт, приватность и установку за один экран.',
+    stack: 'Лендинг · Адаптив · Типографика',
+    host: 'vitali-lab.github.io/hush-landing',
+    href: 'https://vitali-lab.github.io/hush-landing/ru/',
+    cover: hush,
+    alt: 'Hush — первый экран лендинга',
+  },
+  {
+    id: 'avtobus',
+    tag: 'продукт · поддержка',
+    title: 'Автобус 1',
+    summary: 'Год коммерческой разработки в холдинге Bus1: двенадцать сайтов аренды автобусов и внутренние системы компании.',
+    stack: 'Razor · CSS · JavaScript · Адаптив · C#',
+    host: 'avtobus1.ru',
+    href: 'https://avtobus1.ru/',
+    cover: avtobus,
+    alt: 'Avtobus1.ru — главная',
+  },
 ]
 
 export function ProjectsCase() {
-  const [active, setActive] = useState<number | null>(0)
+  const [active, setActive] = useState<number | null>(null)
 
   return (
     <div className="projects-stack">

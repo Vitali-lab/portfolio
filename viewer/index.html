@@ -88,8 +88,8 @@
 
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/addons/"
 } }
 </script>
 <script type="module">
@@ -97,6 +97,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -171,7 +172,9 @@ function label(name) {
   return { Idle:'Покой', Wave:'Привет', Walk:'Шаг', Walk2:'Шаг спокойный', Walk3:'Шаг бодрый', Run:'Бег', Jump:'Прыжок', Fall:'Падение', Drop:'Сверху', Dance:'Танец' }[name] || name;
 }
 
-new GLTFLoader().load('./mascot.glb', (gltf) => {
+const gltfLoader = new GLTFLoader();
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+gltfLoader.load('./mascot.glb', (gltf) => {
   model = gltf.scene;
   scene.add(model);
 
