@@ -50,20 +50,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Чиби — портфолио</title>
+<title>Виталий — портфолио</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230c0e10'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E" />
-<meta name="description" content="Портфолио Виталия: интерфейсы, сайты и фронтенд. Чиби-маскот, живое меню и проекты." />
+<meta name="description" content="Портфолио Виталия: интерфейсы, сайты, 3D-модели и фронтенд. Живое меню, проекты и интерактивный маскот." />
 <meta name="theme-color" content="#ffffff" />
+<link rel="preload" href="./fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="./fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="./fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="./fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin />
 <style>
-  /* Tiny inlined subsets for the loader only: no font swap on the LCP text. */
-  @font-face {
-    font-family: 'LoaderDisplay'; font-style: normal; font-weight: 500; font-display: block;
-    src: url(data:font/woff2;base64,d09GMgABAAAAAAUIAA8AAAAACQQAAASuAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbggYcgRQGYD9TVEFUKgBMEQgKhFCEBgsSAAE2AiQDIAQgBYRSByAbnwfIBB6+78q/VV3Ti9nTE6JXTmZBBTC+8szBM0O1Bmtqi6qy7NnIWtdPy1dAUMhj4SYsqMohSQIh5+SEtnuokyQzqYhRp77jXjsCCOAWlQhms10R87A/UaSiFRZXdqHZ4JmTxjDZmIFTxvlQGc0/jKbRQyeNw9c2qNcr/PBFYx79CMBqBV8knUrUMslEib3WU+sJEiPmGDBc8r8E5OM61dutoQkFAXFBk64iz25p/Zpm7OJtNtJJJI4QOgyNdHa1tL5DIq3/0KyX4Lfu6bf9iUSzHqFbDwkQVzKMm8pvZZRul/kl9SatGurzTRoR4hbEmEnSs5wcM34wedDJEEaqQHiyDboPXSZ9gCT0uTBXPKRQmiHuYwO5SvZgASquK0Q/nKIrlfIDyB9dg8UD1XnV8BqmStV+texwgbopOoDY/ulnbEKmyZuA2SjXl5rpk+2Q04ePmCLU2kB7kr7i/lrBbCCXU8sdV6TShdkelZgqXHVWqUO3uCPWn8++ffbFs4+YWbBE0bJwDBWSs9GaZJ03NOvW1ygpXJK5Gf6rSinVVG+kgoyA5P525T/drvxHOTCkA2PgKo9HaHa5wG1f7fWKMpfL1b2bZpddB6/yCGEnbqSi63uurja7yvjNhd7uXu+718M54nJ1cbmgxWWv177a7WaBy9Wtgvct9Hj8V7m6uN12m10mD7crfy1pSLmmOpeLBa8jrnpTLPR069biJtjyVmHBSXfX239C5f9Hbh5p/P/Rm0df/V/fpH+gb9KJN2rG5aZPr886HlJZUp3fuTAitCqxj1/3sjkT8i4aQd6Bx2cFvcK4u/uOHtj5+qnLPfv3HJAyo/V1v+U/bOp4/u7NkzfZbUw92qP78ekXb3x4wSix9fV5b1fy6pLcgEE+Jdoi2/zFc9r2TqqrmhRR0H1hbunUmoaG2dsKBs5zlgWH58XEhOeWBTuLRpa2yXUUjaknJ+3Iz6u6ub1pR/5Z3ed7FhsjDub2mlQxYOfUDUa7Lk361qdF/N8lKCWlS9D/Eal9q/o0r3D0Gt9hSJec6g1dl1FCP/mrN2nx/T9Gyy6Ukt+8lfFOWat8x/7gPcuG1fScsb8AXUeAAkix7shPZNpTBCAuT/23x1nV35H5wFfT/gL4MWfdEoCf+gTXvXzr5ef6c3UB0JGwj4yr+lCfZi/fer5Vf766ID3gq9VRJe+Sog0gWmP1SC2cHH/Ch47LGjk62I8PtftxTnKqX4F93kr3Kr9r8pwIc5UCU+hKicFjpUYib21X6Uob3Rin1DGpVhgk08orFHcGcLbvY1DFUIYwkqmMpTu0jmQ4I5iiDk5hApNJJ/5y2WQGM4mRTGAKt8W99eynY4hjPJMYTjw1FFNJV8YxiPFMZRxDUHfGorO70aRyTx3POEw6E0cKnehMBsMZxhSIjmcM0+5NJ+JIqztJJQ6pdRpJRDP82ugkjRTS+M6+CNVq8qgWG+oEu/54w5nKGAYyKaeu2VrAeCYwc/BGav6yiZNOOHFi0oURDMVEsNWy1vGMYiiDS8TzmEosKNt/MiYRJMeHMzJ1cCqDiGMw4zliQIpt+DU+lGHEYQ4ovpklzVHkr5O5H2TtwYkEAA==) format('woff2');
-  }
-  @font-face {
-    font-family: 'LoaderUI'; font-style: normal; font-weight: 400 600; font-display: block;
-    src: url(data:font/woff2;base64,d09GMgABAAAAACLQABMAAAAANlQAACJgAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGlQbhCocfD9IVkFSgTk/TVZBUjMGYD9TVEFUgR4AgSQvfhEICqBsmwILVgAwshQBNgIkA4EoBCAFh2QHIBvJMTOStF4PyVRnYowb+uPXn38/H3xn+iTLASk++xIHsABIycbJCKCAYBjBbwHTrllPw+Om/YONo0fKWBXZEE3AS9pgbUeUYKEdsCBVKmIntPeVnpjL8Ljp/59zEkIgQbxFipUW6jNvV1nXWe9d3127PXEhY++LynWb3qlTgYrTlkDxhEASH/o/7c/MjVVlUyglsrDTrMCvJ/6SC6cL6AW6hRNfv/Zq/wYAXOlKIFzZErpahL37+EJ8Yfwp0YcyuyoC16oA4KXMElHVxlaTsJVgZeMyUa2QFcp1kzlKyvrfrs1xvaoFY00HuPaRQKAgiB9zNgeFCgKGnj7wzFiDZqxDNw4i2JQAiLgF8N2QS4kXsZ3ReZ6HktdFWyjde/YfDnPamqXzYc6fsnwhTLAyBIebgHkzli5MWICKhBSz4QHNCOmSiGJ2HgxHX3RHU9RHTZAouRDCiCKBFGrBnDHUBkFCXsbsTJiIyCKi8jASyEBEFCZoFqEjKi8jG5Y3tCdHcRocFIvRPTvBb/AEGDxoDVPFQ9hBxfoCLflTS/I7QP6zEXlWdX1ZnGFYZSkUg52RzUuyRawCw1CGA6L2jQEFMybDlWy9PDEtsSJI1bR0AXyA57ARq7EQkzEUQ9EbHYeEuKhmCjzwwgc/AiiDDgPlCIJCB4fBQriODAyklYrL4ZdFCFmCAlUWEZBFlMsisqq8gYRIkS97XW3ecnAwKNBXRq2YE3uE6DvMVV6GV56FX16GkDthOAKDpP/roycTXnPRxQtXLIC5vE/KcvaEKZ8MPHMYMFgt8uMTQkrKL6KpT0XzNGp6Al0je5PJM2eoGw37dRaMxUOKJ5lOpFRRKWOijFOfoXnLAy02QiqvTGYRE6eRGGQYt4Q8eQOVrXftye8N/p132XN5wJW619vdSNxU71QUzWK0WO0e/U/cv/t/0wfkAX0QrrhbcQ/lMFEbTUlGTfvi/ircE2kZGZEG0f3YT01Ytwi2Jsactnj2cp9C6wtqpUwtlJBOJKODyXPhFEDzdHRm0294FDIRTXE/TK2zoLPs5v7MYvCYocOwH5Ur11ROVpzDudhuMhDAq8UBVKeHkK0Mf3m4Mcgj+BOnQFfNmr2cZO5BZFAXLdETQzERc7HyRyyIwHQHhBENx6fGOqlPlF3nQclz6E53F/uFyG0kYSMYXD4qt4wrldmk8oiwpdowrBmCLMNztEnlADvVyqiBNujOQizKarFmrCVrzdqxzqw7G1i5ppRSzcbqjc07sq614gWT/8o9pWuly6XfS3bpUuli6XzpbOlM6fBfTVWpFgpiBA6yJ+HMITdoOkNfQtgiyHsGiCamCWtSRvRpaTAxSLmiNQmSkOg2+hOThJF2sXeERDm0IjESR3aCSYIk9TqRVBIkJXRaqnVhOK+nljre1TuZrq2PRyTIhDmhXArmmK4tOVzJKVAqRZd8alXGhPB0iFbX6xpmIOCJGAnD8JmGLxT1+SKGafJMe6HUqG54qweNmvp8naVpGjPKjLIxfs03VfMHhCoKto2sZfGRouC6JOc4nAtVQ4BNyTuOU1W8vufEEVE4duoQyX2z0+GciIJ76luSO+jwvLUbPOeec11RsG0b2ff2tz5i4z3LsjRl8+bNPO84hAhkbVsU3FqKYCPyztkfSO7QOVeInHOW5zdvj/F3D51a+raB8pGfHT88suAeIoTnD2/+CtmvT0zJOxcdh+Rc1x21zW01Ci999NFHH5mbLav+a2+9F/vynLv5diNTNm9Z1eGWpX7iALJvfVb9iI3sd6cN1Dq2j/1m61EjjI4d2+W68+j23gdUjBspRggiIEaJ4WP4SA5O+HChCvrqt9FxgnHlpc/M6aMK+378MPmu6xKNcYW/ZaVes6z3Yl/10JOS/nRzN18hg8qzVguzIih7jcKxSiqP324DRbWWdkgEUiBJavuJB9w9UL4I5V6E+ZFLb31Q0i94+OVSonkBBF76GZQBPZWlWBp6RQsSQfJeIgjklKJD25jeta7Q9npoOZ3QCZ3k/hIkkghueeQZO7QTEvBXvPDC+veovLhXcoHewNaMFOhq6XkNdNZTL834yBM3CDavf5xnyR0Bw3s80aN3KiTnPBDDU9HX3tl801NV5iAVVAtGICEEJKAk3aGFd7/PaXc95pcJJJUXEUkxcc9cUZ6cTffSS65WONB7X3wRXOMVkol9gt3ocns947v9/vONjz33Xv9Nz7FABz3t6ZneC8r3PfZQcfuJBwTnLNDcRRugq16C+DripuDKJ1+UhACdOL1Y8OjFyl8qO7xL6S/kFfiJXoZeqd18j6nK3YLNMy6Btu8C5TurZ7qEwiag0YIeegel9OSB7SvOEWyefbmkUvbqD0nOYZ3lkx8/+ezgd194F/AP/DF9Qi529vhY9OwTcjMXcGcfmKJb1jtTzRsTkcwF2T/FHknNLoKgGO1tSDicESGvPjj4h1Z5y5jBBp/zW7gKPsChJqI69JW+6T261oiwje+YeLcpfCkpD1fJnZ21uM1Me5Wv3vzSF5F+XOzgop5iI/hEuP+F9yypOUtrf/5T/tmIJdqhbNfnhD8u8A+A70QwXct8DjulC1EZcppTQSx6lF8ol4oDW/fQMlMs34pMJ9SRnUT3O5/Xx7yMrtelKiuNZ5c1mp+8QCfyJvcuGtmarCdZ9S/LaJqOSS1pcX1BmphbvOCB6681dFRF9sxf9wx+UOg4XKZhBwLoOMv65seJWMxLug0pj1sfw22eJtppjjtd+hThBqTsSSNVVTHaVb9/s1F0007kcTNRazk3epS2uFuru/fJJvkMG68nXbK95iMXFTOAlE3G5Q+CXZfXnfF7sfJB6sPsh6nKB8Uzfr+8buB/7+c+yH6Q+9/7gJRlT5yaHf27mJFlTzzMui7sBbWsjkLWdu7b0SUseqZl2QcfFgjx3buE5EHkX596vg0BRJSeobA1LoWtztDZ9DSNraY439o0lY4FWdTAY5iBZ9FggEUNPIYZeBYFpOwmWfZB6EFA3PVU546Oy7vsWMcQ41lLJpvWRuhO5Nt/6v46XxgkmzV8C6bhaTTYzDabcy0+Ix9tAnc/eFP8nvhND4L0sU2nj+75WDt43R3H3dF3wtkKyrXg2J/WLV/mAW03XH3foI4Nw/1kAV9Zb8uC87PnZ8FGO76Sz9MLG/5O4dWZw3p6B/rDVj5t/zYbBmm7lQ/39w30gK9Ei0tl8fDg+1lZ9oNBEYWNjgSTmSm6ZTXFtaxNUelYkEH1PIbpeQYNBhhUy2OYlmdQkBDHRjG8pNlKJNRbeGnUF0+Nt7aPqMoUpSq3D4+3clyI9cJpacnjlpbgDIuGWqOoJSMtuT3SkiUd9YLL9h0bmn8TuNueAJrou3cNHNGqo8zhOB1G47Zbuk9mmEEjRgy6/QUC9/Rz3EPXnzyaAgaxLbObNbunC9ctUbt0ct76vQ15VvGIluKsxjf/uMrQtPmdce+5Lx7GF+8Kw1yN1cnV3m6gveZDv3I98oyGspPudNzB7waXH1XG8z8e+kk6lT5q6g35qQCtcnTU4cg727krfnlQ05TQOomWKJ9kbIz6sYL2X5d05OveuiipClDDPv8gHSPG5v0gImaHsXCPepVMaSrE2ERrAs0ZcOq7Yn3UjLhww2OqKJSylJ5g6y3MsD8wSDBtY5PBCOekLDBhdZhJAnZaoyYH4bIhBAODQfX8csfLrHodYGJPoT7itnEBZA+eaps/9S2l10ITzv31Dsf+esJpob2qL06e78ZVBBKwcaw7X+/mFGs2ALs+islt1rj8JxcMgmty2vLrFixdCsthJKzI2Gz/CsuBRox26Unq/r6GDhOCMQ4kWdPXLKoWWf5O1iPtw97WUiTSNjYdjHLDeHBKvoXH1YfhvWPNVN7OGK+xu2CKgh1OCoZJK9PBgZQ4NorhJc1WIqHewkujvnhqvLV9RFWmKFW5fXi8leNCrBdOS0set7QEZ1g01BpFLRlpye2RlizpqBfs8x0bmvtKoGl7AHT9EP03Xn++c+vrDf2hrkPdnZsOhT74zD/09n3Zv3X/l9t3nOrq6vjC0aPX3v6Hrx8DzyqbhvT9gfbvnnzrJz1aj+1EKNcUfFhzw91zNOSfrLzm28Bk/c7/evrbE6fOdzYeNYRajxo/9vVuDPwm1XbjQV1P846Gwe6NJ23ggz8Pd40UfpM4fuz4n38nbvsncJhsGTR1BWf+dPgV7mrdhsPu1v1bDp440tfU57p10n3mhcER09T/H7Hv6Pnqtu1f7h3Y/40fbgcnlQNf3bT3pOvHXeCY8y+6vvvtfcc2Dfu6erKnzAcDQSU2UAJfjGte/VGOwZA/JNq+otkPR6z6m0OHu2Pre3Tv/J4t0tnv+k3nZ7+xpRcMWnrfp1tph3bj2uuGWq/d7l2d6eLR9QJ/+vbl4bcuW/+6ozPk6Wtp8/R2Nba3c57ethZPX7mtzz42ZrWOjtmDJq/f+M50R2fI29fS5lUwbuO8ql6txA2t6wnAZB4NqQK8/VZtEn/3511OgX3gGRCFWsggiL6IfoxeRlHMhJ3EvotdxsZwNf4V/KzCqtis+A0BCC/xcyKpVCj/nTSS3yH/jIyqhlW/UD1Ud6s/oy5S36R+QF2ij3eCSyAMAQloAH+jGTwYBMEgA4LMn4IwAjSwAwg2eYCGhhDDIIIQYhBCmpAEoTJRVToaXZR0WgXB2NjYHO0OhYCNZQnSFggEailyQC9O3bp1a4rHB4CBCSshhBQtF0qM+sSJE112sHzp5ZdfjoQRoIEKQKACAMcgQggjchOlMAgxGBsYMEP4IhNGgAa/BhD8FgCwt6o0GGlico4tlXnC5g0EAnZKljkOR2qb1+t1aiHiluKEipCFslzli4VCYenxvZVSieP5MqgyTCOfmpucHHvyNBqNxpcyJagxW63WVCqVFQit2dfc3NzWUl9fo8YjGogRhJDJV8RKsSSIZ/Y6jZiQZbt6O7cEvG4Nv7q6miP8293u/h01YjKZrBid3i3d+1aTqys5uiG4uWtgYODgyA++1tvb1729EWxkmB2EtX3//gODw5/+9KdPDW7zUNmFmZmZ+vp6l768cu/tl1566c2Lt249nFmvIIRkIZdaK5E0pJxWGj8DwgjQYAOAYBMAoMZkcugpm1FNEMTExMTMukxBkymRACkmTBoNer1er9VbGaUayy0tLSVW/6BmdnZtebWSY1mWHRgY2BusoRdmZ/fuBU1M2LwwPz8/P18glBDyNVv27Nmzdy+EZ0Bl8G34dj10M6/QqHAcx5As+v0uqirzawu6Go+DLPJlnuctdodLVy1r/H5/lU/NTUxMzGeByLhkWSjkeS6XSafTgiUYDIYafT6vjYIQQogYo1ZPyuPjEzMJo9GoV8scOzUe2Twxk1hjWVawbDsUjU7mKZN/w7b5uaV1Wa11BoPBu48eTs7r+JloNFqUHVv6+vo224GFcUmSDCBmrDFrNJr8/bNnz56//vDhVFbCcZwkJMbIi7K0c+fGGimRSCwnRb1nw84ICCNAg58DCH4JANghZ1dTJVmWcQKVMb2VIBSZpxc++OTCrYnp0aej0VhKgkCWJEkU5XBvAITcemU1EYvF5guRHbKs8W09cHC7z6zV6HR6zaaNG9rb2trb6u0O9dKNy7NlSZIEQZIkeXx8oShTjkAgYFfJ+fnxyC6vTSlkU6mUIKUe3L893tfXd/DIM0NDB3Zs2b53785dnQf6ew8c6Ovr2xao0/HJZJLTOJr3Dw4O9rSBjcwOScK19lBHq0uj1NXW17devXrtxs3bt2/fvP14qqhUmWwmk4lSUqAiDQ7udWLs3fPnzz/MKpx7ByOmwwic+m/fShC4JJTL5XIlv5SqVCqCUJHiALc1Njb67Xp1PO4ONAZ8Pp+DhnEAmd9TCNOoqlVR5riyyNjGx8cnV0qi2miz2bLZLA/VtNkbCoUirSzbs79z3759+7oGnuvs6Ojwm3W2/npzLhaL5a07e/v7P3diI5lMJqmOHf2gjolo5Cpf4KsyJmsoJIqM7dixY4d3BqhitlAoWK1Wm1FM3D177ty5CAgjcAAx4uMSBNsi+rkweA02QFvNbQSunFyiqNlZQr+UWK5Vz85S1PwTwDJhABm4vt7FiZPZjOfiDJW7meimeX5oaL/yq53gtPqUsHNoiOdNz4AjTAQ2NTHQ+Ax88oQhZ6oBLwTrEQaCiMcnnzwRk0mr1WKzlkCWOY299Py//nsEGz458twZA8v29x/YuSPT1vb48ZOxsU3AzpzuAv8M/gb+7jeRbvkz8pfkb8nfORNGgAbbAQRbAQAOQknpDEaDXm9AqLU1kUgkEiuJufhMmgAkQ07Ozs8tJVeLKEKHQnUahUIqsEleFiOOQoZdTSSWFubmWloePWppbWttCXosOhVXALUMefLk0EB3967tgYj6tdfe+v//eP69q9GZ9O9BGAEavHKJPuABRsNRQBpChCBOTEuNDISSUBIYQjiGtZcW4gslNZAZXOF+ZZRyIVRXmB8HwKukZZZlAY2qpN1upyGefXL58uUnWdy2qaenZ5MNEIxbkriSrKIUCoWKqBZK0vBwr0ueO//qq6+en5edPcMREEaABi+aeGonBe5qaYQTclNcceRKA2c3jPa7GPAaowJHeUfqNBAgiJl4Yl0UJVmWqxWJEBbicdLsb2pq8ulRYSEejy8LQMWADONZLUMIRaFarsiyLFH+zPj4YklWOUOhkF0JiovjkQDL7us50rt704YtW7ZsbG/btLunv9+M1iYnJxPA5N89MDCwpx54GVBkFDYLjuPotE2WJEkspYtDQ10Ocf7SG2+8cWUV1XUPRSgCtRxlirS2UlzIoGAy67q8e2AXei2BFmj5c2FGOGU0qydEd+bB1FoquZrIIVBi8GvX7sfnGPAOQ/7fnbU0u8amUhFzOb2yOJsdqZnY1nv02C5frbJSBn4GP3p0h4FjwAmGvHRrfCY2ubi6GgFhBGgwBCAYAgAEvV5vrZYgCK3D6y2VJJVer6dAqeTF4vF43uItYfW7du0yl4CVaViWJIETAI4jpFYjhONAliRpubHRBtbnpiYn47PrwNbYGAmKYqWUYVmWg6I4MnLyC9/4xje+eHJkRPT29/fvqBVH9jg1Gs2WEfAppiGJMIWSJFWkAsdxXEESCFPgMPnqq/fwhkPDIyPDhxrwe6++GgFhBGhwDEAwCABo1Bv1+nicIOJxvd5oNOh1er1eqzW4N+7atWuj24AyKysrORxYGVyWSbM5QqZShSqEEMin9fvmJEuAqguFQk41KC2AdOOOvg2N/f2N9Do2tu7u3Na+c2BgYN/WzR6UzWaRZ/PBL//gBz/48kGwlcElaXF0NOJsbvZoFQoFpZLLgjQ01O1Gi86mLi9DVxeyC5+KCElCBcZSSKxIonAalSoLoqSqPbPh5K1VSYXlqYmJianlApAYhiDUJOCKwmmF/PS0epAxRaOTKxxQ1dQ3NzfX16gAtzIZjYSEfCoZndd0rixKiKRpWgmrwsr9s++88865h6xkbN3b29u7O6QBPMMEIIKSBLzupAiVEgp8BQwPH9tZC1dvvPn888+/dXMN2ncdGyYMNi2bhwuFYThOa1FhbAxMMWGF369AYvUPlARE7bwQscCmy0JXK/YGEOFpx0An9DxwboKgQ9vaPB4PKUlr81oLLUlCqVAoKIj0zUIBCExYF2OVdV6b3tPc3Nze0GBXnSZxUu1sduFjY2fs2ezc1IPLH3300Uyh7AzEHkZXSzxhMplq7eZOEMFwHHBM2HFo6waftrB4+fktyPOte1mEkMxlhUqxMDx8hoztry4pf8d78jxUqojY1NJ6HhrtLpfLQnLpZLJYADqHw2HCy9mlqQmkIJVifp1NpdPp5NS9iZVMJsNVq6DEMA2V/FI8Ph6NRqPTq/kSoExWqzWVSmUrKqPF29zc3NoUCPisqtNaiKtoGvEVuZpbryrwM3uMeIFNsvt3+gxGg7Tw4MGDRUXjZqdzcwBbfPTo0RppMPi2700kkiWlyewKdnR0bOl+9sCW5vXdfA+wMbsg1NR3Pfvsqc+eOnXq1DNbHGAxPjk5GQgEfFZx+fprL7/88stvX7z4YKWMEALVUq6iUNMEpqAMOhK6E8xRVgBUpNOwexFJCjqml6dvUCypzoA5NZhrBuQV9oHb7j56hSDS22B3GnR3yr8Nc2g72OS4N3CkxaQmpubT5arC7HQ6jSAfnwYolYo9nuPz2fVWVjlQZCwQ8snpePzp4yg0mk5zKnsSuCQxdFPTw8Q6FDFb5IsCjDRU88mVNbZnt1ejE5+8B1nPFHGHJ3nHaAzt6e5pDLqMkCWNgMTUI6R2bjt48MRnTkHA8c1GVlQqvrQE4auvtre6HDW2WqceRxFwOQvfqX54syjjJEniEGDV9Cpba1Si7Mz4xNT0TJIXS0VONKpAnbuhii4aCiux+OSqAESGIXAliVf56ulGlb2hIdQMHTlR4sHNyVQ2i3yJL/AgGp1J87jFCclaCZ6djEa2iHwujUXPlmWo99XbH8ZKAu3v2Lp9+8497Q6X3YIt6RQw9+jjlu6nJKqlJ6t2HYAMswERGj2lwBC0VIp/8sm7r3V0foyzhxqdxizMZh2JwHMnDoTM4tRdmC7GG4J9zzkUTGKTSJG0NBBEobAEykz4PKV8oO4MeftNlnW7NwOKCeMvvQThzaYAfwl/Wy/ex/NVgOO4xtUUtFMURaKqwGWTKysrsdtXny6n0+lskReUVlddXZ0BCPm5p0+fjk6mKlWNw2HXAaGkXB4fH18ogBxzmpbKJR4jZW6dU+IoopEBUvIZTiIQXxJkxhuNxpcyRWi02+1GWMwsxaOZDKfQ1dQ3Nzc3OnQKLhMJ7xO5DMuyi2MPlnKZTKYgQIygDRaLxVi3uamutrbWTGNQXnt04cKFUQ7RLX19fZtqMKw8cfHihac5WdtG9Pb2tmiBgmH2YSq92ajVGbRiXpAwhBBCgM9lBZVWozcZtCQOjh8/fnirh8yn0+k86dl6+Phxv99FZp6ee//99y+MYRlVnT8CwlzBd+F712krRltsxvmVvEA5PG6322V3u/QIJ9VqtRJUKmWuWCxWMEImLG6320ZWS0uxWCzlR+exprgYi41Go9FFXkWZgnva7TqdTkerVfhpq1gRqjiBg+XltEjo9oNPcb2NEpYjW0l+aXapzU+A5JObV69du3bt0tXx1cQqy7JVtVJJGaxWq9moUcG569euRXMK84be3l4PQAyzkQ7u23fkxIkT3a7k/Xs3rz9aXF9fzxWLSIkQInUGWqtWgI0bm0384uXXXnvtfDxj2xgJI0CDE9V5q3C8hGGYLPAVgSsVi8USJ1QIa53P56uzEpXsQmx0dDS2kD2pLBUMlPlcpt5w5iSEKTUGg4EmoJx6cunDDz/8JJrFbBu7BwYGutqMm790hXYtSLNaFUUFIaQePgQ8nAEmVv6A+uijy5ev3rr/0GYDiAkr33wTyjK87RX+5YZhvkDA63K5FJVKYoYyqgSeK2Sz2TSbvJY1cipmFK8CgtLp3S0tLdBUpaZpsir5PLvw+OrZs2fnSpW6xslojC1XVBaLxWavhcDfYwRRcbjj8I4NHmyxcOmFF14YAT7LcQXuulahWm/ULSyn+ara4W9oaKgzAK5QkERVTX19vVODhPTyPKU16IkqXyxxHFdYHp3PlctlrsA5ZRmgUY4XvzFUUtPjE7GOoF4GMvvo/Pnzj/MWn1rtM2UfX7x4cbwky/qGlmh0YrEIEWWtq6vzb+jc7KutrTUoqgDByFRCpFJAMHYLFVjJrDyy8BP3WvqR1+kdvIY4V+ham1Y9t5wTgarG4/FY8eLsvILIZqdHl6pcMd/adQnwqK7ofDkLqZhaY9N9e/06gxz9ALOe4wiXL3XPbG7e19sTbHKbYXdaHCAc4C2mVPW3sMl0tlgsFbLr6yux6LhCyqen7ly7fvvO9TuTq/OzyP+PjTxNEbGqJWGwyfW40fmxuwkemS9TKwVIiJHKeO81PnJz7GwLuBwOZ6AzFOQnpSjt95vamOS84tLS8socleYTqJz50aCv8Zdffrnq7KKZFoslx4ePt7eMJ0syGmQ80eezYEr3T5VOMotEwaCvTglQ+up3Hk9yckkdUQLvg0gkwfD5fIWpqCBNJpOJuYlYuLPJH2Df3LY/9bW1tXUGIzFRkik9PV3DxLqdT58+ff62NZ5Q9DIaVUwsxPdd/WG9UCR6KpNiv3ikq9nv9///+Lbjrtd1aw8mCEckV6vVitTyvFS9Xq8SkUTMe/fMmTOPuiAyDx48uExHSM/Tc2fPPmiNSfiFgwYNMku4/A4FZyrW6JTvPV1xeZrJaDSmJhlT5YThCQQCbiLc1d4BORNOnKsxGo06fqTT+fz5c9aPhNhXV1g8IjyJEFwew5nT+f7Ve3MvbsJ/78qFixcvXjxz4ZHL4fJ6vUEew/Clj/0+jFTAjb2+ePHiTVdMWjhgwIBUHI6RvX3L3rpIrVPIRZzBNGHfNXycDdzgPdDsDSvIjZpiglp1H3sDSvu1oWoKud89eMdVxoP+YA/T6n/ld+xh3M+fs3vhMxJ5EwdmZmZWjpzcsHv3bmuKmGXZmDqtaPjw4YXVOXw+31BcO9xqtQ7D8r05iYTSbBk/a9asIQWqxAzfIbAPPpqrn1TmdnVF6JVgSpGejoDH4/G39uACgosAPazT6WSDcZ5IJOLGwz0tfr+/uTPCEft6Q5QTafV4PC0EbXv381JSdAqpkNlfypWqDSk9PQmhVJGSlZWlk/J64vFQRyvrdjgcDm9rdyT+4sX/bGtHnM/nh1p9L/YTUtgfR/MWaOVRlmVjSoOxrH///qUpWrlYKBSK5FpjZlZ2r3UrZ4wYMWLmqo07BuM0vsAX+AInRVvWr1yyePHixSvX7xiIPdiLfWQH+uPo3j19CYHdfv3x/y0xSmmiw/30up2QUMDx8o7dbn/yvpXE45Ak51TW1dVVm9OkiNfUlKQnKTmxWEyiz6nZDwKAYuA/evGuefLeXQKG8QKA+9NMEwC4P82sSEyJ3xPnMj4APFDgJQrzueKLEO9ITIk3inMZL1rJmWkqNPQeplHLz6KtQyH9AP1pAcpof1TQTAwi16CINAQZnYxBtBRqOgkl1IJBdDpcU3IfQpoNJX2AAkaJQfQT1JHlSKLVMNJpSKdbYaZL0JeuRj0JQUJXoY6uQDX9Gr0BfoLZMAFqYBqMhhUwMfX5RAbQf1DHZMEiEpvpAEhg+zBbJmI+ZvRKISPHjhxhZv4h5VAEIhKmKGSEpRiUkjMUB8nkW+CqHwGe+qpmMlST2nYIICGFlBgCkkVJoCEKnlQfUUoGE17hx8C2D5BSQIczyylprUdUVbZD1JDgZ0oDAz6mtFDgCKVDKlZQegjQQBmgwXgqCSr0xQ/CbU1IpUAEnST1guIjYxxWwYb12IAiDMQKLIAVy8cysk6HYAs2YB0WiFdnq2rIydHF/FVY3OEk2LASS+XOy6jBGGjYcSNWTmXkCUdjKRZjCS6WKkF7MZnCvIz6rJOxBEuxaug3DTYV7M65AWuwHvUoSUu3GmtgwyoswmqswgaswFJYc8+7HjYUYzXWYbFmz4mwIdnIcsJ1mAob1qVk6arPakI5ilGKUpSpd820mPxVtWA8ZmAiJsGiX87cYipkEHG/rVhnGFbtWYrylJgM39EGEwXxeJF4NZbBBus8OwAb+UADxevFyvO4YRdjqTThRixEMawRuxIlps67EmuwACuwnkGBfpL/6fK0n/tL/IFytAAAAAA=) format('woff2');
-  }
+  /* Loader uses the same locally preloaded Unbounded + Onest as the site. */
   @font-face {
     font-family: 'Onest'; font-style: normal; font-weight: 400 600; font-display: swap;
     src: url('./fonts/onest-cyrillic.woff2') format('woff2');
@@ -123,92 +119,26 @@
   @keyframes blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
 
   .replay {
-    position: absolute; right: 18px; top: 18px; border: 1px solid rgba(12, 14, 16, 0.14); background: rgba(255, 255, 255, 0.82);
-    border-radius: 12px; padding: 8px 12px; font: inherit; font-size: 13px; color: #0c0e10;
-    cursor: pointer; opacity: .72; transition: opacity .2s, border-color .2s;
+    position: absolute; right: 18px; top: 18px; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.96); background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(255,255,255,.58));
+    border-radius: 999px; padding: 9px 15px 9px 12px;
+    font-family: 'Onest', ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: -0.01em; color: #0c0e10;
+    box-shadow: inset 0 1px 0 #ffffff, 0 6px 18px rgba(15, 18, 22, 0.07);
+    cursor: pointer; opacity: .86; transition: opacity .2s, transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease;
   }
-  .replay:hover, .replay:focus-visible { opacity: 1; border-color: rgba(12, 14, 16, 0.34); }
+  .replay::before { content: '↻'; font-size: 15px; line-height: 1; }
+  .replay:hover, .replay:focus-visible { opacity: 1; transform: translateY(-1px); box-shadow: inset 0 1px 0 #ffffff, 0 10px 24px rgba(15, 18, 22, 0.1); }
+  .replay:focus-visible { outline: 2px solid #0c0e10; outline-offset: 3px; }
 
-  /* Portfolio menu: hidden at first, blooms out of the phone tap with a liquid-glass reveal. */
+  /* Portfolio UI lives in viewer/ui/portfolio.css; hero only toggles visibility and hides the 3D stage while a page sheet covers it. */
   #portfolio-ui { visibility: hidden; pointer-events: none; }
   #portfolio-ui.is-open { visibility: visible; }
-  #portfolio-ui .portfolio-ui { opacity: 0; transition: opacity 280ms ease-out; }
-  #portfolio-ui.is-open .portfolio-ui { opacity: 1; }
-  #portfolio-ui .portfolio-backdrop { opacity: 0; transition: opacity 420ms ease-out; }
-  #portfolio-ui.is-open .portfolio-backdrop { opacity: 1; transition-delay: 60ms; }
-  #portfolio-ui .portfolio-dots {
-    opacity: 0;
-    transform: translate3d(0, -14px, 0);
-    transition: opacity 420ms ease-out, transform 620ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  #portfolio-ui.is-open .portfolio-dots {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    transition-delay: 80ms, 80ms;
-  }
-  #portfolio-ui .portfolio-panel { opacity: 0; }
-  #portfolio-ui.is-open .portfolio-panel {
-    opacity: 1;
-    transform-origin: 50% 120%;
-    animation: portfolio-glass-in 720ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
-  }
-  #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__title {
-    animation: portfolio-copy-in 480ms cubic-bezier(0.23, 1, 0.32, 1) 140ms backwards;
-  }
-  #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__body {
-    animation: portfolio-copy-in 480ms cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
-  }
-  @keyframes portfolio-glass-in {
-    0% { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.94); }
-    62% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.008); }
-    82% { transform: translate3d(0, 1px, 0) scale(0.998); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-  }
-  @keyframes portfolio-copy-in {
-    from { opacity: 0; transform: translate3d(0, 10px, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-  /* Social contact cards on the left: animate when the menu opens. */
-  #portfolio-ui .portfolio-social-dots {
-    left: 0;
-    right: auto;
-    -webkit-mask-image: radial-gradient(ellipse 78% 78% at 28% 48%, #000 18%, transparent 76%);
-    mask-image: radial-gradient(ellipse 78% 78% at 28% 48%, #000 18%, transparent 76%);
-    opacity: 0;
-    transition: opacity 480ms ease-out;
-  }
-  #portfolio-ui.is-open .portfolio-social-dots { opacity: 1; transition-delay: 220ms; }
-  #portfolio-ui .portfolio-socials {
-    left: max(4vw, calc(50% - 690px));
-    right: auto;
-  }
-  @media (max-width: 760px) {
-    #portfolio-ui .portfolio-socials {
-      left: 4vw;
-      right: 4vw;
-      top: auto;
-      bottom: 16px;
-    }
-  }
-  #portfolio-ui .portfolio-social-item { animation: none; }
-  #portfolio-ui.is-open .portfolio-social-item {
-    animation: portfolio-social-in-left 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(300ms + var(--i, 0) * 120ms);
-  }
-  @keyframes portfolio-social-in-left {
-    from { opacity: 0; transform: translate3d(-46px, 10px, 0) scale(0.96); filter: blur(8px); }
-    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #portfolio-ui.is-open .portfolio-panel,
-    #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__title,
-    #portfolio-ui.is-open .portfolio-slide[data-offset='0'] .portfolio-slide__body,
-    #portfolio-ui.is-open .portfolio-social-item {
-      animation: none;
-    }
-    #portfolio-ui .portfolio-dots { transition: opacity 200ms ease-out; transform: none; }
-    #portfolio-ui.is-open .portfolio-dots { transform: none; }
-  }
+  #stage { transition: opacity 220ms ease; }
+  #stage.is-page-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  #quoteAnchor.is-page-hidden { visibility: hidden; }
+  /* On phones the rope mission stays behind the opaque page sheet: the full-width
+     list has no free margin for the mascot/rope, so nothing overlaps the content. */
+  #quoteAnchor.is-narrow-mission { display: none; }
 
   /* DevTools button-press prank: one big fast explosion -> black screen -> 404 with 3-click resume. */
   #boom-prank {
@@ -324,113 +254,184 @@
     .boom-404 { transition: opacity 200ms ease; }
   }
 
-  /* Loading screen: liquid-glass slab over the same dot field as the portfolio. */
+  /* Loading screen: editorial liquid-glass cover with the owner's name + portal monogram. */
   #loader {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    background: #ffffff;
-    color: #111417;
-    font-family: 'LoaderUI', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    position: fixed; inset: 0; z-index: 100;
+    display: grid; place-items: center; padding: 20px;
+    overflow: hidden; color: #0c0e10;
+    background:
+      radial-gradient(58% 52% at 14% 12%, rgba(196, 221, 255, .62), transparent 70%),
+      radial-gradient(48% 44% at 90% 12%, rgba(251, 212, 232, .5), transparent 72%),
+      radial-gradient(52% 52% at 84% 90%, rgba(190, 240, 214, .5), transparent 72%),
+      radial-gradient(48% 50% at 12% 88%, rgba(224, 213, 255, .46), transparent 72%),
+      #ffffff;
+    font-family: 'Onest', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 360ms;
     will-change: opacity;
   }
   #loader::before {
-    content: "";
-    position: absolute;
-    inset: -18px;
-    background-image: radial-gradient(circle, rgba(14, 16, 18, 0.15) 1px, transparent 1.4px);
+    content: ""; position: absolute; inset: -18px;
+    background-image: radial-gradient(circle, rgba(14, 16, 18, 0.14) 1px, transparent 1.4px);
     background-size: 22px 22px;
-    -webkit-mask-image: radial-gradient(ellipse 64% 58% at 50% 50%, #000 0%, transparent 78%);
-    mask-image: radial-gradient(ellipse 64% 58% at 50% 50%, #000 0%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 68% 62% at 50% 50%, #000 0%, transparent 80%);
+    mask-image: radial-gradient(ellipse 68% 62% at 50% 50%, #000 0%, transparent 80%);
     animation: loader-dots 9s ease-in-out infinite alternate;
   }
   @keyframes loader-dots {
     from { transform: translate3d(-7px, -4px, 0); }
     to { transform: translate3d(7px, 4px, 0); }
   }
+  .loader__aurora {
+    position: absolute; width: min(760px, 88vw); aspect-ratio: 1; border-radius: 50%;
+    background:
+      radial-gradient(closest-side at 42% 38%, rgba(255,255,255,.92), rgba(255,255,255,0) 70%),
+      radial-gradient(closest-side at 62% 64%, rgba(171, 194, 226, .3), transparent 72%);
+    filter: blur(14px); opacity: .85; pointer-events: none;
+    animation: loader-breathe 5.6s ease-in-out infinite alternate;
+  }
+  @keyframes loader-breathe {
+    from { transform: scale(.94) translate3d(-1.5%, 1%, 0); opacity: .68; }
+    to { transform: scale(1.04) translate3d(1.5%, -1%, 0); opacity: 1; }
+  }
   #loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
-  #loader.is-done .loader__slab { transform: translate3d(0, -10px, 0) scale(0.985); filter: blur(3px); }
+  #loader.is-done .loader__slab { transform: translate3d(0, -12px, 0) scale(.985); filter: blur(3px); }
   #loader.has-error .loader__slab { cursor: pointer; }
   .loader__slab {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    width: min(620px, 88vw);
-    padding: clamp(24px, 4vw, 36px) clamp(22px, 4vw, 40px) clamp(22px, 3vw, 30px);
-    border: 1px solid rgba(255, 255, 255, 0.94);
-    border-radius: clamp(30px, 3.4vw, 48px);
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.44) 52%, rgba(255, 255, 255, 0.74));
+    position: relative; z-index: 1; overflow: hidden;
+    width: min(1040px, 92vw);
+    padding: clamp(24px, 3.4vw, 40px) clamp(22px, 3.8vw, 46px) clamp(20px, 2.7vw, 32px);
+    border: 1px solid rgba(255, 255, 255, .96);
+    border-radius: clamp(28px, 3.2vw, 46px);
+    background: linear-gradient(132deg, rgba(255,255,255,.86), rgba(255,255,255,.5) 48%, rgba(255,255,255,.72));
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 0 30px rgba(255, 255, 255, 0.6),
-      inset 0 0 80px rgba(180, 186, 192, 0.12),
-      0 2px 10px rgba(15, 18, 22, 0.05),
-      0 28px 80px rgba(15, 18, 22, 0.08);
+      inset 0 1px 0 rgba(255, 255, 255, .98),
+      inset 0 0 44px rgba(255, 255, 255, .55),
+      0 2px 10px rgba(15, 18, 22, .05),
+      0 34px 90px rgba(15, 18, 22, .11);
+    -webkit-backdrop-filter: blur(22px) saturate(1.08);
+    backdrop-filter: blur(22px) saturate(1.08);
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 360ms ease;
   }
-  .loader__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.2;
-    letter-spacing: 0.08em;
-    color: rgba(12, 14, 16, 0.42);
+  .loader__slab::before {
+    content: ""; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(120deg, rgba(255,255,255,.62), transparent 34%, rgba(255,255,255,.28) 68%, transparent);
+    opacity: .8;
   }
+  .loader__top {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center; gap: clamp(10px, 2.4vw, 28px);
+  }
+  .loader__intro { min-width: 0; }
+  .loader__head {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    font-size: clamp(10px, .95vw, 11.5px); font-weight: 600; line-height: 1.2;
+    letter-spacing: .13em; text-transform: uppercase; color: rgba(12, 14, 16, .5);
+  }
+  .loader__eyebrow { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .loader__pulse {
+    width: 6px; height: 6px; border-radius: 50%; background: #0c0e10;
+    box-shadow: 0 0 0 4px rgba(12, 14, 16, .08);
+    animation: loader-pulse 1.7s ease-in-out infinite;
+  }
+  @keyframes loader-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(.72); }
+  }
+  .loader__place { color: rgba(12, 14, 16, .36); white-space: nowrap; }
   .loader__brand {
-    margin: clamp(16px, 2.8vw, 26px) 0 clamp(20px, 3.2vw, 30px);
-    font-family: 'LoaderDisplay', 'LoaderUI', ui-sans-serif, system-ui, sans-serif;
-    font-size: clamp(3rem, 8.4vw, 5.4rem);
-    font-weight: 500;
-    line-height: 0.86;
-    letter-spacing: -0.055em;
-    color: #0c0e10;
+    margin: clamp(12px, 2vw, 22px) 0 clamp(10px, 1.6vw, 18px);
+    font-family: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(3rem, 10.4vw, 7.2rem);
+    font-weight: 600; line-height: .82; letter-spacing: -.065em; color: #0c0e10;
+  }
+  .loader__roles {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    font-size: clamp(11px, .95vw, 12.5px); font-weight: 500; line-height: 1.3;
+    letter-spacing: .06em; text-transform: uppercase; color: rgba(12, 14, 16, .58);
+  }
+  .loader__roles i { font-style: normal; color: rgba(12, 14, 16, .26); }
+  .loader__mark {
+    position: relative; flex: none; display: grid; place-items: center;
+    width: clamp(92px, 12vw, 168px); aspect-ratio: 1; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .96);
+    background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.98), rgba(255,255,255,.58) 46%, rgba(225,231,238,.42));
+    box-shadow: inset 0 1px 0 #fff, inset 0 -16px 26px rgba(255,255,255,.5), 0 18px 38px rgba(15, 18, 22, .12);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .loader__ring { position: absolute; inset: -9%; width: 118%; height: 118%; }
+  .loader__ring-track { fill: none; stroke: rgba(12, 14, 16, .14); stroke-width: 1.1; stroke-dasharray: 1 7; }
+  .loader__ring-arc {
+    fill: none; stroke: url(#loaderRingGrad); stroke-width: 2.2; stroke-linecap: round;
+    stroke-dasharray: 150 430; transform-origin: 100px 100px;
+    animation: loader-orbit 3.2s linear infinite;
+  }
+  .loader__ring-inner { fill: none; stroke: rgba(12, 14, 16, .08); stroke-width: 1; }
+  @keyframes loader-orbit { to { transform: rotate(360deg); } }
+  .loader__mono {
+    position: relative; z-index: 1; font-family: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(2rem, 4.6vw, 3.8rem); font-weight: 600; line-height: 1; letter-spacing: -.05em; color: #0c0e10;
+  }
+  .loader__badge {
+    position: absolute; right: 7%; top: 9%; padding: 4px 7px 3px;
+    border: 1px solid rgba(255, 255, 255, .94); border-radius: 999px;
+    background: rgba(255, 255, 255, .82); box-shadow: 0 4px 10px rgba(15, 18, 22, .08);
+    font-size: 9px; font-weight: 600; letter-spacing: .08em; color: rgba(12, 14, 16, .7);
+  }
+  .loader__foot {
+    position: relative; margin-top: clamp(22px, 3vw, 34px); padding-top: clamp(14px, 2vw, 20px);
+    border-top: 1px solid rgba(12, 14, 16, .09);
   }
   .loader__meta {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    font-size: clamp(12px, 1.3vw, 13.5px);
-    font-weight: 500;
-    line-height: 1.4;
-    color: rgba(12, 14, 16, 0.58);
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    font-size: clamp(12px, 1.1vw, 13.5px); font-weight: 500; line-height: 1.4;
+    color: rgba(12, 14, 16, .62);
   }
-  .loader__pct { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: #0c0e10; }
+  .loader__pct { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .02em; color: #0c0e10; }
   .loader__bar {
-    position: relative;
-    height: 8px;
-    margin-top: 12px;
-    overflow: hidden;
-    border: 1px solid rgba(12, 14, 16, 0.08);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.55);
-    box-shadow: inset 0 1px 2px rgba(15, 18, 22, 0.06), 0 1px 0 rgba(255, 255, 255, 0.8);
+    position: relative; height: 8px; margin-top: 11px; overflow: hidden;
+    border: 1px solid rgba(12, 14, 16, .08); border-radius: 999px;
+    background: rgba(255, 255, 255, .55);
+    box-shadow: inset 0 1px 2px rgba(15, 18, 22, .06), 0 1px 0 rgba(255, 255, 255, .8);
   }
   .loader__bar i {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, #0c0e10, #2b3036);
-    transform: scaleX(0);
-    transform-origin: left center;
+    position: relative; display: block; width: 100%; height: 100%; border-radius: inherit;
+    background: linear-gradient(90deg, #0c0e10, #343b44 62%, #7c8794);
+    transform: scaleX(0); transform-origin: left center;
     transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .loader__bar i::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
+    animation: loader-sheen 1.8s ease-in-out infinite;
+  }
+  @keyframes loader-sheen {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  .loader__steps {
+    display: flex; justify-content: space-between; gap: 12px; margin-top: 9px;
+    font-size: 9.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(12, 14, 16, .34);
+  }
   #loader.has-error .loader__bar i { background: linear-gradient(90deg, #b42318, #d92d20); transform: scaleX(1); }
-  @media (max-width: 480px) {
-    .loader__slab { padding: 24px 22px 22px; border-radius: 30px; }
-    .loader__head { font-size: 11px; }
+  #loader.has-error .loader__bar i::after { display: none; }
+  @media (max-width: 640px) {
+    #loader { padding: 14px; }
+    .loader__slab { width: min(92vw, 420px); padding: 22px 19px 18px; border-radius: 28px; }
+    .loader__top { gap: 8px; }
+    .loader__head { font-size: 9.5px; letter-spacing: .1em; }
+    .loader__place { display: none; }
+    .loader__brand { font-size: clamp(2.35rem, 11vw, 3.6rem); margin: 14px 0 10px; }
+    .loader__roles { font-size: 10px; gap: 5px 8px; }
+    .loader__mark { width: 88px; }
+    .loader__mono { font-size: 2rem; }
+    .loader__badge { font-size: 8px; padding: 3px 5px; }
+    .loader__meta { font-size: 11.5px; }
+    .loader__steps { font-size: 8.5px; letter-spacing: .12em; }
+    .loader__foot { margin-top: 18px; padding-top: 13px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #loader::before { animation: none; }
+    #loader::before, .loader__aurora, .loader__pulse, .loader__ring-arc, .loader__bar i::after { animation: none; }
     #loader, .loader__slab { transition-duration: 1ms; }
     #loader.is-done .loader__slab { filter: none; transform: none; }
     .loader__bar i { transition-duration: 1ms; }
@@ -438,15 +439,45 @@
 </style>
 </head>
 <body>
-<div id="loader" role="status" aria-live="polite" aria-label="Загружаю Чиби">
+<div id="loader" role="status" aria-live="polite" aria-label="Загружаю портфолио Виталия">
+  <div class="loader__aurora" aria-hidden="true"></div>
   <div class="loader__slab">
-    <div class="loader__head"><span>портфолио</span><span>3D</span></div>
-    <div class="loader__brand">Чиби</div>
-    <div class="loader__meta">
-      <span id="loaderText">Загружаю Чиби…</span>
-      <span class="loader__pct" id="loaderPct">0%</span>
+    <div class="loader__top">
+      <div class="loader__intro">
+        <div class="loader__head">
+          <span class="loader__eyebrow"><i class="loader__pulse" aria-hidden="true"></i>портфолио · 2026</span>
+          <span class="loader__place">Минск ↔ онлайн</span>
+        </div>
+        <div class="loader__brand">Виталий</div>
+        <div class="loader__roles" aria-hidden="true">
+          <span>интерфейсы</span><i>×</i><span>3D-модели</span><i>×</i><span>код</span>
+        </div>
+      </div>
+      <div class="loader__mark" aria-hidden="true">
+        <svg class="loader__ring" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="loaderRingGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#0c0e10" />
+              <stop offset=".55" stop-color="#6d7680" />
+              <stop offset="1" stop-color="#c9d0d8" />
+            </linearGradient>
+          </defs>
+          <circle class="loader__ring-track" cx="100" cy="100" r="92" />
+          <circle class="loader__ring-arc" cx="100" cy="100" r="92" />
+          <circle class="loader__ring-inner" cx="100" cy="100" r="74" />
+        </svg>
+        <span class="loader__mono">В</span>
+        <span class="loader__badge">3D</span>
+      </div>
     </div>
-    <div class="loader__bar" aria-hidden="true"><i id="loaderBar"></i></div>
+    <div class="loader__foot">
+      <div class="loader__meta">
+        <span id="loaderText">Загружаю портфолио…</span>
+        <span class="loader__pct" id="loaderPct">0%</span>
+      </div>
+      <div class="loader__bar" aria-hidden="true"><i id="loaderBar"></i></div>
+      <div class="loader__steps" aria-hidden="true"><span>сцена</span><span>модели</span><span>интерфейс</span></div>
+    </div>
   </div>
 </div>
 <div id="stage"></div>
@@ -475,15 +506,13 @@ const CHARACTER_SPEED = 1.22; // snappier character animation & movement (clips 
 const IDLE_DELAY = Math.max(0.5, parseFloat(params.get('idle') || '60') || 60) * 1000;
 const FORCE_BUTTON_TEST = params.get('button') === '1';
 const FORCE_SOFA_TEST = params.get('sofa') === '1';
-// Both entrances live on one page: each run (and each reload) alternates fall ↔ portal.
-// QA override: ?entry=portal / ?entry=fall (or ?portal=1) forces the first entrance.
-const ENTRY_OVERRIDE = (() => {
-  const e = (params.get('entry') || '').toLowerCase();
-  if (e === 'portal' || params.get('portal') === '1') return 'portal';
-  if (e === 'fall') return 'fall';
-  return null;
-})();
-let entryMode = 'fall';
+// Character side-stories are temporarily disabled (code kept for later).
+const MISSION_ENABLED = false;   // Projects rope-hang mission
+const TV_SCENE_ENABLED = false;  // restored couch + TV watching scene
+const SOFA_STORY_ENABLED = false; // idle phone + armchair story
+// Character entrance: portal only (the old ceiling-fall entrance is removed).
+const ENTRY_OVERRIDE = null;
+let entryMode = 'portal';
 const COOKIE_MAX_AGE = 31536000; // 1 year
 function readCookie(name) {
   try {
@@ -507,23 +536,20 @@ function markIntroSeen() {
   writeCookie('chibi_seen', '1');
   writeCookie('chibi_seen_at', String(Date.now()));
 }
-function pickEntry(alternate) {
-  if (!alternate && ENTRY_OVERRIDE) return ENTRY_OVERRIDE;
-  const last = readCookie('chibi_entry');
-  if (last === 'portal') return 'fall';
-  if (last === 'fall') return 'portal';
-  return Math.random() < 0.5 ? 'portal' : 'fall';
+function pickEntry() {
+  return 'portal';
 }
-function setEntry(mode) {
-  entryMode = mode === 'portal' ? 'portal' : 'fall';
-  writeCookie('chibi_entry', entryMode);
-  stage.dataset.entry = entryMode;
+function setEntry() {
+  entryMode = 'portal';
+  writeCookie('chibi_entry', 'portal');
+  stage.dataset.entry = 'portal';
 }
 const REST_SCENE_OVERRIDE = (() => {
   const r = (params.get('restored') || '').toLowerCase();
   return r === 'tv' || r === 'idle' ? r : null;
 })();
 function pickRestoredScene() {
+  if (!TV_SCENE_ENABLED) return 'idle';
   if (REST_SCENE_OVERRIDE) return REST_SCENE_OVERRIDE;
   const last = readCookie('chibi_rest');
   const next = last === 'tv' ? 'idle' : last === 'idle' ? 'tv' : (Math.random() < 0.5 ? 'tv' : 'idle');
@@ -553,7 +579,9 @@ const { GLTFLoader, RoomEnvironment, MeshoptDecoder } = THREE;
 const COARSE_POINTER = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
 const PHONE_UA = /Mobi|Android|iPhone|iPod|Windows Phone/i.test(navigator.userAgent || '');
 const MOBILE_PROFILE = COARSE_POINTER || (PHONE_UA && Math.min(screen.width || 999, screen.height || 999) < 760);
-const MAX_RENDER_DPR = MOBILE_PROFILE ? 1.5 : 2;
+const MAX_RENDER_DPR = MOBILE_PROFILE ? 1.25 : 2;
+const MIN_RENDER_DPR = MOBILE_PROFILE ? 0.7 : 0.85;
+const SHADOWS_ON = !MOBILE_PROFILE;
 let renderDpr = Math.min(devicePixelRatio || 1, MAX_RENDER_DPR);
 
 function createLoader() {
@@ -568,7 +596,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: MOBILE_PROFILE ? 'default' : 'high-performance',
 });
 renderer.setPixelRatio(renderDpr);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = SHADOWS_ON;
 renderer.shadowMap.type = MOBILE_PROFILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // updated explicitly in the render loop (every 2nd frame on phones)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -656,7 +684,7 @@ await new Promise((resolve) => setTimeout(resolve, 0));
 
 const key = new THREE.DirectionalLight(0xffffff, 1.1);
 key.position.set(-1.4, 2.4, 2.2);
-key.castShadow = true;
+key.castShadow = SHADOWS_ON;
 key.shadow.mapSize.set(MOBILE_PROFILE ? 1024 : 2048, MOBILE_PROFILE ? 1024 : 2048);
 Object.assign(key.shadow.camera, { left: -1.1, right: 1.1, top: 1.8, bottom: -0.5 });
 key.shadow.bias = -0.0004;
@@ -811,11 +839,10 @@ const GUN_OFFSET = new THREE.Vector3(0.030, 0.028, 0.030);
 const GUN_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, -1.12, -0.36, 'XYZ'));
 
 const DIALOGUE = [
-  { text: 'Привет, как дела?', gesture: null, hold: 1.5 },
-  { text: 'Я Чиби — маленький помощник на твоём сайте.', gesture: 'Talk1', hold: 1.2 },
-  { text: 'Люблю, когда интерфейсы живые, тёплые и понятные.', gesture: 'Talk2', hold: 1.2 },
-  { text: 'Могу показать проекты или просто поболтать о дизайне.', gesture: 'Talk3', hold: 1.4 },
-  { text: 'Начинаем?', gesture: 'Talk1', hold: 1.15 },
+  { text: 'Привет, я Виталий.', gesture: 'Talk1', hold: 1.25 },
+  { text: 'Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.', gesture: 'Talk2', hold: 1.9 },
+  { text: 'Люблю живое движение, чистый код и скорость.', gesture: 'Talk3', hold: 1.35 },
+  { text: 'Давай покажу подробнее.', gesture: 'Talk1', hold: 1.0 },
 ];
 // After the menu blooms in, the mascot explains what's on screen.
 const MENU_EXPLANATION = [
@@ -1696,6 +1723,7 @@ function startLine(index) {
   updateQuoteText();
   quote.classList.remove('done');
   quote.classList.add('show');
+  if (isPageCoverOpen() && !isMissionPageOpen()) setStageCovered(true);
   stage.dataset.line = String(index);
   stage.dataset.quoteMode = 'dialogue';
 
@@ -1719,6 +1747,7 @@ function startSingleLine(text) {
   updateQuoteText();
   quote.classList.remove('done');
   quote.classList.add('show');
+  if (isPageCoverOpen() && !isMissionPageOpen()) setStageCovered(true);
   stage.dataset.line = '';
   stage.dataset.quoteMode = 'single';
 }
@@ -2056,7 +2085,7 @@ function drawTvFrame(t) {
   g.textBaseline = 'middle';
   g.fillStyle = 'rgba(236, 255, 245, 0.94)';
   g.font = '700 56px Unbounded, Onest, sans-serif';
-  g.fillText('CHIBI TV', W / 2, H / 2 + 2);
+  g.fillText('ВИТАЛИЙ TV', W / 2, H / 2 + 2);
   g.fillStyle = 'rgba(150, 255, 205, 0.72)';
   g.font = '600 17px Onest, sans-serif';
   g.fillText('LIVE · ПОРТФОЛИО 24/7', W / 2, H / 2 + 56);
@@ -2884,12 +2913,40 @@ function addBoneTwist(bone, ax, ay, az) {
 }
 
 function isMissionPageOpen() {
-  const panel = document.querySelector('.portfolio-panel.is-page');
-  if (!panel) return false;
-  // Rope-mission only happens on the projects section page.
-  if (panel.querySelector('.projects-grid, .projects-stack, .project-card, .project-item')) return true;
+  // Projects rope mission is temporarily disabled (see MISSION_ENABLED).
+  if (!MISSION_ENABLED) return false;
+  // The page sheet covers the hero first; the rope mission starts only once it settled.
+  const layer = document.querySelector('.portfolio-page-layer.is-open.is-settled');
+  if (!layer) return false;
+  if (layer.getAttribute('data-section') === 'projects') return true;
   return /^#\/projects(?:$|[/?#])/.test(window.location.hash || '');
 }
+
+// The page sheet is an opaque milky glass layer above the stage: hide the canvas
+// (and skip rendering) while it is in front, except for the projects rope mission.
+function isPageCoverOpen() {
+  const layer = document.querySelector('.portfolio-page-layer.is-open');
+  return !!layer && !layer.classList.contains('is-closing');
+}
+
+function setStageCovered(covered) {
+  if (stage) stage.classList.toggle('is-page-hidden', !!covered);
+  if (quoteAnchor) quoteAnchor.classList.toggle('is-page-hidden', !!covered);
+  if (covered) quote.classList.remove('show');
+}
+
+addEventListener('portfolio:page', (e) => {
+  const id = e && e.detail ? e.detail.id : null;
+  const settled = !!(e && e.detail && e.detail.settled);
+  if (!id) {
+    if (!missionMode) setStageCovered(false);
+    return;
+  }
+  // On projects the mission used to reveal the stage once settled; while the mission
+  // is disabled every section page (including projects) keeps the stage covered.
+  // if (id === 'projects' && (settled || missionMode)) return;
+  setStageCovered(true);
+});
 
 function positionMissionQuote() {
   if (!quoteAnchor) return;
@@ -3162,6 +3219,7 @@ function updateMissionFrame(dt) {
 function enterMissionMode() {
   if (missionMode || !model || !started) return;
   missionMode = true;
+  setStageCovered(false);
   missionReturnScene = (state === 'rest_tv' || state === 'tv_stand') ? 'tv' : 'idle';
   abortSofaSequence();
   resetDialogue();
@@ -3202,9 +3260,11 @@ function enterMissionMode() {
   blob.visible = false;
   scene.background = null;
   renderer.setClearColor(0x000000, 0);
-  stage.style.zIndex = '40';
+  const narrowMission = L.narrow;
+  stage.style.zIndex = narrowMission ? '1' : '40';
   stage.style.pointerEvents = 'none';
-  quoteAnchor.style.zIndex = '60';
+  quoteAnchor.style.zIndex = narrowMission ? '' : '60';
+  quoteAnchor.classList.toggle('is-narrow-mission', narrowMission);
   missionGroup.visible = true;
   setMascotOutfit(true);
   playClip('MissionFloat', { loop: true, fade: 0.2 });
@@ -3286,6 +3346,7 @@ function exitMissionMode() {
   if (!missionMode) return;
   const completed = missionCompletedReturn;
   missionMode = false;
+  setStageCovered(false);
   missionClosing = false;
   missionClimbPhase = 'speak';
   missionClimbT = 0;
@@ -3301,6 +3362,7 @@ function exitMissionMode() {
   stage.style.zIndex = '';
   stage.style.pointerEvents = '';
   quoteAnchor.style.zIndex = '';
+  quoteAnchor.classList.remove('is-narrow-mission');
   renderer.domElement.style.transform = '';
   stage.dataset.mission = '';
   stage.dataset.missionSpin = '';
@@ -3369,13 +3431,8 @@ addEventListener('touchend', () => { missionTouchY = null; }, { passive: true })
 
 function startSequence(alternateEntry = false) {
   if (!model) return;
-  if (alternateEntry) {
-    setEntry(pickEntry(true));
-    entryChosen = true;
-  } else if (!entryChosen) {
-    setEntry(pickEntry(false));
-    entryChosen = true;
-  }
+  setEntry();
+  entryChosen = true;
   stage.dataset.restored = '0';
   abortSofaSequence();
   resetDialogue();
@@ -3390,23 +3447,7 @@ function startSequence(alternateEntry = false) {
   aimPitch = 0;
   for (const a of Object.values(actions)) a.stop();
   current = null;
-  if (entryMode === 'portal') {
-    startPortalSequence();
-    return;
-  }
-  setState('falling');
-  syncCamera(0, true);
-  characterRoot.position.set(0, FALL_HEIGHT, 0);
-  characterRoot.rotation.set(0, 0, 0);
-  const fall = playClip('Fall_Landing', { loop: false, fade: 0 });
-  if (fall) {
-    fall.reset();
-    fall.play();
-    mixer.update(0);
-  }
-  model.updateMatrixWorld(true);
-  model.visible = true;
-  blob.material.opacity = 0;
+  startPortalSequence();
 }
 
 // ---------------------------------------------------------------- asset readiness
@@ -3429,30 +3470,26 @@ const ALL_LOADERS = {
 };
 
 function buildInitialPlan() {
-  const forceIntro = !!ENTRY_OVERRIDE || FORCE_SOFA_TEST || FORCE_BUTTON_TEST || params.get('intro') === '1';
+  const forceIntro = (FORCE_SOFA_TEST && SOFA_STORY_ENABLED) || FORCE_BUTTON_TEST || params.get('intro') === '1';
   if (FORCE_BUTTON_TEST) {
     return { assets: ['model', 'button'], launch: () => playButtonGag() };
   }
-  if (FORCE_SOFA_TEST) {
+  if (FORCE_SOFA_TEST && SOFA_STORY_ENABLED) {
     return { assets: ['model', 'phone', 'sofa'], launch: () => startSofaSequence() };
   }
   const forceRestored = !!REST_SCENE_OVERRIDE && !forceIntro;
   const skipIntro = !forceIntro && (hasSeenIntro() || forceRestored);
   if (skipIntro) {
-    const restScene = REST_SCENE_OVERRIDE || pickRestoredScene();
-    if (restScene === 'tv') {
+    const restScene = pickRestoredScene();
+    if (restScene === 'tv' && TV_SCENE_ENABLED) {
       return { assets: ['model', 'phone', 'button', 'tv', 'couch'], uiEarly: true, launch: () => startRestoredTvScene() };
     }
     return { assets: ['model', 'phone', 'button', 'tv'], uiEarly: true, launch: () => startRestoredState() };
   }
-  const entry = pickEntry(false);
-  const assets = entry === 'portal'
-    ? ['model', 'phone', 'button', 'tv', 'portal', 'gun']
-    : ['model', 'phone', 'button', 'tv'];
   return {
-    assets,
+    assets: ['model', 'phone', 'button', 'tv', 'portal', 'gun'],
     launch: () => {
-      setEntry(entry);
+      setEntry();
       entryChosen = true;
       if (!forceIntro) markIntroSeen();
       startSequence(false);
@@ -3460,10 +3497,10 @@ function buildInitialPlan() {
   };
 }
 
-function warmUpScene() {
-  // Show every loaded prop once behind the opaque loader and draw two frames, so all
-  // buffers/textures are uploaded and all materials compiled before the entrance.
-  // This removes the hitch when the portal + gun first appear.
+function warmUpScene(done) {
+  // Warm up behind the opaque loader in small tasks: props first, then one
+  // model mesh per task. Compiling everything in one synchronous frame made a
+  // 350–400 ms main-thread spike on throttled phones.
   const objects = [model, buttonRoot, phoneRoot, portalRoot, portalGlow, gunRoot, sofaRoot, couchRoot, couchShadow, tvRoot, tvShadow].filter(Boolean);
   const prevVisible = objects.map((o) => o.visible);
   for (const o of objects) o.visible = true;
@@ -3479,22 +3516,52 @@ function warmUpScene() {
   if (buttonRoot) buttonRoot.position.set(0, 0.55, 0.08);
   model.updateMatrixWorld(true);
   camera.updateMatrixWorld();
-  // One warm-up frame with every loaded prop visible uploads all buffers/textures
-  // and compiles the shaders (incl. the shadow pass). The restored scene is left
-  // untouched: the next animation frame draws the real empty/white scene.
-  try {
-    renderer.shadowMap.needsUpdate = true;
+
+  const meshes = [];
+  if (model) model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const prevMeshVisible = meshes.map((m) => m.visible);
+
+  const steps = [];
+  // 1) every non-model prop (phone, button, TV, …) + background
+  steps.push(() => {
+    if (model) model.visible = false;
+    if (SHADOWS_ON) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
-  } catch (e) {}
-  objects.forEach((o, i) => { o.visible = prevVisible[i]; });
-  resetPortalProps();
-  resetSofa();
-  resetCouch();
-  resetTvProps();
-  if (phoneRoot) phoneRoot.visible = false;
-  if (buttonRoot) buttonRoot.visible = false;
-  if (model) model.visible = false;
-  if (portalGlow) portalGlow.material.opacity = 0;
+  });
+  // 2) one model mesh per task so shader compile + texture upload stays chunked
+  for (let i = 0; i < meshes.length; i++) {
+    steps.push(() => {
+      for (const o of objects) if (o !== model) o.visible = false;
+      if (model) model.visible = true;
+      for (let j = 0; j < meshes.length; j++) meshes[j].visible = j === i;
+      model.updateMatrixWorld(true);
+      if (SHADOWS_ON) renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+    });
+  }
+
+  let stepIndex = 0;
+  const runNext = () => {
+    if (stepIndex >= steps.length) {
+      meshes.forEach((m, i) => { m.visible = prevMeshVisible[i]; });
+      objects.forEach((o, i) => { o.visible = prevVisible[i]; });
+      resetPortalProps();
+      resetSofa();
+      resetCouch();
+      resetTvProps();
+      if (phoneRoot) phoneRoot.visible = false;
+      if (buttonRoot) buttonRoot.visible = false;
+      if (model) model.visible = false;
+      if (portalGlow) portalGlow.material.opacity = 0;
+      if (typeof done === 'function') done();
+      return;
+    }
+    try {
+      steps[stepIndex++]();
+    } catch (e) {}
+    setTimeout(runNext, 0);
+  };
+  runNext();
 }
 
 function scheduleDeferredLoads() {
@@ -3561,26 +3628,26 @@ function maybeStart() {
     },
   };
   requestAnimationFrame(() => {
-    warmUpScene();
-    model.updateMatrixWorld(true);
-    positionQuote();
-    const launch = () => {
-      appLaunched = true;
-      launchPlan.launch();
-      scheduleDeferredLoads();
-    };
-    if (loaderEl) {
-      loaderEl.classList.add('is-done');
-      setTimeout(() => {
-        if (loaderEl) loaderEl.style.display = 'none';
+    warmUpScene(() => {
+      model.updateMatrixWorld(true);
+      positionQuote();
+      const launch = () => {
+        appLaunched = true;
+        launchPlan.launch();
+        scheduleDeferredLoads();
+      };
+      if (loaderEl) {
+        loaderEl.classList.add('is-done');
+        setTimeout(() => {
+          if (loaderEl) loaderEl.style.display = 'none';
+          launch();
+        }, 320);
+      } else {
         launch();
-      }, 320);
-    } else {
-      launch();
-    }
-    // Start the live loop in its own task: the warm-up render (shader compile +
-    // texture upload) must not share one long task with the first animated frame.
-    setTimeout(() => animate(), 0);
+      }
+      // Start the live loop in its own task once the chunked warm-up has finished.
+      setTimeout(() => animate(), 0);
+    });
   });
 }
 
@@ -3642,9 +3709,9 @@ function loadModel() {
         handleDevtoolsOpen();
       } else {
         pendingPrank = false;
-        if (dlg.phase === 'none') startScript(DIALOGUE, startPhoneIntro);
         setState('talking');
         playClip('Idle_Friendly', { loop: true, fade: 0.45 });
+        if (dlg.phase === 'none') startScript(DIALOGUE, startPhoneIntro);
       }
     } else if (state === 'talking' && a === current && gestureActive &&
                a !== actions['Idle_Friendly'] && a !== actions['Idle_Breathing']) {
@@ -3671,10 +3738,10 @@ function loadModel() {
       startMenuExplanation();
       lastActivity = performance.now();
     } else if (a === actions['PhonePutAway'] && state === 'portal_stow') {
-      // portal entrance: gun is hidden behind his back → same monologue as the fall entry
-      startScript(DIALOGUE, startPhoneIntro);
+      // portal entrance: gun is hidden behind his back → intro monologue starts cleanly
       setState('talking');
       playClip('Idle_Friendly', { loop: true, fade: 0.35 });
+      if (dlg.phase === 'none') startScript(DIALOGUE, startPhoneIntro);
       lastActivity = performance.now();
     } else if (a === actions['PhoneTake'] && state === 'sofa_phone') {
       setState('sofa_react');
@@ -3735,20 +3802,29 @@ const _qHead = new THREE.Quaternion();
 const _qNeck = new THREE.Quaternion();
 
 function updateAim(dt) {
+  // Never let a stalled frame turn into a big head snap: track on a bounded time
+  // step and run the pointer through two gentle low-pass stages (mouse -> smooth -> aim).
+  const adt = Math.min(dt, 1 / 40);
   const allowed = state === 'idle' && !gestureActive && dlg.phase === 'done';
-  if (allowed) aimWeight = Math.min(1, aimWeight + dt * 5);
-  else aimWeight = 0;
 
-  if (aimWeight <= 0) {
+  const sK = 1 - Math.exp(-adt * 9);
+  smooth.x += (mouse.x - smooth.x) * sK;
+  smooth.y += (mouse.y - smooth.y) * sK;
+
+  const wTarget = allowed ? 1 : 0;
+  aimWeight += (wTarget - aimWeight) * (1 - Math.exp(-adt * (allowed ? 7 : 10)));
+  if (aimWeight < 0.001) aimWeight = 0;
+
+  const targetYaw = THREE.MathUtils.clamp(smooth.x * 0.34, -0.36, 0.36);
+  const targetPitch = THREE.MathUtils.clamp(-smooth.y * 0.20, -0.22, 0.22);
+  const aK = 1 - Math.exp(-adt * 8);
+  aimYaw += (targetYaw - aimYaw) * aK;
+  aimPitch += (targetPitch - aimPitch) * aK;
+
+  if (aimWeight <= 0.001) {
     stage.dataset.aim = '0.00';
     return;
   }
-
-  const targetYaw = THREE.MathUtils.clamp(smooth.x * 0.42, -0.42, 0.42);
-  const targetPitch = THREE.MathUtils.clamp(-smooth.y * 0.26, -0.26, 0.26);
-  const k = 1 - Math.exp(-dt * 10);
-  aimYaw += (targetYaw - aimYaw) * k;
-  aimPitch += (targetPitch - aimPitch) * k;
 
   _qFull.setFromAxisAngle(_axisY, aimYaw * aimWeight)
     .multiply(_qTmp.setFromAxisAngle(_axisX, aimPitch * aimWeight));
@@ -3788,17 +3864,19 @@ function noteFrameTime(rawDt) {
   if (rawDt > 0.25) return;
   perfT += rawDt;
   perfN += 1;
-  if (perfT < 1.5) return;
+  const span = MOBILE_PROFILE ? 0.6 : 1.5;
+  if (perfT < span) return;
   const avg = perfT / perfN;
   perfT = 0;
   perfN = 0;
   const now = performance.now();
   if (now < perfCooldownUntil) return;
-  if (avg > 0.028 && renderDpr > 0.801) {
-    renderDpr = Math.max(0.8, renderDpr - (avg > 0.045 ? 0.35 : 0.18));
+  const threshold = MOBILE_PROFILE ? 0.022 : 0.028;
+  if (avg > threshold && renderDpr > MIN_RENDER_DPR + 0.001) {
+    renderDpr = Math.max(MIN_RENDER_DPR, renderDpr - (avg > 0.04 ? 0.3 : 0.15));
     renderer.setPixelRatio(renderDpr);
     resize();
-    perfCooldownUntil = now + 2400;
+    perfCooldownUntil = now + (MOBILE_PROFILE ? 900 : 2400);
   }
 }
 document.addEventListener('visibilitychange', () => {
@@ -3812,12 +3890,15 @@ function animate() {
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
   const simDt = dt * TIME_SCALE;
+  // A full-screen section sheet is opaque: stop 3D work while it covers the hero.
+  if (appLaunched && isPageCoverOpen() && !isMissionPageOpen()) return;
   frameIndex += 1;
   noteFrameTime(rawDt);
-  const shadowDue = !MOBILE_PROFILE || (frameIndex & 1) === 0;
+  const shadowDue = SHADOWS_ON;
 
   // Section page open → horizontal Mission: Impossible rope-hang scene with black sweater.
-  if (missionMode || (appLaunched && isMissionPageOpen() && portfolioUi.classList.contains('is-open'))) {
+  // Temporarily disabled; code kept in place behind MISSION_ENABLED.
+  if (MISSION_ENABLED && (missionMode || (appLaunched && isMissionPageOpen() && portfolioUi.classList.contains('is-open')))) {
     if (!missionMode) enterMissionMode();
     if (missionMode) {
       if (!isMissionPageOpen() || !portfolioUi.classList.contains('is-open')) {
@@ -3834,15 +3915,11 @@ function animate() {
     }
   }
 
-  const k = 1 - Math.exp(-simDt * 12);
-  smooth.x += (mouse.x - smooth.x) * k;
-  smooth.y += (mouse.y - smooth.y) * k;
-
   const charDt = simDt * CHARACTER_SPEED;
   if (mixer) mixer.update(charDt);
 
-  // idle timer → phone + sofa story (only from calm idle)
-  if (state === 'idle' && dlg.phase === 'done' && !isSofaState(state) && !pendingPrank &&
+  // idle timer → phone + sofa story (only from calm idle). Temporarily disabled.
+  if (SOFA_STORY_ENABLED && state === 'idle' && dlg.phase === 'done' && !isSofaState(state) && !pendingPrank &&
       loaded.sofa && phoneLoaded && performance.now() - lastActivity >= IDLE_DELAY) {
     startSofaSequence();
   }
@@ -3867,7 +3944,7 @@ function animate() {
     stage.dataset.rootZ = characterRoot.position.z.toFixed(2);
 
     updateAim(simDt);
-    if (state === 'rest_tv') applyTvGaze(simDt);
+    if (state === 'rest_tv' && TV_SCENE_ENABLED) applyTvGaze(simDt);
     model.updateMatrixWorld(true);
     updateButtonGag();
     updatePhoneProp();
@@ -3922,13 +3999,11 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// Replay may request the other entrance (portal) before its deferred GLBs arrive:
-// show the same loader while they finish, then run the sequence.
+// Replay uses the portal entrance; wait for its deferred GLBs while showing the loader.
 let replayPending = false;
 async function replaySequence() {
   if (replayPending || !started) return;
-  const next = pickEntry(true);
-  if (next === 'portal' && !(loaded.portal && loaded.gun)) {
+  if (!(loaded.portal && loaded.gun)) {
     replayPending = true;
     if (loaderEl) {
       loaderEl.style.display = '';
