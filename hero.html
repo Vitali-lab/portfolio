@@ -254,230 +254,181 @@
     .boom-404 { transition: opacity 200ms ease; }
   }
 
-  /* Loading screen: editorial liquid-glass cover with the owner's name + portal monogram. */
+  /* Minimal loader: our little Pac-Man (standing still, eating tech logos),
+     then «загрузка», hairline progress and percent on plain white. */
   #loader {
     position: fixed; inset: 0; z-index: 100;
-    display: grid; place-items: center; padding: 20px;
-    overflow: hidden; color: #0c0e10;
-    background:
-      radial-gradient(58% 52% at 14% 12%, rgba(196, 221, 255, .62), transparent 70%),
-      radial-gradient(48% 44% at 90% 12%, rgba(251, 212, 232, .5), transparent 72%),
-      radial-gradient(52% 52% at 84% 90%, rgba(190, 240, 214, .5), transparent 72%),
-      radial-gradient(48% 50% at 12% 88%, rgba(224, 213, 255, .46), transparent 72%),
-      #ffffff;
+    display: grid; place-items: center; padding: 24px;
+    background: #ffffff; color: #0c0e10;
     font-family: 'Onest', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 360ms;
-    will-change: opacity;
-  }
-  #loader::before {
-    content: ""; position: absolute; inset: -18px;
-    background-image: radial-gradient(circle, rgba(14, 16, 18, 0.14) 1px, transparent 1.4px);
-    background-size: 22px 22px;
-    -webkit-mask-image: radial-gradient(ellipse 68% 62% at 50% 50%, #000 0%, transparent 80%);
-    mask-image: radial-gradient(ellipse 68% 62% at 50% 50%, #000 0%, transparent 80%);
-    animation: loader-dots 9s ease-in-out infinite alternate;
-  }
-  @keyframes loader-dots {
-    from { transform: translate3d(-7px, -4px, 0); }
-    to { transform: translate3d(7px, 4px, 0); }
-  }
-  .loader__aurora {
-    position: absolute; width: min(760px, 88vw); aspect-ratio: 1; border-radius: 50%;
-    background:
-      radial-gradient(closest-side at 42% 38%, rgba(255,255,255,.92), rgba(255,255,255,0) 70%),
-      radial-gradient(closest-side at 62% 64%, rgba(171, 194, 226, .3), transparent 72%);
-    filter: blur(14px); opacity: .85; pointer-events: none;
-    animation: loader-breathe 5.6s ease-in-out infinite alternate;
-  }
-  @keyframes loader-breathe {
-    from { transform: scale(.94) translate3d(-1.5%, 1%, 0); opacity: .68; }
-    to { transform: scale(1.04) translate3d(1.5%, -1%, 0); opacity: 1; }
+    transition: opacity 280ms ease, visibility 0s linear 280ms;
   }
   #loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
-  #loader.is-done .loader__slab { transform: translate3d(0, -12px, 0) scale(.985); filter: blur(3px); }
   #loader.has-error .loader__slab { cursor: pointer; }
   .loader__slab {
-    position: relative; z-index: 1; overflow: hidden;
-    width: min(1040px, 92vw);
-    padding: clamp(24px, 3.4vw, 40px) clamp(22px, 3.8vw, 46px) clamp(20px, 2.7vw, 32px);
-    border: 1px solid rgba(255, 255, 255, .96);
-    border-radius: clamp(28px, 3.2vw, 46px);
-    background: linear-gradient(132deg, rgba(255,255,255,.86), rgba(255,255,255,.5) 48%, rgba(255,255,255,.72));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, .98),
-      inset 0 0 44px rgba(255, 255, 255, .55),
-      0 2px 10px rgba(15, 18, 22, .05),
-      0 34px 90px rgba(15, 18, 22, .11);
-    -webkit-backdrop-filter: blur(22px) saturate(1.08);
-    backdrop-filter: blur(22px) saturate(1.08);
-    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 360ms ease;
+    width: min(86vw, 380px);
+    padding: 12px 0;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .loader__slab::before {
-    content: ""; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(120deg, rgba(255,255,255,.62), transparent 34%, rgba(255,255,255,.28) 68%, transparent);
-    opacity: .8;
+  #loader.is-done .loader__slab { transform: translate3d(0, -6px, 0); }
+
+  .loader__game {
+    --pac: clamp(60px, 16vw, 86px);
+    --food: clamp(26px, 7.2vw, 35px);
+    --lane: clamp(150px, 42vw, 230px);
+    /* Where an icon's centre lands right inside the open mouth. */
+    --mouth: calc(6px - var(--pac) * 0.26 - var(--food) * 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: var(--pac);
+    margin: 0 auto;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 76%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 76%, transparent 100%);
   }
-  .loader__top {
-    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center; gap: clamp(10px, 2.4vw, 28px);
+  .loader__pac {
+    position: relative;
+    z-index: 4;
+    flex: none;
+    width: var(--pac);
+    height: var(--pac);
+    margin-right: -6px;
   }
-  .loader__intro { min-width: 0; }
-  .loader__head {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    font-size: clamp(10px, .95vw, 11.5px); font-weight: 600; line-height: 1.2;
-    letter-spacing: .13em; text-transform: uppercase; color: rgba(12, 14, 16, .5);
+  .loader__pac img {
+    position: absolute; inset: 0;
+    display: block; width: 100%; height: 100%;
+    object-fit: contain;
+    pointer-events: none; user-select: none;
   }
-  .loader__eyebrow { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-  .loader__pulse {
-    width: 6px; height: 6px; border-radius: 50%; background: #0c0e10;
-    box-shadow: 0 0 0 4px rgba(12, 14, 16, .08);
-    animation: loader-pulse 1.7s ease-in-out infinite;
+  /* Chomp cycle matches the icon cadence (310ms): each arrival lands in the open mouth. */
+  .loader__pac-mid { animation: loader-chomp-mid 310ms steps(1, end) infinite; }
+  .loader__pac-open { animation: loader-chomp-open 310ms steps(1, end) infinite; }
+  @keyframes loader-chomp-mid {
+    0%, 15% { opacity: 0; }
+    20%, 35% { opacity: 1; }
+    40%, 80% { opacity: 0; }
+    85%, 92% { opacity: 1; }
+    96%, 100% { opacity: 0; }
   }
-  @keyframes loader-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: .4; transform: scale(.72); }
+  @keyframes loader-chomp-open {
+    0%, 38% { opacity: 0; }
+    42%, 84% { opacity: 1; }
+    88%, 100% { opacity: 0; }
   }
-  .loader__place { color: rgba(12, 14, 16, .36); white-space: nowrap; }
-  .loader__brand {
-    margin: clamp(12px, 2vw, 22px) 0 clamp(10px, 1.6vw, 18px);
-    font-family: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
-    font-size: clamp(3rem, 10.4vw, 7.2rem);
-    font-weight: 600; line-height: .82; letter-spacing: -.065em; color: #0c0e10;
+  .loader__lane {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: var(--lane);
+    height: var(--pac);
+    overflow: visible;
   }
-  .loader__roles {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
-    font-size: clamp(11px, .95vw, 12.5px); font-weight: 500; line-height: 1.3;
-    letter-spacing: .06em; text-transform: uppercase; color: rgba(12, 14, 16, .58);
+  .loader__lane::before {
+    content: '';
+    position: absolute; top: 64%; left: 0; right: 0; height: 2px;
+    transform: translateY(-50%);
+    background-image: radial-gradient(circle, rgba(12, 14, 16, 0.18) 1px, transparent 1.4px);
+    background-size: 13px 2px;
+    background-repeat: repeat-x;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 76%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 76%, transparent);
   }
-  .loader__roles i { font-style: normal; color: rgba(12, 14, 16, .26); }
-  .loader__mark {
-    position: relative; flex: none; display: grid; place-items: center;
-    width: clamp(92px, 12vw, 168px); aspect-ratio: 1; border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, .96);
-    background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.98), rgba(255,255,255,.58) 46%, rgba(225,231,238,.42));
-    box-shadow: inset 0 1px 0 #fff, inset 0 -16px 26px rgba(255,255,255,.5), 0 18px 38px rgba(15, 18, 22, .12);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  .loader__food {
+    position: absolute;
+    top: 64%; left: 100%;
+    width: var(--food); height: var(--food);
+    display: block;
+    object-fit: contain;
+    opacity: 0;
+    pointer-events: none; user-select: none;
+    filter: drop-shadow(0 3px 6px rgba(15, 18, 22, 0.12));
+    animation: loader-feed 1860ms linear infinite;
+    animation-delay: calc(var(--i, 0) * -310ms);
+    will-change: transform, opacity;
   }
-  .loader__ring { position: absolute; inset: -9%; width: 118%; height: 118%; }
-  .loader__ring-track { fill: none; stroke: rgba(12, 14, 16, .14); stroke-width: 1.1; stroke-dasharray: 1 7; }
-  .loader__ring-arc {
-    fill: none; stroke: url(#loaderRingGrad); stroke-width: 2.2; stroke-linecap: round;
-    stroke-dasharray: 150 430; transform-origin: 100px 100px;
-    animation: loader-orbit 3.2s linear infinite;
+  @keyframes loader-feed {
+    0% {
+      opacity: 0;
+      transform: translate3d(6px, -50%, 0) scale(0.86);
+    }
+    8% {
+      opacity: 1;
+      transform: translate3d(-16px, -50%, 0) scale(1);
+    }
+    62% {
+      opacity: 1;
+      transform: translate3d(calc(-1 * var(--lane) + var(--mouth) + 30px), -50%, 0) scale(1);
+    }
+    74% {
+      opacity: 1;
+      transform: translate3d(calc(-1 * var(--lane) + var(--mouth) + 4px), -50%, 0) scale(0.84);
+    }
+    82% {
+      opacity: 1;
+      transform: translate3d(calc(-1 * var(--lane) + var(--mouth) - 9px), -50%, 0) scale(0.4);
+    }
+    91% {
+      opacity: 0;
+      transform: translate3d(calc(-1 * var(--lane) + var(--mouth) - 14px), -50%, 0) scale(0.12);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(calc(-1 * var(--lane) + var(--mouth) - 14px), -50%, 0) scale(0.1);
+    }
   }
-  .loader__ring-inner { fill: none; stroke: rgba(12, 14, 16, .08); stroke-width: 1; }
-  @keyframes loader-orbit { to { transform: rotate(360deg); } }
-  .loader__mono {
-    position: relative; z-index: 1; font-family: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
-    font-size: clamp(2rem, 4.6vw, 3.8rem); font-weight: 600; line-height: 1; letter-spacing: -.05em; color: #0c0e10;
-  }
-  .loader__badge {
-    position: absolute; right: 7%; top: 9%; padding: 4px 7px 3px;
-    border: 1px solid rgba(255, 255, 255, .94); border-radius: 999px;
-    background: rgba(255, 255, 255, .82); box-shadow: 0 4px 10px rgba(15, 18, 22, .08);
-    font-size: 9px; font-weight: 600; letter-spacing: .08em; color: rgba(12, 14, 16, .7);
-  }
-  .loader__foot {
-    position: relative; margin-top: clamp(22px, 3vw, 34px); padding-top: clamp(14px, 2vw, 20px);
-    border-top: 1px solid rgba(12, 14, 16, .09);
-  }
+
   .loader__meta {
     display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-    font-size: clamp(12px, 1.1vw, 13.5px); font-weight: 500; line-height: 1.4;
-    color: rgba(12, 14, 16, .62);
+    margin-top: clamp(20px, 4vh, 30px);
+    font-size: 11.5px; font-weight: 500; line-height: 1.4;
+    letter-spacing: 0.06em; color: rgba(12, 14, 16, 0.5);
   }
-  .loader__pct { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .02em; color: #0c0e10; }
+  .loader__label { text-transform: lowercase; }
+  .loader__pct { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0.01em; color: #0c0e10; }
   .loader__bar {
-    position: relative; height: 8px; margin-top: 11px; overflow: hidden;
-    border: 1px solid rgba(12, 14, 16, .08); border-radius: 999px;
-    background: rgba(255, 255, 255, .55);
-    box-shadow: inset 0 1px 2px rgba(15, 18, 22, .06), 0 1px 0 rgba(255, 255, 255, .8);
+    height: 2px; margin-top: 9px; overflow: hidden; border-radius: 999px;
+    background: rgba(12, 14, 16, 0.1);
   }
   .loader__bar i {
-    position: relative; display: block; width: 100%; height: 100%; border-radius: inherit;
-    background: linear-gradient(90deg, #0c0e10, #343b44 62%, #7c8794);
+    display: block; width: 100%; height: 100%;
+    background: #0c0e10; border-radius: inherit;
     transform: scaleX(0); transform-origin: left center;
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background 200ms ease;
   }
-  .loader__bar i::after {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
-    animation: loader-sheen 1.8s ease-in-out infinite;
-  }
-  @keyframes loader-sheen {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(100%); }
-  }
-  .loader__steps {
-    display: flex; justify-content: space-between; gap: 12px; margin-top: 9px;
-    font-size: 9.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
-    color: rgba(12, 14, 16, .34);
-  }
-  #loader.has-error .loader__bar i { background: linear-gradient(90deg, #b42318, #d92d20); transform: scaleX(1); }
-  #loader.has-error .loader__bar i::after { display: none; }
-  @media (max-width: 640px) {
-    #loader { padding: 14px; }
-    .loader__slab { width: min(92vw, 420px); padding: 22px 19px 18px; border-radius: 28px; }
-    .loader__top { gap: 8px; }
-    .loader__head { font-size: 9.5px; letter-spacing: .1em; }
-    .loader__place { display: none; }
-    .loader__brand { font-size: clamp(2.35rem, 11vw, 3.6rem); margin: 14px 0 10px; }
-    .loader__roles { font-size: 10px; gap: 5px 8px; }
-    .loader__mark { width: 88px; }
-    .loader__mono { font-size: 2rem; }
-    .loader__badge { font-size: 8px; padding: 3px 5px; }
-    .loader__meta { font-size: 11.5px; }
-    .loader__steps { font-size: 8.5px; letter-spacing: .12em; }
-    .loader__foot { margin-top: 18px; padding-top: 13px; }
-  }
+  #loader.has-error .loader__bar i { background: #b42318; }
   @media (prefers-reduced-motion: reduce) {
-    #loader::before, .loader__aurora, .loader__pulse, .loader__ring-arc, .loader__bar i::after { animation: none; }
-    #loader, .loader__slab { transition-duration: 1ms; }
-    #loader.is-done .loader__slab { filter: none; transform: none; }
-    .loader__bar i { transition-duration: 1ms; }
+    #loader, .loader__slab, .loader__bar i { transition-duration: 1ms; }
+    .loader__pac-mid, .loader__pac-open { animation: none; opacity: 0; }
+    .loader__food { animation: none; opacity: 1; transform: translate3d(calc(-1 * var(--lane) + var(--mouth) + 24px), -50%, 0); }
+    .loader__food:not(:first-child) { display: none; }
   }
 </style>
 </head>
 <body>
-<div id="loader" role="status" aria-live="polite" aria-label="Загружаю портфолио Виталия">
-  <div class="loader__aurora" aria-hidden="true"></div>
+<div id="loader" role="status" aria-live="polite" aria-label="Загрузка портфолио">
   <div class="loader__slab">
-    <div class="loader__top">
-      <div class="loader__intro">
-        <div class="loader__head">
-          <span class="loader__eyebrow"><i class="loader__pulse" aria-hidden="true"></i>портфолио · 2026</span>
-          <span class="loader__place">Минск ↔ онлайн</span>
-        </div>
-        <div class="loader__brand">Виталий</div>
-        <div class="loader__roles" aria-hidden="true">
-          <span>интерфейсы</span><i>×</i><span>3D-модели</span><i>×</i><span>код</span>
-        </div>
+    <div class="loader__game" aria-hidden="true">
+      <div class="loader__pac">
+        <img class="loader__pac-closed" src="./game/assets/vitaly/closed.webp" alt="" width="256" height="256" draggable="false">
+        <img class="loader__pac-mid" src="./game/assets/vitaly/half.webp" alt="" width="256" height="256" draggable="false">
+        <img class="loader__pac-open" src="./game/assets/vitaly/open.webp" alt="" width="256" height="256" draggable="false">
       </div>
-      <div class="loader__mark" aria-hidden="true">
-        <svg class="loader__ring" viewBox="0 0 200 200">
-          <defs>
-            <linearGradient id="loaderRingGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#0c0e10" />
-              <stop offset=".55" stop-color="#6d7680" />
-              <stop offset="1" stop-color="#c9d0d8" />
-            </linearGradient>
-          </defs>
-          <circle class="loader__ring-track" cx="100" cy="100" r="92" />
-          <circle class="loader__ring-arc" cx="100" cy="100" r="92" />
-          <circle class="loader__ring-inner" cx="100" cy="100" r="74" />
-        </svg>
-        <span class="loader__mono">В</span>
-        <span class="loader__badge">3D</span>
+      <div class="loader__lane">
+        <img class="loader__food" style="--i:0" src="./game/assets/food/js.webp" alt="" width="128" height="128" draggable="false">
+        <img class="loader__food" style="--i:1" src="./game/assets/food/ts.webp" alt="" width="128" height="128" draggable="false">
+        <img class="loader__food" style="--i:2" src="./game/assets/food/react.webp" alt="" width="128" height="128" draggable="false">
+        <img class="loader__food" style="--i:3" src="./game/assets/food/figma.webp" alt="" width="128" height="128" draggable="false">
+        <img class="loader__food" style="--i:4" src="./game/assets/food/node.webp" alt="" width="128" height="128" draggable="false">
+        <img class="loader__food" style="--i:5" src="./game/assets/food/python.webp" alt="" width="128" height="128" draggable="false">
       </div>
     </div>
-    <div class="loader__foot">
-      <div class="loader__meta">
-        <span id="loaderText">Загружаю портфолио…</span>
-        <span class="loader__pct" id="loaderPct">0%</span>
-      </div>
-      <div class="loader__bar" aria-hidden="true"><i id="loaderBar"></i></div>
-      <div class="loader__steps" aria-hidden="true"><span>сцена</span><span>модели</span><span>интерфейс</span></div>
+    <div class="loader__meta">
+      <span class="loader__label" id="loaderText">загрузка</span>
+      <span class="loader__pct" id="loaderPct">0%</span>
     </div>
+    <div class="loader__bar" aria-hidden="true"><i id="loaderBar"></i></div>
   </div>
 </div>
 <div id="stage"></div>
@@ -504,7 +455,9 @@ const params = new URLSearchParams(location.search);
 const TIME_SCALE = Math.max(0.05, Math.min(20, parseFloat(params.get('speed') || '1') || 1));
 const CHARACTER_SPEED = 1.22; // snappier character animation & movement (clips + root motion)
 const IDLE_DELAY = Math.max(0.5, parseFloat(params.get('idle') || '60') || 60) * 1000;
-const FORCE_BUTTON_TEST = params.get('button') === '1';
+// DevTools red-button / explosion prank is disabled for now (code kept below).
+const DEVTOOLS_PRANK_ENABLED = false;
+const FORCE_BUTTON_TEST = DEVTOOLS_PRANK_ENABLED && params.get('button') === '1';
 const FORCE_SOFA_TEST = params.get('sofa') === '1';
 // Character side-stories are temporarily disabled (code kept for later).
 const MISSION_ENABLED = false;   // Projects rope-hang mission
@@ -556,7 +509,7 @@ function pickRestoredScene() {
   writeCookie('chibi_rest', next);
   return next;
 }
-const DEVTOOLS_ENABLED = params.get('nodevtools') !== '1';
+const DEVTOOLS_ENABLED = DEVTOOLS_PRANK_ENABLED && params.get('nodevtools') !== '1';
 // Captured before any resize: the normal browser chrome/sidebar gap varies by
 // window/embedded browser, so DevTools is detected as an *increase* over baseline.
 const DEVTOOLS_BASE_W = window.outerWidth - window.innerWidth;
@@ -1951,8 +1904,104 @@ function phoneShouldShow() {
     const a = actions['PhonePutAway'];
     return !a || a.time < 0.55;
   }
+  // Dock orb open: he takes the phone out and looks at it; on close he stows it.
+  if (state === 'dock_phone') {
+    if (current === actions['PhoneTake']) {
+      const a = actions['PhoneTake'];
+      return !!a && a.time >= 0.72;
+    }
+    return true;
+  }
+  if (state === 'dock_tap') return true;
+  if (state === 'dock_put') {
+    const a = actions['PhonePutAway'];
+    return !a || a.time < 0.55;
+  }
   return false;
 }
+
+// ── Dock orb ("Игра / Чат"): phone out while the dock is open, put away on close ──
+function startDockPhone() {
+  if (!model || !phoneLoaded || !actions['PhoneTake'] || !actions['PhoneHold']) return;
+  if (isPageCoverOpen()) return;
+  const menuOpenHost = portfolioUi.classList.contains('is-open');
+  const talkingInMenu = state === 'talking' && menuOpenHost;
+  if (state !== 'idle' && !talkingInMenu) return;
+  if (state === 'idle' && dlg.phase !== 'done') return;
+  if (talkingInMenu) {
+    // Interrupt the short menu explanation cleanly: the orb tap is the newer intent.
+    dlg.onDone = null;
+    dlg.phase = 'done';
+    dlg.index = -1;
+  }
+  gestureActive = false;
+  pendingPrank = false;
+  hideButton();
+  quote.classList.remove('show', 'done');
+  bubbleIdle = 0;
+  aimWeight = 0;
+  aimYaw = 0;
+  aimPitch = 0;
+  setState('dock_phone');
+  playClip('PhoneTake', { loop: false, fade: 0.18 });
+  lastActivity = performance.now();
+}
+
+function resumeDockPhone() {
+  if (!model || !phoneLoaded || !actions['PhoneHold'] || state !== 'dock_put') return;
+  setState('dock_phone');
+  playClip('PhoneHold', { loop: true, fade: 0.2 });
+  lastActivity = performance.now();
+}
+
+function putDockPhoneAway() {
+  if (state !== 'dock_phone') return;
+  if (!model || !phoneLoaded || !actions['PhonePutAway']) {
+    if (phoneRoot) phoneRoot.visible = false;
+    setState('idle');
+    return;
+  }
+  setState('dock_put');
+  playClip('PhonePutAway', { loop: false, fade: 0.18 });
+  lastActivity = performance.now();
+}
+
+function abortDockPhone() {
+  if (state !== 'dock_phone' && state !== 'dock_tap' && state !== 'dock_put') return;
+  dockTapFired = false;
+  if (phoneRoot) phoneRoot.visible = false;
+  setState('idle');
+  playClip('Idle_Breathing', { loop: true, fade: 0.2 });
+}
+
+let dockTapFired = false;
+
+addEventListener('portfolio:dock', (event) => {
+  const open = !!(event && event.detail && event.detail.open);
+  if (!appLaunched || !model) return;
+  if (open) {
+    if (isPageCoverOpen()) return;
+    if (state === 'idle' || state === 'talking') startDockPhone();
+    else if (state === 'dock_put') resumeDockPhone();
+  } else if (state === 'dock_phone') {
+    putDockPhoneAway();
+  }
+});
+
+// The game button in the dock: while he holds the phone from the open dock,
+// he taps the phone's button first, then the game pops out of that phone.
+addEventListener('portfolio:game-request', () => {
+  const openGame = () => window.dispatchEvent(new CustomEvent('portfolio:game-open'));
+  if (!appLaunched || !model) { openGame(); return; }
+  if (state === 'dock_phone' && phoneLoaded && actions['PhoneButtonTap']) {
+    dockTapFired = false;
+    setState('dock_tap');
+    playClip('PhoneButtonTap', { loop: false, fade: 0.16 });
+    lastActivity = performance.now();
+  } else {
+    openGame();
+  }
+});
 
 function updatePhoneProp() {
   if (!phoneRoot || !phoneLoaded) return;
@@ -2500,6 +2549,7 @@ function restoreAfterBoom() {
 }
 
 function handleDevtoolsOpen() {
+  if (!DEVTOOLS_PRANK_ENABLED) return;
   lastActivity = performance.now();
   playButtonGag();
 }
@@ -2523,8 +2573,10 @@ function checkDevtoolsSize() {
   if (isSofaState(state)) abortSofaSequence();
   handleDevtoolsOpen();
 }
-addEventListener('resize', checkDevtoolsSize);
-setInterval(checkDevtoolsSize, 300);
+if (DEVTOOLS_PRANK_ENABLED) {
+  addEventListener('resize', checkDevtoolsSize);
+  setInterval(checkDevtoolsSize, 300);
+}
 
 // ---------------------------------------------------------------- idle → phone + sofa story
 function abortSofaSequence() {
@@ -2706,6 +2758,12 @@ function updateIntroStory(simDt) {
     if (a && a.time >= MENU_TAP_TIME) {
       introTapFired = true;
       setMenuOpen(true);
+    }
+  } else if (state === 'dock_tap' && !dockTapFired) {
+    const a = actions['PhoneButtonTap'];
+    if (a && a.time >= MENU_TAP_TIME) {
+      dockTapFired = true;
+      window.dispatchEvent(new CustomEvent('portfolio:game-open'));
     }
   }
 }
@@ -2932,6 +2990,7 @@ function isPageCoverOpen() {
 }
 
 function setStageCovered(covered) {
+  if (covered) abortDockPhone();
   if (stage) stage.classList.toggle('is-page-hidden', !!covered);
   if (quoteAnchor) quoteAnchor.classList.toggle('is-page-hidden', !!covered);
   if (covered) quote.classList.remove('show');
@@ -3472,24 +3531,25 @@ const ALL_LOADERS = {
 };
 
 function buildInitialPlan() {
+  const assetsFor = (names) => DEVTOOLS_PRANK_ENABLED ? names : names.filter((name) => name !== 'button');
   const forceIntro = (FORCE_SOFA_TEST && SOFA_STORY_ENABLED) || FORCE_BUTTON_TEST || params.get('intro') === '1';
   if (FORCE_BUTTON_TEST) {
-    return { assets: ['model', 'button'], launch: () => playButtonGag() };
+    return { assets: assetsFor(['model', 'button']), launch: () => playButtonGag() };
   }
   if (FORCE_SOFA_TEST && SOFA_STORY_ENABLED) {
-    return { assets: ['model', 'phone', 'sofa'], launch: () => startSofaSequence() };
+    return { assets: assetsFor(['model', 'phone', 'sofa']), launch: () => startSofaSequence() };
   }
   const forceRestored = !!REST_SCENE_OVERRIDE && !forceIntro;
   const skipIntro = !forceIntro && (hasSeenIntro() || forceRestored);
   if (skipIntro) {
     const restScene = pickRestoredScene();
     if (restScene === 'tv' && TV_SCENE_ENABLED) {
-      return { assets: ['model', 'phone', 'button', 'tv', 'couch'], uiEarly: true, launch: () => startRestoredTvScene() };
+      return { assets: assetsFor(['model', 'phone', 'button', 'tv', 'couch']), uiEarly: true, launch: () => startRestoredTvScene() };
     }
-    return { assets: ['model', 'phone', 'button', 'tv'], uiEarly: true, launch: () => startRestoredState() };
+    return { assets: assetsFor(['model', 'phone', 'button', 'tv']), uiEarly: true, launch: () => startRestoredState() };
   }
   return {
-    assets: ['model', 'phone', 'button', 'tv', 'portal', 'gun'],
+    assets: assetsFor(['model', 'phone', 'button', 'tv', 'portal', 'gun']),
     launch: () => {
       setEntry();
       entryChosen = true;
@@ -3569,7 +3629,7 @@ function warmUpScene(done) {
 function scheduleDeferredLoads() {
   if (deferredScheduled) return;
   deferredScheduled = true;
-  const pending = Object.keys(ALL_LOADERS).filter((name) => !assetPromises.has(name));
+  const pending = Object.keys(ALL_LOADERS).filter((name) => !assetPromises.has(name) && (DEVTOOLS_PRANK_ENABLED || name !== 'button'));
   if (!pending.length) return;
   const wait = window.requestIdleCallback
     ? (fn) => window.requestIdleCallback(fn, { timeout: 1200 })
@@ -3629,6 +3689,7 @@ function maybeStart() {
       return Math.hypot((b.x - a.x) * 0.5 * r.width, (b.y - a.y) * 0.5 * r.height);
     },
     headQuat: () => headBone ? headBone.getWorldQuaternion(new THREE.Quaternion()).toArray() : null,
+    phoneVisible: () => !!(phoneRoot && phoneRoot.visible),
   };
   requestAnimationFrame(() => {
     warmUpScene(() => {
@@ -3746,10 +3807,25 @@ function loadModel() {
       dlg.index = -1;
       playClip('Idle_Breathing', { loop: true, fade: 0.45 });
       lastActivity = performance.now();
+    } else if (a === actions['PhoneTake'] && state === 'dock_phone') {
+      // dock orb stays open: hold the phone and look at it
+      playClip('PhoneHold', { loop: true, fade: 0.18 });
+      lastActivity = performance.now();
+    } else if (a === actions['PhonePutAway'] && state === 'dock_put') {
+      // dock closed: phone stowed, back to calm idle menu
+      setState('idle');
+      if (phoneRoot) phoneRoot.visible = false;
+      playClip('Idle_Breathing', { loop: true, fade: 0.35 });
+      lastActivity = performance.now();
     } else if (a === actions['PhoneTake'] && state === 'intro_phone') {
       setState('intro_hold');
       introHoldT = 0;
       playClip('PhoneHold', { loop: true, fade: 0.18 });
+    } else if (a === actions['PhoneButtonTap'] && state === 'dock_tap') {
+      if (!dockTapFired) {
+        dockTapFired = true;
+        window.dispatchEvent(new CustomEvent('portfolio:game-open'));
+      }
     } else if (a === actions['PhoneButtonTap'] && state === 'intro_tap') {
       setState('intro_put');
       playClip('PhonePutAway', { loop: false, fade: 0.2 });
@@ -4038,7 +4114,7 @@ async function replaySequence() {
     if (loaderEl) {
       loaderEl.style.display = '';
       loaderEl.classList.remove('is-done', 'has-error');
-      if (loaderTextEl) loaderTextEl.textContent = 'Готовлю портал…';
+      if (loaderTextEl) loaderTextEl.textContent = 'загрузка';
       if (loaderPctEl) loaderPctEl.textContent = '';
       if (loaderBar) loaderBar.style.transform = 'scaleX(0.35)';
       void loaderEl.offsetWidth;
