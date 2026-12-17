@@ -1,5 +1,11 @@
 # Mascot animation system — audit, sources, clips, Three.js integration
 
+> **Current scope (portfolio v2):** character side-stories are temporarily disabled behind
+> flags at the top of the `viewer/hero.html` script — `MISSION_ENABLED = false` (Projects rope
+> mission), `TV_SCENE_ENABLED = false` (restored couch + TV watching scene),
+> `SOFA_STORY_ENABLED = false` (idle phone + armchair story). The code and clips below stay in
+> place for when the character is re-enabled; `?restored=tv` currently falls back to calm idle.
+
 ## Stage 1 — rig & source audit
 
 ### Our rig (unchanged)
@@ -81,25 +87,27 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
   `y = 2.25 * (1 - (t/0.8)^2)`; frame 0 is above the camera frustum (hidden), contact at 0.8 s
   matches clip frame 24, then root stays at 0.
 - **Central animation controller** — `playClip(name, {loop, fade})` does reset/weight/loop/
-  clamp/crossfade. Sequence:
-  `Fall_Landing` → `Get_Up` (0.12 s) → `Dust_Off` (0.20 s) → `Wave_Greeting` (0.28 s) →
-  `Idle_Friendly` (0.45 s); conversation lines run `Talk1/2/3` (0.28 s in, 0.40 s back to
-  `Idle_Friendly`); after «Начинаем?» → phone intro (Stage 10: `PhoneTake` → `PhoneHold` →
-  `PhoneButtonTap` → menu bloom → `PhonePutAway` → `Idle_Breathing`). No re-triggering of Wave.
+  clamp/crossfade. Current entrance is portal-only (the old `Fall_Landing` → `Get_Up` →
+  `Dust_Off` → `Wave_Greeting` path was removed): `startPortalSequence()` plays
+  `portal_opening` → `portal_emerge` (`WalkPhone`) → `portal_closing` (`Idle_Friendly`) →
+  `portal_stow` (`PhonePutAway`) → `talking` with the intro dialogue (`Talk1/2/3`) →
+  `startPhoneIntro()` (`PhoneTake` → `PhoneHold` → `PhoneButtonTap` → menu bloom →
+  `PhonePutAway` → `Idle_Breathing`), then the short menu explanation.
 - **Head look-at is disabled whenever a clip/gesture/dialogue sequence is playing**
-  (`aimWeight` stays 0; only allowed in final calm `Idle_Breathing` when `dlg.phase === 'done'`).
-  Implemented as a quaternion layer multiplied after `mixer.update`, split 68% head / 32% neck,
-  clamped ±24° yaw / ±15° pitch, smooth exponential follow; fully disabled in `falling`,
-  `recovering`, `dusting`, `waving`, `talking` and `button` states.
+  (`aimWeight` eases to 0; only allowed in final calm `Idle_Breathing` when
+  `dlg.phase === 'done'`). `updateAim(dt)` uses a bounded time step (`min(dt, 1/40)`),
+  two exponential low-pass stages (mouse → smooth → yaw/pitch) and exponential
+  weight easing in/out, so a 60–80 ms frame stall never produces a head snap. Implemented as a
+  quaternion layer multiplied after `mixer.update`, split 68% head / 32% neck, clamped ±24°
+  yaw / ±15° pitch; off outside calm `idle`.
 - **Typed dialogue bubble** — fixed width/height measured from the full line, text revealed
   character by character at 30 cps with extra pauses on punctuation, blinking cursor, Russian
   lines:
-  1. «Привет, как дела?» (starts during `Wave_Greeting` when the hand is up)
-  2. «Я Чиби — маленький помощник на твоём сайте.» (`Talk1`)
-  3. «Люблю, когда интерфейсы живые, тёплые и понятные.» (`Talk2`)
-  4. «Могу показать проекты или просто поболтать о дизайне.» (`Talk3`)
-  5. «Начинаем?» (`Talk1`, hold 1.15 s) — after it finishes (or is clicked through) the phone
-     intro starts instead of settling into idle.
+  1. «Привет, я Виталий.» (`Talk1`)
+  2. «Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.» (`Talk2`)
+  3. «Люблю живое движение, чистый код и скорость.» (`Talk3`)
+  4. «Давай покажу подробнее.» (`Talk1`, hold 1.0 s) — after it finishes (or is clicked
+     through) the phone intro starts instead of settling into idle.
   After the phone is stowed and the menu + contacts are visible, the mascot explains the UI:
   6. «Сверху — меню: листай стрелками или свайпом.» (`Talk3`, hold 1.6 s)
   7. «А слева — способы связи, выбирай удобный.» (`Talk1`, hold 1.8 s)
@@ -314,86 +322,63 @@ Story & scene facts:
   panel `opacity: 1`, 6 glass canvases, zero console errors. Screenshots confirm menu on
   top, contacts on the left, and the explanation bubble above the mascot.
 
-## Stage 11 — second entrance: green portal + portal gun
+## Stage 11 — entrance: green portal + portal gun
 
-- Assets: `green_portal.glb` and `ricks_portal_gun.glb` from `~/Downloads` copied to
-  `viewer/portal.glb`, `viewer/portal_gun.glb` (and `assets/` copies). Portal: 14 meshes,
-  286k tris, 512 px swirl texture, no animations; gun: 3 meshes, 6.2k tris, 1024 px palette
-  texture, glass + blob materials, no animations.
-- Both entrances live on one page and alternate every run: `pickEntry()` reads the last entry
-  from the `chibi_entry` cookie and picks the other one (random on the first ever visit);
-  «ещё раз» calls `startSequence(true)` which flips `fall ↔ portal`. `?entry=portal` /
-  `?entry=fall` (or `?portal=1`) force the initial entry for QA and also force the full intro.
-  `stage.dataset.entry` exposes the active one. All six assets (mascot, button, phone, sofa,
-  portal, gun) are loaded together behind the loader before starting so any replay/entry
-  switch is instant.
-- Cookies / returning visitor skip (`chibi_seen=1`, `chibi_seen_at=<ms>`, `chibi_entry=fall|
-  portal`, `chibi_rest=idle|tv`; `max-age=31536000`, `path=/`, `SameSite=Lax` written
-  through `readCookie`/`writeCookie`): on the first visit the chosen entrance runs and
+- Assets: `green_portal.glb` and `ricks_portal_gun.glb` copied to `viewer/portal.glb`,
+  `viewer/portal_gun.glb` (and `assets/` copies). Portal: 14 meshes, ~23k tris after
+  optimization, 512 px swirl texture; gun: 3 meshes, glass + blob materials.
+- **Portal-only entrance**: `pickEntry()` returns `portal`, `entryMode` is always `portal`
+  (`stage.dataset.entry = 'portal'`), and the old ceiling-fall path/branches are removed.
+  «ещё раз» (`replaySequence()`) runs the same portal entrance; if portal/gun assets were
+  deferred it shows the loader until they are ready. `stage.dataset.entry` remains for
+  diagnostics. The initial plan loads mascot, phone, button, TV, portal and gun behind the
+  loader so the first entrance is instant.
+- Cookies / returning visitor skip (`chibi_seen=1`, `chibi_seen_at=<ms>`, `chibi_entry=portal`,
+  `chibi_rest=idle|tv`; `max-age=31536000`, `path=/`, `SameSite=Lax` written through
+  `readCookie()`/`writeCookie()`): on the first visit the portal entrance runs and
   `chibi_seen=1` is written as it launches, so a reload never replays the whole intro.
   `maybeStart()` detects `hasSeenIntro()` and picks a restored scene via
-  `pickRestoredScene()` (alternates `idle ↔ tv` across reloads, random on the first reload;
-  `?restored=idle|tv` forces one for QA, also on a fresh browser):
-  - `idle` → `startRestoredState()`: no entrance, monologue, phone or menu bloom — instantly
-    `idle / Idle_Breathing` at centre, `stage.dataset.restored = '1'`,
-    `restoredScene = 'idle'`, menu + left contacts open;
-  - `tv` → `startRestoredTvScene()` (Stage 12): the mascot sits on the big sofa watching the
-    wall-mounted TV, `state = rest_tv`, menu + contacts open, no quote.
-  «ещё раз» plays the opposite full entrance; `?intro=1` (or an entry override) forces the
-  full intro even with the cookie. `localStorage`/`sessionStorage` are no longer used.
-- Loading screen + warm-up (fixes the hitch when the character first appears from the
-  portal): `#loader` is an opaque white overlay (spinner, «Загружаю Чиби…», progress bar fed
-  by `THREE.LoadingManager` via the shared `loadingManager`). `maybeStart()` waits for all seven
-  flags, then `warmUpScene()` temporarily makes every prop (model, button, phone, portal,
-  halo, gun, sofa, tv, tv shadow) visible behind the loader, sets portal scale to full size, calls
-  `renderer.compile(scene, camera)` and renders two frames so all buffers, textures, shadow
-  maps and material shader programs (including portal light + transparent gun glass) are
-  uploaded/compiled before reveal; then props are reset/hidden. Loader fades out (300 ms) and
-  the chosen entrance starts after 340 ms.
-- Portal prop (`portalRoot → tilt → portalSpin → norm`): source portal lies flat in XZ;
-  normalized to disc diameter 1 and tilted `rotation.x = Math.PI/2` so it stands vertically
-  in XY facing the camera (+Z); placed at `(0, 0.67, −0.52)`; `PORTAL_DIAMETER = 1.34` (a
-  little taller than the 1.0 m mascot). It spins continuously around its normal at
-  `PORTAL_SPIN_SPEED = 2.4 rad/s` while visible. Texture gets SRGB + anisotropy + green
-  emissive; a radial green halo sprite behind it and a green PointLight in front add glow.
+  `pickRestoredScene()`: `idle` opens the calm centre mascot with menu and left contacts
+  (`startRestoredState()`); `tv` is temporarily disabled by `TV_SCENE_ENABLED=false` and
+  falls back to calm idle. `?intro=1` forces the full intro even with the cookie.
+  `localStorage`/`sessionStorage` are not used.
+- Loading screen + warm-up: `#loader` is a bespoke white liquid-glass cover with a soft
+  aurora + dot field, eyebrow «портфолио · 2026», large «Виталий» in locally preloaded
+  Unbounded, role tags, a monogram «В» inside an orbiting ring, status, percentage and
+  progress bar painted from real fetched bytes (`fetchArrayBuffer` + `paintLoader`,
+  click-to-retry on error). Unbounded/Onest woff2 files live in `viewer/fonts/` and are
+  preloaded in `<head>`; three.js is the local `viewer/vendor/hero3d.js`. `maybeStart()`
+  waits for the staged asset plan, then `warmUpScene()` compiles/uploads in small tasks
+  behind the loader, fades the loader out and starts the entrance.
+- Portal prop (`portalRoot → tilt → portalSpin → norm`): source portal normalized to disc
+  diameter 1 and tilted `rotation.x = Math.PI/2` so it stands vertically in XY facing the
+  camera (+Z); placed at `(0, 0.67, −0.52)`; `PORTAL_DIAMETER = 1.34` (a little taller than
+  the 1.0 m mascot). It spins around its normal at `PORTAL_SPIN_SPEED = 2.4 rad/s` while
+  visible. Texture gets SRGB + anisotropy + green emissive; a radial green halo sprite
+  behind it and a green PointLight in front add glow.
 - Entrance sequence (`startPortalSequence`, states via `#stage.dataset.state`):
-  1. `portal_opening` (0.86 s): portal scales `0 → 1` with ease-out cubic (`1 − (1−k)³`),
-     character hidden.
+  1. `portal_opening` (0.86 s): portal scales `0 → 1` with ease-out cubic, character hidden.
   2. `portal_emerge` (1.55 s): character appears behind the portal plane at z = −0.98 and
-     walks toward the camera to screen centre z = 0 using `WalkPhone` (right arm holding the
-     prop at chest), while the portal keeps spinning.
+     walks toward the camera to screen centre z = 0 using `WalkPhone`, while the portal
+     keeps spinning.
   3. `portal_closing` (0.72 s): at centre the portal scales back `1 → 0` using the
      time-reversed curve `1 − k³`, halo/light fade (`Idle_Friendly` body pose).
   4. `portal_stow` (2.0 s): `PhonePutAway` — right hand reaches behind the back; the gun
-     hides at clip time 0.55 s (same stow cut-off as the phone).
-  5. `talking`: at `PhonePutAway` finished the exact same `DIALOGUE` (lines 0–4 incl.
-     «Начинаем?») starts via `startScript(DIALOGUE, startPhoneIntro)`, so the phone tap →
-     menu bloom → contact cards → explanation flow is identical.
-- Portal gun prop: normalized to `GUN_LENGTH = 0.24` (compact, fits the chibi hand);
-  pivot moved to the **middle of the handle grip** — measured from the GLB bounds: grip
-  ≈ `(0, −1.06, −2.44)` from the box centre, so `obj.position = (-cx, -cy + 0.367·h,
-  -cz + 0.472·len)` places the handle in the palm, not the barrel/base. Follows `palm.R`
-  every frame like the phone with `GUN_OFFSET (0.030, 0.028, 0.030)` and `GUN_TILT
-  Euler(−0.12, −1.12, −0.36)` in character space; shown only during `portal_emerge`,
-  `portal_closing` and `portal_stow` before 0.55 s; castShadow enabled; glass material
-  softened (opacity 0.46, depthWrite false) and blob gets green emissive.
-- Replay (`ещё раз`) switches the entrance (`fall ↔ portal`), hides menu/socials, resets
-  portal/gun via `abortSofaSequence()` and starts the other entrance's full flow.
-- Verified in headless Chromium (screenshots + state log): loader shown initially
-  («Загружаю Чиби…»), hidden before start; entry sequence alternates
-  `fall → portal → fall` across replays and reloads (`stage.dataset.entry`); forced
-  `?entry=portal` runs `portal_opening → portal_emerge (WalkPhone, rootZ −0.98 → 0) →
-  portal_closing (Idle_Friendly, portal shrinks) → portal_stow (PhonePutAway) → talking
-  Idle_Friendly → Talk1/2/3 → Talk1 «Начинаем?» → intro_phone → intro_tap (menu opens) →
-  intro_put → menu explanation → idle`; screenshots show the upright spinning green portal
-  (~1.3× the mascot), the character walking out gripping the gun by its handle, portal
-  closing behind him, gun stowed behind his back (absent during the monologue), then the
-  same menu and left-side contacts; zero console errors. Cookie QA: first load wrote
-  `chibi_seen=1` + `chibi_entry`; reload showed loader then directly restored
-  `state: idle`, `restored: 1`, `menu: open`, socials `x≈51`, quote hidden, 6 glass canvases
-  ready; «ещё раз» switched entry, set `restored: 0`, `menu: hidden`, and started the other
-  entrance.
-
+     hides at clip time 0.55 s.
+  5. `talking`: at `PhonePutAway` finished the intro `DIALOGUE` starts via
+     `startScript(DIALOGUE, startPhoneIntro)`, so the phone tap → menu bloom → contact cards
+     → menu explanation flow is identical.
+- Portal gun prop: normalized to `GUN_LENGTH = 0.24`; pivot moved to the **middle of the
+  handle grip** so the handle sits in `palm.R`. Follows `palm.R` every frame like the phone
+  with `GUN_OFFSET (0.030, 0.028, 0.030)` and `GUN_TILT Euler(−0.12, −1.12, −0.36)` in
+  character space; shown only during `portal_emerge`, `portal_closing` and `portal_stow`
+  before 0.55 s; castShadow enabled; glass material softened (opacity 0.46, depthWrite
+  false) and blob gets green emissive.
+- Verified in real Chrome (GPU + Playwright QA): loader brand «Виталий», portal flow
+  `portal_opening → portal_emerge → portal_closing → portal_stow → talking → intro_phone →
+  intro_hold → intro_tap → intro_put → talking → idle`, four intro lines, menu with 4 slides
+  and 3 contacts, replay stays portal-only (no fall states), zero console errors; cookies
+  `chibi_seen=1` + `chibi_entry=portal`.
 
 ## Stage 12 — restored "sofa + TV" scene
 
@@ -416,7 +401,7 @@ Story & scene facts:
   `TV_POS = (-0.20, 1.16, 0.55)`, `TV_YAW = 0.36` rad (left edge turned toward the camera). Its glass
   mesh had no UVs, so planar UVs are generated from its geometry bounds and replaced with
   `MeshBasicMaterial` + a 512×288 animated `CanvasTexture`: `drawTvFrame(t)` paints dark
-  teal screen, rotating green rings, «CHIBI TV» / «LIVE · ПОРТФОЛИО 24/7», scanlines and
+  teal screen, rotating green rings, «ВИТАЛИЙ TV» / «LIVE · ПОРТФОЛИО 24/7», scanlines and
   vignette; refreshed every 0.08 s while the TV is on. A soft blurred rounded-rect shadow
   sprite sits on the white wall behind; a cyan `PointLight` in front adds screen glow.
 - Restored TV frame (`startRestoredTvScene`, chosen by `chibi_rest=tv` / `?restored=tv`):
@@ -441,7 +426,7 @@ Story & scene facts:
   cyan light fade out; then `resetTvProps()` hides it. Works when poked in `rest_tv` and
   resets on replay (`abortSofaSequence()` calls `resetTvProps()`).
 - Verification: `?restored=tv&nodevtools=1` renders menu top, contacts left, angled TV
-  center-left with «CHIBI TV» screen, mascot seated on the new big couch right; no console
+  center-left with «ВИТАЛИЙ TV» screen, mascot seated on the new big couch right; no console
   errors. Clicking empty space / Space leaves `rest_tv` unchanged; hovering mascot sets
   `cursor: pointer`; clicking him triggers `tv_stand StandUpPhone` → `tv_return Walk` →
   `idle Idle_Breathing` with wake line typed (`21/21`), TV and couch gone on the right,
@@ -554,10 +539,10 @@ Story & scene facts:
 - **Code-side changes:** `GLTFLoader.setMeshoptDecoder(MeshoptDecoder)`; local `viewer/vendor/hero3d.js`
   (single ~732 KB / 194 KB gzip bundle of three r170 + GLTFLoader + RoomEnvironment + MeshoptDecoder,
   with a linked sourcemap) replaces CDN module requests and is imported only after the loader's first
-  paint (rAF + 30 ms), keeping FCP/LCP at ~0.9 s. Loader fonts are tiny inlined woff2 subsets
-  (`LoaderDisplay` 1.3 KB, `LoaderUI` ~9 KB, data-URI, `font-display: block`); full Onest/Unbounded
-  woff2 files live in `viewer/fonts/` and load only when the React menu mounts. `buildInitialPlan()`
-  picks only the GLBs needed for the current entrance/restored scene (1.7–2.2 MB critical on mobile);
+  paint (rAF + 30 ms), keeping FCP/LCP at ~0.9 s. Loader and site share locally preloaded
+  Onest/Unbounded woff2 files in `viewer/fonts/` (no Google Fonts, no inline data-URI subsets).
+  `buildInitialPlan()` picks only the GLBs needed for the current entrance/restored scene
+  (portal entry loads mascot, phone, button, TV, portal and gun; ~2.3–3.2 MB critical);
   `scheduleDeferredLoads()` fetches the remaining props after 420 ms / `requestIdleCallback` and
   compiles them off the critical path. The loader shows real byte progress via `fetchArrayBuffer` +
   `paintLoader` and offers click-to-retry on error; replay waits for portal/gun only when that entrance

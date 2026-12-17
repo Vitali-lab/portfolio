@@ -1,5 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { GlassButton, GlassLayer, followGlass } from '@/components/liquid-glass'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react'
+import { GlassLayer } from '@/components/liquid-glass'
+import { PANEL_OPTICS, SOFT_OPTICS } from './glass-optics'
+import { MascotDock } from './MascotDock'
 import { PortfolioPage } from './PortfolioPage'
 import { COUNT, SECTIONS, type SectionId } from './portfolio-data'
 
@@ -69,32 +82,6 @@ const socialArrowIcon = (
   </svg>
 )
 
-const DURATION = 600
-const SWIPE_THRESHOLD = 56
-const AUTOPLAY_MS = 5200
-const PAGE_LEAVE_MS = 820
-const MORPH_OPEN_MS = 720
-const PANEL_OPTICS = { dispersion: 0 }
-
-function sectionFromHash(): SectionId | null {
-  if (typeof window === 'undefined') return null
-  const match = window.location.hash.match(/^#\/([a-z]+)$/)
-  if (!match) return null
-  return SECTIONS.some((section) => section.id === match[1]) ? (match[1] as SectionId) : null
-}
-
-/** Where an element sits inside the panel, in the panel's own CSS pixels. */
-function localPoint(el: HTMLElement, panel: HTMLElement) {
-  const rect = el.getBoundingClientRect()
-  const box = panel.getBoundingClientRect()
-  const scaleX = box.width / Math.max(1, panel.offsetWidth)
-  const scaleY = box.height / Math.max(1, panel.offsetHeight)
-  return {
-    x: (rect.left - box.left - panel.clientLeft) / scaleX,
-    y: (rect.top - box.top - panel.clientTop) / scaleY,
-  }
-}
-
 const prevIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M14.5 5.5 8 12l6.5 6.5" />
@@ -107,8 +94,41 @@ const nextIcon = (
   </svg>
 )
 
+const DURATION = 580
+const SWIPE_THRESHOLD = 56
+const AUTOPLAY_MS = 5200
+const PAGE_OPEN_MS = 700
+const PAGE_LEAVE_MS = 720
+const MORPH_OPEN_MS = 720
+const MORPH_CLOSE_MS = 680
+
+function sectionFromHash(): SectionId | null {
+  if (typeof window === 'undefined') return null
+  const match = window.location.hash.match(/^#\/([a-z]+)$/)
+  if (!match) return null
+  return SECTIONS.some((section) => section.id === match[1]) ? (match[1] as SectionId) : null
+}
+
+function useCoarsePointer() {
+  const [coarse, setCoarse] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(pointer: coarse)')
+    const sync = () => setCoarse(query.matches)
+    sync()
+    query.addEventListener?.('change', sync)
+    return () => query.removeEventListener?.('change', sync)
+  }, [])
+  return coarse
+}
+
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** Phones and narrow screens: the sheet itself carries the transition (no flying title over text). */
+function simpleSheetTransition() {
+  return typeof window !== 'undefined' &&
+    (window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(pointer: coarse)').matches)
 }
 
 /** 0 = active, 1 = next, -1 = previous, 2 = far side of the ring. */
@@ -117,12 +137,31 @@ function ringOffset(slideIndex: number, activeIndex: number) {
   return offset > COUNT / 2 ? offset - COUNT : offset
 }
 
+function pointOf(el: Element | null) {
+  if (!el) return null
+  const rect = el.getBoundingClientRect()
+  return { x: rect.left, y: rect.top }
+}
+
+/** The page sheet starts as the exact menu slab and unfolds to the full viewport. */
+function slabClip(panel: HTMLElement | null) {
+  if (!panel) return 'inset(0 0 0 0 round 0px)'
+  const rect = panel.getBoundingClientRect()
+  const radius = getComputedStyle(panel).borderTopLeftRadius || '32px'
+  const top = Math.max(0, rect.top)
+  const left = Math.max(0, rect.left)
+  const right = Math.max(0, window.innerWidth - rect.right)
+  const bottom = Math.max(0, window.innerHeight - rect.bottom)
+  return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${radius})`
+}
+
 export function PortfolioMenu() {
+  const initialPage = useRef<SectionId | null>(sectionFromHash())
+  const coarsePointer = useCoarsePointer()
   const [index, setIndex] = useState(0)
   // Track position: 0 = cloned last slide, 1..4 = real slides, 5 = cloned first slide.
   const [pos, setPos] = useState(1)
   const [snap, setSnap] = useState(false)
-  const [pulse, setPulse] = useState(0)
   const [drag, setDrag] = useState({ active: false, x: 0 })
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible',
@@ -132,22 +171,38 @@ export function PortfolioMenu() {
     const host = document.getElementById('portfolio-ui')
     return host ? host.classList.contains('is-open') : true
   })
-  const [page, setPage] = useState<SectionId | null>(() => sectionFromHash())
-  const [pageShown, setPageShown] = useState<SectionId | null>(() => sectionFromHash())
+  const [page, setPage] = useState<SectionId | null>(initialPage.current)
+  const [pageShown, setPageShown] = useState<SectionId | null>(initialPage.current)
+  const [settled, setSettled] = useState(!!initialPage.current)
   const [morphText, setMorphText] = useState<string | null>(null)
+  // Section → section (next button) transition: old page eases out, new page rises in.
+  const [switchPhase, setSwitchPhase] = useState<'idle' | 'out' | 'in'>('idle')
 
   const animating = useRef(false)
   const suppressClick = useRef(false)
   const timer = useRef<number | null>(null)
-  const closeTimer = useRef<number | null>(null)
+  const settleTimer = useRef<number | null>(null)
+  const leaveTimer = useRef<number | null>(null)
   const morphTimer = useRef<number | null>(null)
+  const switchTimer = useRef<number | null>(null)
   const raf = useRef<number | null>(null)
   const pointer = useRef<{ id: number; x: number; dragged: boolean } | null>(null)
   const panelRef = useRef<HTMLElement>(null)
+  const layerRef = useRef<HTMLDivElement>(null)
   const morphRef = useRef<HTMLHeadingElement>(null)
+  // Morph positions are viewport coordinates: fixed title glides over panel + page sheet.
   const morphFrom = useRef<{ x: number; y: number } | null>(null)
   const morphTo = useRef<{ x: number; y: number } | null>(null)
   const morphPhase = useRef<'idle' | 'open' | 'close'>('idle')
+  const initialLayerMount = useRef(!!initialPage.current)
+  const layerAnimated = useRef(false)
+
+  const clearTimers = () => {
+    if (settleTimer.current) { window.clearTimeout(settleTimer.current); settleTimer.current = null }
+    if (leaveTimer.current) { window.clearTimeout(leaveTimer.current); leaveTimer.current = null }
+    if (morphTimer.current) { window.clearTimeout(morphTimer.current); morphTimer.current = null }
+    if (switchTimer.current) { window.clearTimeout(switchTimer.current); switchTimer.current = null }
+  }
 
   useEffect(() => {
     const onVisibility = () => setPageVisible(document.visibilityState === 'visible')
@@ -155,57 +210,73 @@ export function PortfolioMenu() {
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
       if (timer.current) window.clearTimeout(timer.current)
-      if (closeTimer.current) window.clearTimeout(closeTimer.current)
+      if (settleTimer.current) window.clearTimeout(settleTimer.current)
+      if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
       if (morphTimer.current) window.clearTimeout(morphTimer.current)
+      if (switchTimer.current) window.clearTimeout(switchTimer.current)
       if (raf.current) window.cancelAnimationFrame(raf.current)
     }
   }, [])
 
-  // Follow the glass while the panel stretches into a page.
+  // React → hero.html: the 3D hero hides while a sheet covers it and the mission
+  // starts only once the projects sheet has settled.
   useEffect(() => {
-    if (panelRef.current) followGlass(panelRef.current)
-  }, [page, menuOpen])
+    window.dispatchEvent(new CustomEvent('portfolio:page', { detail: { id: page, settled } }))
+  }, [page, settled])
 
-  // Keep one title alive while the slab grows: it glides from the menu slide to the page header.
+  // Animate the page sheet: unfold from the slab rect on open, fold back on close.
   useLayoutEffect(() => {
-    const panel = panelRef.current
-    const title = morphRef.current
-    if (!panel || !title) return
+    const layer = layerRef.current
+    if (!layer) return
     const reduce = prefersReducedMotion()
-    if (page && pageShown && morphPhase.current === 'open') {
-      const pageEl = panel.querySelector<HTMLElement>('.portfolio-page')
-      const pageTitle = panel.querySelector<HTMLElement>('.portfolio-page__title')
-      const from = morphFrom.current
-      if (!from || !pageEl || !pageTitle) return
-      // Measure against the page box so its own entrance transform cancels out.
-      const pageRect = pageEl.getBoundingClientRect()
-      const titleRect = pageTitle.getBoundingClientRect()
-      const scaleX = pageRect.width / Math.max(1, pageEl.offsetWidth)
-      const scaleY = pageRect.height / Math.max(1, pageEl.offsetHeight)
-      const to = {
-        x: (titleRect.left - pageRect.left) / scaleX,
-        y: (titleRect.top - pageRect.top) / scaleY,
+    if (page && pageShown) {
+      if (initialLayerMount.current) {
+        initialLayerMount.current = false
+        layerAnimated.current = true
+        layer.style.transition = 'none'
+        layer.style.clipPath = ''
+        raf.current = window.requestAnimationFrame(() => { layer.style.transition = '' })
+        return
       }
-      morphTo.current = to
-      title.style.transition = 'none'
-      title.style.transform = `translate3d(${from.x}px, ${from.y}px, 0)`
-      void title.offsetWidth
-      title.style.transition = reduce ? 'none' : 'transform 640ms cubic-bezier(0.22, 1, 0.36, 1) 30ms'
-      title.style.transform = `translate3d(${to.x}px, ${to.y}px, 0)`
-      morphPhase.current = 'idle'
-    } else if (!page && pageShown && morphPhase.current === 'close') {
-      const from = morphTo.current ?? morphFrom.current
-      const to = morphFrom.current
-      if (!from || !to) return
-      title.style.transition = 'none'
-      title.style.transform = `translate3d(${from.x}px, ${from.y}px, 0)`
-      void title.offsetWidth
-      title.style.transition = reduce ? 'none' : 'transform 760ms cubic-bezier(0.2, 1.03, 0.3, 1)'
-      title.style.transform = `translate3d(${to.x}px, ${to.y}px, 0)`
-      morphPhase.current = 'idle'
+      if (layerAnimated.current) return
+      layerAnimated.current = true
+      if (reduce) { layer.style.clipPath = ''; return }
+      layer.style.transition = 'none'
+      layer.style.clipPath = slabClip(panelRef.current)
+      void layer.offsetWidth
+      raf.current = window.requestAnimationFrame(() => {
+        layer.style.transition = ''
+        layer.style.clipPath = ''
+      })
+    } else if (!page && pageShown) {
+      layerAnimated.current = false
+      if (reduce) return
+      layer.style.clipPath = slabClip(panelRef.current)
     }
   }, [page, pageShown])
 
+  // Morph one title across the transition (menu slide ↔ page heading).
+  useLayoutEffect(() => {
+    const title = morphRef.current
+    if (!title || !morphText) return
+    const reduce = prefersReducedMotion()
+    if (reduce) { setMorphText(null); morphPhase.current = 'idle'; return }
+    const phase = morphPhase.current
+    if (phase === 'open' && !morphTo.current) {
+      morphTo.current = pointOf(layerRef.current?.querySelector('.portfolio-page__title') ?? null)
+    }
+    const from = phase === 'open' ? morphFrom.current : morphTo.current
+    const to = phase === 'open' ? morphTo.current : morphFrom.current
+    if (!from || !to) return
+    title.style.transition = 'none'
+    title.style.transform = `translate3d(${from.x.toFixed(1)}px, ${from.y.toFixed(1)}px, 0)`
+    void title.offsetWidth
+    title.style.transition = phase === 'open'
+      ? 'transform 660ms cubic-bezier(0.22, 1, 0.36, 1)'
+      : 'transform 680ms cubic-bezier(0.2, 1.03, 0.3, 1)'
+    title.style.transform = `translate3d(${to.x.toFixed(1)}px, ${to.y.toFixed(1)}px, 0)`
+    morphPhase.current = 'idle'
+  }, [morphText, page, pageShown])
 
   // The hero host toggles `.is-open` on #portfolio-ui after the phone tap.
   useEffect(() => {
@@ -222,17 +293,13 @@ export function PortfolioMenu() {
   const wasOpen = useRef(menuOpen)
   useEffect(() => {
     if (wasOpen.current && !menuOpen && page) {
-      if (closeTimer.current) {
-        window.clearTimeout(closeTimer.current)
-        closeTimer.current = null
-      }
-      if (morphTimer.current) {
-        window.clearTimeout(morphTimer.current)
-        morphTimer.current = null
-      }
+      clearTimers()
+      layerAnimated.current = false
       setPage(null)
       setPageShown(null)
+      setSettled(false)
       setMorphText(null)
+      setSwitchPhase('idle')
       morphPhase.current = 'idle'
       window.history.replaceState({}, '', window.location.pathname + window.location.search)
       window.dispatchEvent(new CustomEvent('portfolio:section', { detail: { id: null } }))
@@ -243,17 +310,13 @@ export function PortfolioMenu() {
   useEffect(() => {
     const sync = () => {
       const next = sectionFromHash()
-      if (closeTimer.current) {
-        window.clearTimeout(closeTimer.current)
-        closeTimer.current = null
-      }
-      if (morphTimer.current) {
-        window.clearTimeout(morphTimer.current)
-        morphTimer.current = null
-      }
+      clearTimers()
+      layerAnimated.current = false
       setPage(next)
       setPageShown(next)
+      setSettled(!!next)
       setMorphText(null)
+      setSwitchPhase('idle')
       morphPhase.current = 'idle'
     }
     window.addEventListener('popstate', sync)
@@ -270,7 +333,6 @@ export function PortfolioMenu() {
       setSnap(true)
       setIndex(nextIndex)
       setPos(normalizeTo ?? nextPos)
-      setPulse((value) => value + 1)
       raf.current = window.requestAnimationFrame(() => setSnap(false))
       return
     }
@@ -278,7 +340,6 @@ export function PortfolioMenu() {
     setSnap(false)
     setPos(nextPos)
     setIndex(nextIndex)
-    setPulse((value) => value + 1)
     timer.current = window.setTimeout(() => {
       animating.current = false
       if (normalizeTo !== undefined) {
@@ -308,13 +369,9 @@ export function PortfolioMenu() {
       if (target === index || animating.current) return
       const forward = (target - index + COUNT) % COUNT
       const backward = (index - target + COUNT) % COUNT
-      if (forward === 1 && index === COUNT - 1) {
-        goNext()
-      } else if (backward === 1 && index === 0) {
-        goPrev()
-      } else {
-        moveTo(target + 1, target)
-      }
+      if (forward === 1 && index === COUNT - 1) goNext()
+      else if (backward === 1 && index === 0) goPrev()
+      else moveTo(target + 1, target)
     },
     [goNext, goPrev, index, moveTo],
   )
@@ -322,61 +379,128 @@ export function PortfolioMenu() {
   const openSection = useCallback(
     (id: SectionId) => {
       if (page || pageShown) return
-      if (closeTimer.current) {
-        window.clearTimeout(closeTimer.current)
-        closeTimer.current = null
-      }
+      const reduce = prefersReducedMotion()
+      const simple = reduce || simpleSheetTransition()
       const panel = panelRef.current
-      const titleEl = panel?.querySelector<HTMLElement>('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__title')
       const section = SECTIONS.find((item) => item.id === id)
-      if (panel && titleEl && section) {
-        morphFrom.current = localPoint(titleEl, panel)
-        morphTo.current = null
-        morphPhase.current = 'open'
-        setMorphText(section.label)
+      if (!simple) {
+        const titleEl = panel?.querySelector<HTMLElement>('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__title')
+        const from = pointOf(titleEl ?? null)
+        if (from && section) {
+          morphFrom.current = from
+          morphTo.current = null
+          morphPhase.current = 'open'
+          setMorphText(section.label)
+        }
       } else {
         setMorphText(null)
         morphPhase.current = 'idle'
       }
+      clearTimers()
+      layerAnimated.current = false
+      setSwitchPhase('idle')
+      setSettled(false)
       setPage(id)
       setPageShown(id)
       window.history.pushState({ portfolioSection: id }, '', `#/${id}`)
       window.dispatchEvent(new CustomEvent('portfolio:section', { detail: { id } }))
-      if (morphTimer.current) window.clearTimeout(morphTimer.current)
-      // Once the title has reached the page, hand it back to the real heading so content can scroll.
-      morphTimer.current = window.setTimeout(() => {
-        morphTimer.current = null
-        morphPhase.current = 'idle'
-        setMorphText(null)
-      }, MORPH_OPEN_MS)
+      if (reduce) {
+        setSettled(true)
+      } else {
+        settleTimer.current = window.setTimeout(() => {
+          settleTimer.current = null
+          setSettled(true)
+        }, PAGE_OPEN_MS)
+        morphTimer.current = window.setTimeout(() => {
+          morphTimer.current = null
+          morphPhase.current = 'idle'
+          setMorphText(null)
+        }, MORPH_OPEN_MS)
+      }
     },
     [page, pageShown],
   )
 
+  const switchSection = useCallback(
+    (id: SectionId) => {
+      if (!page || page === id || switchPhase !== 'idle') return
+      const reduce = prefersReducedMotion()
+      clearTimers()
+      setMorphText(null)
+      morphPhase.current = 'idle'
+      morphFrom.current = null
+      morphTo.current = null
+      const targetIndex = SECTIONS.findIndex((section) => section.id === id)
+      if (targetIndex >= 0) {
+        animating.current = false
+        setSnap(true)
+        setIndex(targetIndex)
+        setPos(targetIndex + 1)
+        raf.current = window.requestAnimationFrame(() => setSnap(false))
+      }
+      window.history.pushState({ portfolioSection: id }, '', `#/${id}`)
+      window.dispatchEvent(new CustomEvent('portfolio:section', { detail: { id } }))
+      setPage(id)
+      if (reduce) {
+        setPageShown(id)
+        setSettled(true)
+        setSwitchPhase('idle')
+        return
+      }
+      // Let the current page ease out first, then swap in the new one with its entrance rise.
+      setSwitchPhase('out')
+      switchTimer.current = window.setTimeout(() => {
+        switchTimer.current = null
+        setPageShown(id)
+        setSettled(true)
+        setSwitchPhase('in')
+        switchTimer.current = window.setTimeout(() => {
+          switchTimer.current = null
+          setSwitchPhase('idle')
+        }, 660)
+      }, 170)
+    },
+    [page, switchPhase],
+  )
+
   const closeSection = useCallback(() => {
     if (!page) return
-    const panel = panelRef.current
-    const pageTitle = panel?.querySelector<HTMLElement>('.portfolio-page__title')
+    const reduce = prefersReducedMotion()
+    const simple = reduce || simpleSheetTransition()
     const section = SECTIONS.find((item) => item.id === page)
-    if (panel && pageTitle && section && morphFrom.current) {
-      if (morphTimer.current) {
-        window.clearTimeout(morphTimer.current)
-        morphTimer.current = null
-      }
-      morphTo.current = localPoint(pageTitle, panel)
+    const pageTitle = layerRef.current?.querySelector<HTMLElement>('.portfolio-page__title')
+    const menuTitle = panelRef.current?.querySelector<HTMLElement>('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__title')
+    clearTimers()
+    const to = pointOf(pageTitle ?? null)
+    const dest = pointOf(menuTitle ?? null)
+    const titleVisible = !!to && to.y > -12 && to.y < window.innerHeight - 12
+    setSwitchPhase('idle')
+    if (!simple && section && titleVisible && dest) {
+      // Fly the title from the open page back into the menu slab, ending on the
+      // real menu title's current position so the hand-off has no jump.
+      morphTo.current = to
+      morphFrom.current = dest
       morphPhase.current = 'close'
       setMorphText(section.label)
+      morphTimer.current = window.setTimeout(() => {
+        morphTimer.current = null
+        morphPhase.current = 'idle'
+        setMorphText(null)
+      }, MORPH_CLOSE_MS)
+    } else {
+      setMorphText(null)
+      morphPhase.current = 'idle'
     }
+    setSettled(false)
     setPage(null)
     window.history.replaceState({}, '', window.location.pathname + window.location.search)
     window.dispatchEvent(new CustomEvent('portfolio:section', { detail: { id: null } }))
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => {
-      closeTimer.current = null
+    leaveTimer.current = window.setTimeout(() => {
+      leaveTimer.current = null
       setPageShown(null)
       setMorphText(null)
       morphPhase.current = 'idle'
-    }, PAGE_LEAVE_MS)
+    }, reduce ? 60 : PAGE_LEAVE_MS)
   }, [page])
 
   useEffect(() => {
@@ -473,114 +597,103 @@ export function PortfolioMenu() {
   const isClosing = !isPage && pageShown !== null
 
   return (
-    <div className="portfolio-ui">
+    <div className={`portfolio-ui${morphText ? ' is-morphing' : ''}${isPage || isClosing ? ' is-page-mode' : ''}`}>
       <div aria-hidden="true" className="portfolio-backdrop">
         <span className="portfolio-dots" />
         <span className="portfolio-social-dots" />
       </div>
 
-      <section
-        ref={panelRef}
-        className={`portfolio-panel${drag.active ? ' is-dragging' : ''}${isPage ? ' is-page' : ''}${isClosing ? ' is-closing' : ''}${morphText ? ' is-morphing' : ''}`}
-        data-glass-host=""
-        aria-roledescription={isPage ? undefined : 'карусель'}
-        aria-label={isPage ? undefined : 'Меню портфолио'}
-        tabIndex={isPage ? -1 : 0}
-        onClick={isPage ? undefined : onPanelClick}
-        onKeyDown={isPage ? undefined : onPanelKeyDown}
-        onPointerDown={isPage ? undefined : onPointerDown}
-        onPointerMove={isPage ? undefined : onPointerMove}
-        onPointerUp={isPage ? undefined : endPointer}
-        onPointerCancel={isPage ? undefined : endPointer}
-      >
-        <GlassLayer material="clear" tint={0.04} pull={false} swell={false} pulse={pulse} optics={PANEL_OPTICS} except="#stage" />
-        <div className="portfolio-morph-clip" aria-hidden="true">
-          <h2 ref={morphRef} className="portfolio-morph-title">{morphText}</h2>
-        </div>
+      <div className="portfolio-slab">
+        <section
+          ref={panelRef}
+          className={`portfolio-panel${drag.active ? ' is-dragging' : ''}`}
+          data-glass-host=""
+          aria-roledescription={isPage ? undefined : 'карусель'}
+          aria-label={isPage ? undefined : 'Меню портфолио'}
+          tabIndex={isPage ? -1 : 0}
+          onClick={isPage ? undefined : onPanelClick}
+          onKeyDown={isPage ? undefined : onPanelKeyDown}
+          onPointerDown={isPage ? undefined : onPointerDown}
+          onPointerMove={isPage ? undefined : onPointerMove}
+          onPointerUp={isPage ? undefined : endPointer}
+          onPointerCancel={isPage ? undefined : endPointer}
+        >
+          <GlassLayer
+            material="clear"
+            tint={0.04}
+            pull={false}
+            swell={false}
+            optics={PANEL_OPTICS}
+            except="#stage"
+          />
 
-        <div className="portfolio-menu-layer" aria-hidden={isPage ? 'true' : undefined} inert={isPage || isClosing ? true : undefined}>
-          <div className="portfolio-counter" aria-hidden="true">
-            <span key={index} className="portfolio-counter__value">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-            <span className="portfolio-counter__total">/ {String(COUNT).padStart(2, '0')}</span>
-          </div>
+          <div
+            className="portfolio-menu-layer"
+            aria-hidden={isPage ? 'true' : undefined}
+            inert={isPage || isClosing ? true : undefined}
+          >
+            <div className="portfolio-counter" aria-hidden="true">
+              <span key={index} className="portfolio-counter__value">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span className="portfolio-counter__total">/ {String(COUNT).padStart(2, '0')}</span>
+            </div>
 
-          <div className="portfolio-viewport">
-            <div
-              className={`portfolio-track${snap ? ' is-snapping' : ''}`}
-              style={{ width: `${slots.length * 100}%`, transform: trackTransform }}
-            >
-              {slots.map((section, slot) => {
-                const slideIndex = slot === 0 ? COUNT - 1 : slot === COUNT + 1 ? 0 : slot - 1
-                const offset = ringOffset(slideIndex, index)
-                const clone = slot === 0 || slot === COUNT + 1
-                const hidden = clone || offset !== 0
-                return (
-                  <article
-                    key={`${section.id}-${slot}`}
-                    className="portfolio-slide"
-                    data-offset={offset}
-                    aria-hidden={hidden ? 'true' : undefined}
-                    aria-label={clone ? undefined : `${section.label}, ${slideIndex + 1} из ${COUNT}`}
-                    style={{ '--offset': offset } as CSSProperties}
-                  >
-                    <div className="portfolio-slide__content">
-                      <h2 className="portfolio-slide__title">{section.label}</h2>
-                      <p className="portfolio-slide__body">{section.body}</p>
-                    </div>
-                  </article>
-                )
-              })}
+            <div className="portfolio-viewport">
+              <div
+                className={`portfolio-track${snap ? ' is-snapping' : ''}`}
+                style={{ width: `${slots.length * 100}%`, transform: trackTransform }}
+              >
+                {slots.map((section, slot) => {
+                  const slideIndex = slot === 0 ? COUNT - 1 : slot === COUNT + 1 ? 0 : slot - 1
+                  const offset = ringOffset(slideIndex, index)
+                  const clone = slot === 0 || slot === COUNT + 1
+                  const hidden = clone || offset !== 0
+                  return (
+                    <article
+                      key={`${section.id}-${slot}`}
+                      className="portfolio-slide"
+                      data-offset={offset}
+                      aria-hidden={hidden ? 'true' : undefined}
+                      aria-label={clone ? undefined : `${section.label}, ${slideIndex + 1} из ${COUNT}`}
+                      style={{ '--offset': offset } as CSSProperties}
+                    >
+                      <div className="portfolio-slide__content">
+                        <h2 className="portfolio-slide__title">{section.label}</h2>
+                        <p className="portfolio-slide__body">{section.body}</p>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </div>
+
+            <nav className="portfolio-dots-nav" aria-label="Пункты меню">
+              {SECTIONS.map((section, i) => (
+                <button
+                  key={section.id}
+                  type="button"
+                  aria-current={i === index ? 'true' : undefined}
+                  aria-label={section.label}
+                  className={`portfolio-dot${i === index ? ' is-active' : ''}`}
+                  onClick={() => goTo(i)}
+                />
+              ))}
+            </nav>
+
+            <div className="portfolio-arrows">
+              <button type="button" className="menu-arrow" data-glass-host="" aria-label="Предыдущий пункт" onClick={goPrev}>
+                {!coarsePointer && <GlassLayer material="clear" tint={0.06} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+                {prevIcon}
+              </button>
+              <button type="button" className="menu-arrow" data-glass-host="" aria-label="Следующий пункт" onClick={goNext}>
+                {!coarsePointer && <GlassLayer material="clear" tint={0.06} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+                {nextIcon}
+              </button>
             </div>
           </div>
-
-          <nav className="portfolio-dots-nav" aria-label="Пункты меню">
-            {SECTIONS.map((section, i) => (
-              <button
-                key={section.id}
-                type="button"
-                aria-current={i === index ? 'true' : undefined}
-                aria-label={section.label}
-                className={`portfolio-dot${i === index ? ' is-active' : ''}`}
-                onClick={() => goTo(i)}
-              />
-            ))}
-          </nav>
-
-          <div className="portfolio-arrows">
-            <GlassButton
-              material="clear"
-              tint={0.08}
-              size="lg"
-              className="portfolio-arrow"
-              icon={prevIcon}
-              aria-label="Предыдущий пункт"
-              pull={false}
-              onClick={goPrev}
-            />
-            <GlassButton
-              material="clear"
-              tint={0.08}
-              size="lg"
-              className="portfolio-arrow"
-              icon={nextIcon}
-              aria-label="Следующий пункт"
-              pull={false}
-              onClick={goNext}
-            />
-          </div>
-        </div>
-
-        {pageShownSection && (
-          <PortfolioPage
-            section={pageShownSection}
-            index={pageShownIndex}
-            open={page === pageShownSection.id}
-            onBack={closeSection}
-          />
-        )}
-      </section>
+        </section>
+      </div>
 
       <div
         className={`portfolio-socials${isPage ? ' is-away' : ''}`}
@@ -591,16 +704,15 @@ export function PortfolioMenu() {
           <div key={social.id} className="portfolio-social-item" style={{ '--i': i } as CSSProperties}>
             <a
               className="portfolio-social"
+              data-glass-host=""
               href={social.href}
               target={social.external ? '_blank' : undefined}
               rel={social.external ? 'noreferrer noopener' : undefined}
               aria-label={`${social.title}: ${social.handle}`}
-              data-glass-host=""
             >
-              <GlassLayer material="clear" tint={0.04} pull={false} except="#stage" />
+              {!coarsePointer && <GlassLayer material="clear" tint={0.035} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
               <span className="portfolio-social__badge" aria-hidden="true">
                 {social.icon}
-                {social.online && <span className="portfolio-social__dot" />}
               </span>
               <span className="portfolio-social__text">
                 <span className="portfolio-social__title">{social.title}</span>
@@ -611,6 +723,28 @@ export function PortfolioMenu() {
           </div>
         ))}
       </div>
+
+      {pageShownSection && (
+        <div
+          ref={layerRef}
+          className={`portfolio-page-layer${isPage ? ' is-open' : ' is-closing'}${settled ? ' is-settled' : ''}${switchPhase === 'out' ? ' is-switching-out' : switchPhase === 'in' ? ' is-switching-in' : ''}`}
+          data-section={pageShownSection.id}
+        >
+          <PortfolioPage
+            key={pageShownSection.id}
+            section={pageShownSection}
+            index={pageShownIndex}
+            open={isPage}
+            glassControls={!coarsePointer}
+            onBack={closeSection}
+            onNavigate={switchSection}
+          />
+        </div>
+      )}
+
+      <h2 ref={morphRef} className="portfolio-morph-title" aria-hidden="true">{morphText}</h2>
+
+      <MascotDock glass={!coarsePointer} />
     </div>
   )
 }

@@ -1,10 +1,11 @@
 {
-  "startedAt": "2026-12-16T13:13:22.084Z",
+  "startedAt": "2026-12-17T09:51:08.483Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
     "intro",
     "menu",
+    "dock",
     "pages",
     "tv",
     "sofa",
@@ -14,88 +15,83 @@
     "perf"
   ],
   "summary": {
-    "total": 290,
-    "passed": 290,
+    "total": 278,
+    "passed": 278,
     "failed": 0,
-    "durationMs": 236344
+    "durationMs": 151301
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 612,
+      "fcp": 156,
       "lt": [
         {
-          "s": 121,
-          "d": 189
+          "s": 707,
+          "d": 196
         },
         {
-          "s": 467,
-          "d": 254
-        },
-        {
-          "s": 726,
-          "d": 141
-        },
-        {
-          "s": 948,
-          "d": 52
-        },
-        {
-          "s": 1602,
-          "d": 58
-        },
-        {
-          "s": 1822,
-          "d": 73
-        },
-        {
-          "s": 1895,
-          "d": 732
+          "s": 903,
+          "d": 113
         }
       ],
       "nav": {
-        "dcl": 310,
-        "load": 326
+        "dcl": 48,
+        "load": 48
       },
       "resources": [
         {
-          "name": "hero3d.js",
-          "size": 167686,
-          "duration": 72
-        },
-        {
-          "name": "mascot.glb",
-          "size": 2685831,
-          "duration": 683
-        },
-        {
-          "name": "phone.glb",
-          "size": 83826,
-          "duration": 42
-        },
-        {
-          "name": "red_button.glb",
-          "size": 45036,
-          "duration": 33
-        },
-        {
-          "name": "tv.glb",
-          "size": 8001,
-          "duration": 29
+          "name": "unbounded-cyrillic.woff2",
+          "size": 31760,
+          "duration": 3
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 45
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 28
+          "duration": 5
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 27
+          "duration": 4
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 5
+        },
+        {
+          "name": "hero3d.js",
+          "size": 167686,
+          "duration": 40
+        },
+        {
+          "name": "mascot.glb",
+          "size": 2685831,
+          "duration": 378
+        },
+        {
+          "name": "phone.glb",
+          "size": 83826,
+          "duration": 9
+        },
+        {
+          "name": "red_button.glb",
+          "size": 45036,
+          "duration": 5
+        },
+        {
+          "name": "tv.glb",
+          "size": 8001,
+          "duration": 3
+        },
+        {
+          "name": "portal_gun.glb",
+          "size": 78001,
+          "duration": 14
+        },
+        {
+          "name": "portal.glb",
+          "size": 306885,
+          "duration": 47
         }
       ],
       "canvas": [
@@ -103,102 +99,97 @@
         900
       ],
       "dpr": 1,
-      "loaderMs": 2684
+      "loaderMs": 1043
     },
     "load-mobile": {
-      "fcp": 264,
+      "fcp": 76,
       "lt": [
         {
-          "s": 77,
-          "d": 116
+          "s": 586,
+          "d": 134
         },
         {
-          "s": 347,
-          "d": 71
-        },
-        {
-          "s": 420,
-          "d": 119
-        },
-        {
-          "s": 745,
-          "d": 132
-        },
-        {
-          "s": 1183,
-          "d": 57
-        },
-        {
-          "s": 1368,
-          "d": 70
-        },
-        {
-          "s": 1467,
-          "d": 612
+          "s": 721,
+          "d": 73
         }
       ],
       "nav": {
-        "dcl": 193,
-        "load": 205
+        "dcl": 41,
+        "load": 42
       },
       "resources": [
         {
-          "name": "hero3d.js",
-          "size": 167686,
-          "duration": 79
-        },
-        {
-          "name": "mascot-mobile.glb",
-          "size": 2159766,
-          "duration": 596
-        },
-        {
-          "name": "phone.glb",
-          "size": 83826,
-          "duration": 37
-        },
-        {
-          "name": "red_button.glb",
-          "size": 45036,
-          "duration": 20
-        },
-        {
-          "name": "tv.glb",
-          "size": 8001,
-          "duration": 21
-        },
-        {
-          "name": "unbounded-latin.woff2",
-          "size": 51192,
-          "duration": 33
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 27
+          "name": "unbounded-cyrillic.woff2",
+          "size": 31760,
+          "duration": 5
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 22
+          "duration": 5
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 5
+        },
+        {
+          "name": "unbounded-latin.woff2",
+          "size": 51192,
+          "duration": 3
+        },
+        {
+          "name": "hero3d.js",
+          "size": 167686,
+          "duration": 46
+        },
+        {
+          "name": "mascot-mobile.glb",
+          "size": 2159766,
+          "duration": 269
+        },
+        {
+          "name": "red_button.glb",
+          "size": 45036,
+          "duration": 8
+        },
+        {
+          "name": "phone.glb",
+          "size": 83826,
+          "duration": 13
+        },
+        {
+          "name": "tv.glb",
+          "size": 8001,
+          "duration": 5
+        },
+        {
+          "name": "portal.glb",
+          "size": 306885,
+          "duration": 55
+        },
+        {
+          "name": "portal_gun.glb",
+          "size": 78001,
+          "duration": 16
         }
       ],
       "canvas": [
-        585,
-        1266
+        487,
+        1055
       ],
       "dpr": 3,
-      "loaderMs": 2104
+      "loaderMs": 817
     },
-    "suite-load-ms": 7566,
-    "intro-fall": {
-      "elapsedMs": 17550,
+    "suite-load-ms": 3032,
+    "intro-portal": {
+      "elapsedMs": 7328,
       "states": [
         "ready",
-        "falling",
-        "recovering",
-        "dusting",
-        "waving",
+        "portal_opening",
+        "portal_emerge",
+        "portal_closing",
+        "portal_stow",
         "talking",
         "intro_phone",
         "intro_hold",
@@ -207,13 +198,17 @@
         "talking",
         "idle"
       ],
-      "rootYspan": [
-        0,
-        2.04
+      "quotes": [
+        "Привет, я Виталий.",
+        "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
+        "Люблю живое движение, чистый код и скорость.",
+        "Давай покажу подробнее.",
+        "Сверху — меню: листай стрелками или свайпом.",
+        "А слева — способы связи, выбирай удобный."
       ]
     },
-    "intro-portal": {
-      "elapsedMs": 14734,
+    "intro-replay": {
+      "elapsedMs": 7015,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -228,151 +223,97 @@
         "idle"
       ]
     },
-    "suite-intro-ms": 37145,
-    "suite-menu-ms": 23848,
-    "suite-pages-ms": 55544,
-    "tv-wake": {
-      "elapsedMs": 2190,
+    "suite-intro-ms": 17007,
+    "suite-menu-ms": 16792,
+    "suite-dock-ms": 17224,
+    "suite-pages-ms": 27459,
+    "suite-tv-ms": 3257,
+    "sofa-disabled": {
       "states": [
-        "tv_stand",
-        "tv_return",
         "idle"
       ]
     },
-    "suite-tv-ms": 6716,
-    "sofa-story": {
-      "elapsedMs": 3955,
-      "states": [
-        "idle",
-        "sofa_phone",
-        "sofa_react",
-        "sofa_walk",
-        "sofa_sitdown",
-        "sofa_sit"
-      ]
-    },
-    "sofa-wake": {
-      "elapsedMs": 3332,
-      "states": [
-        "sofa_sit",
-        "sofa_stand",
-        "sofa_tap",
-        "sofa_put",
-        "sofa_return",
-        "idle"
-      ]
-    },
-    "suite-sofa-ms": 11629,
-    "suite-prank-ms": 8898,
-    "suite-responsive-ms": 47058,
-    "suite-reduced-ms": 11617,
+    "suite-sofa-ms": 4939,
+    "suite-prank-ms": 5086,
+    "suite-responsive-ms": 29826,
+    "suite-reduced-ms": 9167,
     "perf-mobile": {
-      "loaderMs": 3280,
-      "fcp": 316,
+      "loaderMs": 1344,
+      "fcp": 168,
       "longTasks": [
         {
-          "s": 505,
-          "d": 146
+          "s": 57,
+          "d": 83
         },
         {
-          "s": 658,
-          "d": 223
+          "s": 226,
+          "d": 53
         },
         {
-          "s": 888,
-          "d": 75
-        },
-        {
-          "s": 1155,
-          "d": 99
-        },
-        {
-          "s": 1272,
-          "d": 70
-        },
-        {
-          "s": 1343,
-          "d": 89
-        },
-        {
-          "s": 1437,
-          "d": 133
-        },
-        {
-          "s": 1673,
-          "d": 303
-        },
-        {
-          "s": 1980,
-          "d": 127
-        },
-        {
-          "s": 2264,
-          "d": 129
-        },
-        {
-          "s": 2393,
-          "d": 860
-        },
-        {
-          "s": 3487,
+          "s": 282,
           "d": 95
         },
         {
-          "s": 4392,
-          "d": 154
+          "s": 627,
+          "d": 124
         },
         {
-          "s": 4546,
-          "d": 235
+          "s": 922,
+          "d": 52
+        },
+        {
+          "s": 975,
+          "d": 144
+        },
+        {
+          "s": 1120,
+          "d": 167
+        },
+        {
+          "s": 2221,
+          "d": 55
         }
       ],
       "idle": {
-        "frames": 36,
-        "avg": 67.1,
-        "p95": 133.4,
-        "max": 200
+        "frames": 144,
+        "avg": 16.7,
+        "p95": 16.7,
+        "max": 16.8
       },
-      "mission": {
-        "frames": 31,
-        "avg": 77.4,
-        "p95": 116.7,
-        "max": 150.1
-      },
-      "expanded": {
-        "frames": 32,
-        "avg": 72.4,
-        "p95": 116.7,
-        "max": 133.3
+      "projectsPage": {
+        "frames": 144,
+        "avg": 16.7,
+        "p95": 16.7,
+        "max": 16.8
       },
       "canvas": [
-        448,
-        970
+        487,
+        1055
       ],
-      "totalTransfer": 3365908,
+      "totalTransfer": 3373064,
       "host": {
-        "baselineAvgFrameMs": 70.8,
-        "hostBusy": true,
-        "idleLimitMs": 127.4,
-        "workLimitMs": 169.9,
-        "taskLimitMs": 1484,
-        "taskCountLimit": 43
+        "baselineAvgFrameMs": 16.7,
+        "hostBusy": false,
+        "idleLimitMs": 22.2,
+        "workLimitMs": 25,
+        "taskLimitMs": 350,
+        "taskCountLimit": 10
       }
     },
     "perf-desktop": {
       "hover": {
-        "frames": 49,
-        "avg": 50,
-        "p95": 116.6,
-        "max": 316.7
+        "frames": 140,
+        "avg": 17.1,
+        "p95": 16.8,
+        "max": 66.7
       },
       "host": {
-        "baselineAvgFrameMs": 87,
-        "hostBusy": true,
-        "hoverLimitMs": 191.4
+        "baselineAvgFrameMs": 16.7,
+        "hostBusy": false,
+        "hoverLimitMs": 22.2
       }
     },
-    "suite-perf-ms": 26323
+    "suite-perf-ms": 17512
   },
   "failures": [],
   "results": [
@@ -396,13 +337,25 @@
     },
     {
       "suite": "load",
-      "name": "desktop: loader uses the inlined display font",
+      "name": "desktop: loader uses the local Unbounded display font",
       "ok": true,
       "details": ""
     },
     {
       "suite": "load",
       "name": "desktop: loader slab is painted on screen",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "load",
+      "name": "desktop: page title names Виталий",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "load",
+      "name": "desktop: no Чиби/Chibi branding on load",
       "ok": true,
       "details": ""
     },
@@ -438,7 +391,7 @@
     },
     {
       "suite": "load",
-      "name": "desktop: fall entry does not preload the portal",
+      "name": "desktop: portal entry preloads portal + gun props",
       "ok": true,
       "details": ""
     },
@@ -504,13 +457,25 @@
     },
     {
       "suite": "load",
-      "name": "mobile: loader uses the inlined display font",
+      "name": "mobile: loader uses the local Unbounded display font",
       "ok": true,
       "details": ""
     },
     {
       "suite": "load",
       "name": "mobile: loader slab is painted on screen",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "load",
+      "name": "mobile: page title names Виталий",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "load",
+      "name": "mobile: no Чиби/Chibi branding on load",
       "ok": true,
       "details": ""
     },
@@ -546,7 +511,7 @@
     },
     {
       "suite": "load",
-      "name": "mobile: fall entry does not preload the portal",
+      "name": "mobile: portal entry preloads portal + gun props",
       "ok": true,
       "details": ""
     },
@@ -564,7 +529,7 @@
     },
     {
       "suite": "load",
-      "name": "mobile: canvas is capped at 1.5x DPR",
+      "name": "mobile: canvas is capped at 1.25x DPR",
       "ok": true,
       "details": ""
     },
@@ -589,126 +554,6 @@
     {
       "suite": "load",
       "name": "mobile: zero failed requests",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"falling\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"recovering\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"dusting\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"waving\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"talking\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"intro_phone\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"intro_hold\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"intro_tap\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"intro_put\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reaches state \"idle\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro states arrive in order",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro drops the mascot from above (rootY > 0.5)",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro lands the mascot on the floor (rootY back to 0)",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro opens the menu with 4 slides",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro reveals the 3 contact cards",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "fall intro ends in idle jersey state",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "loader is removed after launch",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "intro menu: layout width stays 1100px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "intro menu: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "intro",
-      "name": "idle mascot follows the cursor with his head",
       "ok": true,
       "details": ""
     },
@@ -744,13 +589,181 @@
     },
     {
       "suite": "intro",
+      "name": "portal intro reaches state \"intro_phone\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "portal intro reaches state \"intro_hold\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "portal intro reaches state \"intro_tap\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "portal intro reaches state \"intro_put\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
       "name": "portal intro reaches state \"idle\"",
       "ok": true,
       "details": ""
     },
     {
       "suite": "intro",
-      "name": "replay switches entry to portal and returns to idle menu",
+      "name": "portal intro states arrive in order",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "portal-only intro never uses the removed fall entrance",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro line \"Привет, я Виталий.…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro line \"Внедряю интерфейсы и делаю 3…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro line \"Люблю живое движение, чистый…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro line \"Давай покажу подробнее.…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro opens the menu with 4 slides",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro reveals the 3 contact cards",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro ends in idle jersey state with portal entry",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "no Чиби/Chibi branding is visible after intro",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "loader is removed after launch",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro menu: layout width stays 1100px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro menu: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "idle mascot follows the cursor with his head",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"portal_opening\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"portal_emerge\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"portal_closing\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"portal_stow\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"talking\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"intro_phone\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"intro_tap\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"intro_put\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay portal intro reaches state \"idle\"",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay never uses the removed fall entrance",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "replay keeps the portal entry and returns to idle menu",
       "ok": true,
       "details": ""
     },
@@ -781,6 +794,12 @@
     {
       "suite": "intro",
       "name": "intro flow has zero failed requests",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "menu",
+      "name": "desktop: liquid-glass layer renders on the slab and every menu control",
       "ok": true,
       "details": ""
     },
@@ -894,6 +913,12 @@
     },
     {
       "suite": "menu",
+      "name": "mobile: one WebGL glass layer on the slab, CSS glass on small controls (lighter boot)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "menu",
       "name": "mobile: 4 dots, 3 contact icons and 2 arrows are shown",
       "ok": true,
       "details": ""
@@ -953,14 +978,224 @@
       "details": ""
     },
     {
+      "suite": "dock",
+      "name": "desktop: face orb sits in the bottom-right corner with the mascot face",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: dock starts closed with Игра and Чат in the accessible list",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: bubble labels read Игра and Чат",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: orb opens the action list upward",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: two round glass bubbles stack above the orb",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: game bubble sits above chat bubble",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: labels are visible beside the bubbles",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: action order is game then chat",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: choosing Игра closes the stack and shows a toast",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: toast fades away by itself",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: choosing Чат shows its own toast",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: Escape closes the dock",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: clicking outside closes the dock",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop dock: layout width stays 1440px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop dock: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dock desktop has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: face orb sits in the bottom-right corner with the mascot face",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: dock starts closed with Игра and Чат in the accessible list",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: bubble labels read Игра and Чат",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: orb opens the action list upward",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: two round glass bubbles stack above the orb",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: game bubble sits above chat bubble",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: labels are visible beside the bubbles",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: action order is game then chat",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: choosing Игра closes the stack and shows a toast",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: toast fades away by itself",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: choosing Чат shows its own toast",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: Escape closes the dock",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: clicking outside closes the dock",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: dock orb does not overlap the contact icons",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile dock: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile dock: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dock mobile has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
       "suite": "pages",
-      "name": "section \"about\": page opens full-height with its title",
+      "name": "section \"about\": full-screen sheet opens with its title in place of the slab",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section \"about\": slab is not stretched and the 3D hero is covered",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
       "name": "section \"about\": contacts slide away and become inert",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section \"about\": editorial content is rendered",
       "ok": true,
       "details": ""
     },
@@ -984,19 +1219,31 @@
     },
     {
       "suite": "pages",
-      "name": "section \"about\": back returns to the menu",
+      "name": "section \"about\": back returns to the menu with the mascot visible",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "section \"background\": page opens full-height with its title",
+      "name": "section \"background\": full-screen sheet opens with its title in place of the slab",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section \"background\": slab is not stretched and the 3D hero is covered",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
       "name": "section \"background\": contacts slide away and become inert",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section \"background\": editorial content is rendered",
       "ok": true,
       "details": ""
     },
@@ -1020,19 +1267,31 @@
     },
     {
       "suite": "pages",
-      "name": "section \"background\": back returns to the menu",
+      "name": "section \"background\": back returns to the menu with the mascot visible",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "section \"stack\": page opens full-height with its title",
+      "name": "section \"stack\": full-screen sheet opens with its title in place of the slab",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section \"stack\": slab is not stretched and the 3D hero is covered",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
       "name": "section \"stack\": contacts slide away and become inert",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section \"stack\": editorial content is rendered",
       "ok": true,
       "details": ""
     },
@@ -1056,313 +1315,91 @@
     },
     {
       "suite": "pages",
-      "name": "section \"stack\": back returns to the menu",
+      "name": "section \"stack\": back returns to the menu with the mascot visible",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "projects: mission mode starts with the rope scene",
+      "name": "next-section button starts the liquid page-swap animation",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "projects: mascot wears the black sweater",
+      "name": "next-section button switches background → stack in place",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "projects: rope descent auto-progresses",
+      "name": "projects: full-screen sheet, slab not grown, 3D stage stays covered",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "projects: all 6 projects are listed",
+      "name": "projects: rope mission is disabled (no mission state, no speech bubble)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "projects: project names and order",
+      "name": "projects: all 6 always-open cards are listed",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "projects: all tabs start closed",
+      "name": "projects: card titles and order",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 1: expands and collapses the others",
+      "name": "projects: all data is visible on every card (no accordion, no clipped text)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 1: cover image loads",
+      "name": "projects: every card links safely to its live site",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 1: host, link and safety attributes are correct",
+      "name": "projects: six refractive glass links are ready",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 1: scope, summary and stack are filled",
+      "name": "projects: six cards fit one 1440×900 screen without vertical scroll",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 1: mission bubble appears inside the viewport",
+      "name": "projects: next-section button is visible on screen and points to background",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 1 expanded: layout width stays 1440px",
+      "name": "projects cards page: layout width stays 1440px",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 1 expanded: no horizontal overflow",
+      "name": "projects cards page: no horizontal overflow",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "project 2: expands and collapses the others",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 2: cover image loads",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 2: host, link and safety attributes are correct",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 2: scope, summary and stack are filled",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 2: mission bubble appears inside the viewport",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 2 expanded: layout width stays 1440px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 2 expanded: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 3: expands and collapses the others",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 3: cover image loads",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 3: host, link and safety attributes are correct",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 3: scope, summary and stack are filled",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 3: mission bubble appears inside the viewport",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 3 expanded: layout width stays 1440px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 3 expanded: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 4: expands and collapses the others",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 4: cover image loads",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 4: host, link and safety attributes are correct",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 4: scope, summary and stack are filled",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 4: mission bubble appears inside the viewport",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 4 expanded: layout width stays 1440px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 4 expanded: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 5: expands and collapses the others",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 5: cover image loads",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 5: host, link and safety attributes are correct",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 5: scope, summary and stack are filled",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 5: mission bubble appears inside the viewport",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 5 expanded: layout width stays 1440px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 5 expanded: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 6: expands and collapses the others",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 6: cover image loads",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 6: host, link and safety attributes are correct",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 6: scope, summary and stack are filled",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 6: mission bubble appears inside the viewport",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 6 expanded: layout width stays 1440px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "project 6 expanded: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "projects: back triggers the mission-done climb",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "projects: page closes after the climb",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "projects: mascot returns in jersey and says the return line",
+      "name": "projects: back closes directly to the menu with the mascot visible in jersey",
       "ok": true,
       "details": ""
     },
@@ -1386,73 +1423,49 @@
     },
     {
       "suite": "pages",
-      "name": "mobile: mascot keeps the same small size in the projects mission as in the menu",
+      "name": "mobile projects: mission stays off and the stage stays hidden behind the sheet",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "mobile projects page (closed tabs): layout width stays 390px",
+      "name": "mobile projects: floating dock is hidden on section pages",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "mobile projects page (closed tabs): no horizontal overflow",
+      "name": "mobile projects: heading and cards are left aligned with the page grid",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "mobile project Golden Motors: expands with its screenshot",
+      "name": "mobile projects: six always-open photo → title → description cards fit the 390px sheet",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "mobile project Golden Motors: stays inside the 390px panel",
+      "name": "mobile projects: page is scrollable with next section visible at the end",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "mobile project Golden Motors expanded: layout width stays 390px",
+      "name": "mobile projects page: layout width stays 390px",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "mobile project Golden Motors expanded: no horizontal overflow",
+      "name": "mobile projects page: no horizontal overflow",
       "ok": true,
       "details": ""
     },
     {
       "suite": "pages",
-      "name": "mobile project Автобус 1: expands with its screenshot",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "mobile project Автобус 1: stays inside the 390px panel",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "mobile project Автобус 1 expanded: layout width stays 390px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "mobile project Автобус 1 expanded: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "pages",
-      "name": "mobile: Escape starts the mission climb",
+      "name": "mobile: Escape closes the page directly back to the menu and returns the dock",
       "ok": true,
       "details": ""
     },
@@ -1464,49 +1477,25 @@
     },
     {
       "suite": "tv",
-      "name": "tv: restored visitor starts straight in the couch + TV scene",
+      "name": "tv scene disabled: restored=tv falls back to calm idle with the menu",
       "ok": true,
       "details": ""
     },
     {
       "suite": "tv",
-      "name": "tv: couch and TV assets are loaded before the scene starts",
+      "name": "restored idle fallback: layout width stays 1200px",
       "ok": true,
       "details": ""
     },
     {
       "suite": "tv",
-      "name": "tv scene: layout width stays 1200px",
+      "name": "restored idle fallback: no horizontal overflow",
       "ok": true,
       "details": ""
     },
     {
       "suite": "tv",
-      "name": "tv scene: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "tv",
-      "name": "tv: waking sequence reaches \"tv_stand\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "tv",
-      "name": "tv: waking sequence reaches \"tv_return\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "tv",
-      "name": "tv: waking sequence reaches \"idle\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "tv",
-      "name": "tv: mascot gets up, returns to centre and says the wake line",
+      "name": "tv scene disabled: clicking the mascot does not start couch/TV watching",
       "ok": true,
       "details": ""
     },
@@ -1524,79 +1513,25 @@
     },
     {
       "suite": "sofa",
-      "name": "sofa: idle story reaches \"sofa_phone\"",
+      "name": "sofa story disabled: idle timer never starts the phone/armchair sequence",
       "ok": true,
       "details": ""
     },
     {
       "suite": "sofa",
-      "name": "sofa: idle story reaches \"sofa_react\"",
+      "name": "sofa: menu stays open and calm",
       "ok": true,
       "details": ""
     },
     {
       "suite": "sofa",
-      "name": "sofa: idle story reaches \"sofa_walk\"",
+      "name": "idle with sofa story disabled: layout width stays 1200px",
       "ok": true,
       "details": ""
     },
     {
       "suite": "sofa",
-      "name": "sofa: idle story reaches \"sofa_sitdown\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa: idle story reaches \"sofa_sit\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa story: layout width stays 1200px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa story: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa: poke wakes him through \"sofa_stand\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa: poke wakes him through \"sofa_tap\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa: poke wakes him through \"sofa_put\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa: poke wakes him through \"sofa_return\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa: poke wakes him through \"idle\"",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "sofa",
-      "name": "sofa: he returns to centre in jersey with the wake line",
+      "name": "idle with sofa story disabled: no horizontal overflow",
       "ok": true,
       "details": ""
     },
@@ -1698,19 +1633,7 @@
     },
     {
       "suite": "responsive",
-      "name": "mobile-360 expanded project: layout width stays 360px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "mobile-360 expanded project: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "mobile-360: expanded project stays inside the panel",
+      "name": "mobile-360: six project cards stay inside the page sheet with unclipped text",
       "ok": true,
       "details": ""
     },
@@ -1758,19 +1681,7 @@
     },
     {
       "suite": "responsive",
-      "name": "mobile-390 expanded project: layout width stays 390px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "mobile-390 expanded project: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "mobile-390: expanded project stays inside the panel",
+      "name": "mobile-390: six project cards stay inside the page sheet with unclipped text",
       "ok": true,
       "details": ""
     },
@@ -1818,19 +1729,7 @@
     },
     {
       "suite": "responsive",
-      "name": "tablet-768 expanded project: layout width stays 768px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "tablet-768 expanded project: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "tablet-768: expanded project stays inside the panel",
+      "name": "tablet-768: six project cards stay inside the page sheet with unclipped text",
       "ok": true,
       "details": ""
     },
@@ -1878,19 +1777,7 @@
     },
     {
       "suite": "responsive",
-      "name": "desktop-1024 expanded project: layout width stays 1024px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "desktop-1024 expanded project: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "desktop-1024: expanded project stays inside the panel",
+      "name": "desktop-1024: six project cards stay inside the page sheet with unclipped text",
       "ok": true,
       "details": ""
     },
@@ -1938,19 +1825,7 @@
     },
     {
       "suite": "responsive",
-      "name": "desktop-1440 expanded project: layout width stays 1440px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "desktop-1440 expanded project: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "desktop-1440: expanded project stays inside the panel",
+      "name": "desktop-1440: six project cards stay inside the page sheet with unclipped text",
       "ok": true,
       "details": ""
     },
@@ -1998,19 +1873,7 @@
     },
     {
       "suite": "responsive",
-      "name": "desktop-1920 expanded project: layout width stays 1920px",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "desktop-1920 expanded project: no horizontal overflow",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "responsive",
-      "name": "desktop-1920: expanded project stays inside the panel",
+      "name": "desktop-1920: six project cards stay inside the page sheet with unclipped text",
       "ok": true,
       "details": ""
     },
@@ -2028,19 +1891,31 @@
     },
     {
       "suite": "reduced",
+      "name": "reduced motion: dock bubble transition is disabled",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "reduced",
       "name": "reduced motion: carousel does not auto-advance",
       "ok": true,
       "details": ""
     },
     {
       "suite": "reduced",
-      "name": "reduced motion: page entrance animation is disabled",
+      "name": "reduced motion: page sheet transition and entrance animations are disabled",
       "ok": true,
       "details": ""
     },
     {
       "suite": "reduced",
-      "name": "reduced motion: mission starts already in its final position",
+      "name": "reduced motion: projects page opens instantly without mission and stays covered",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "reduced",
+      "name": "reduced motion: next-section swaps immediately without the swap animation",
       "ok": true,
       "details": ""
     },
@@ -2064,31 +1939,25 @@
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 70.8ms/frame; limit scaled to 127ms)",
+      "name": "perf mobile (4x CPU): idle menu holds ≥45 fps",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): mission page holds host-relative ≥40 fps",
+      "name": "perf mobile (4x CPU): projects page holds ≥40 fps",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): expanded project holds host-relative ≥40 fps",
+      "name": "perf mobile (4x CPU): no long task over 350ms",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): no long task over 1484ms",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "perf",
-      "name": "perf mobile (4x CPU): fewer than 43 long tasks during load",
+      "name": "perf mobile (4x CPU): fewer than 10 long tasks during load",
       "ok": true,
       "details": ""
     },
@@ -2106,7 +1975,7 @@
     },
     {
       "suite": "perf",
-      "name": "perf desktop: menu glass stays smooth under the pointer (host-relative)",
+      "name": "perf desktop: menu glass stays smooth under the pointer (≥45 fps)",
       "ok": true,
       "details": ""
     },

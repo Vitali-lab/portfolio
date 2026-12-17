@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { GlassButton } from '@/components/liquid-glass'
+import { GlassLayer } from '@/components/liquid-glass'
+import { SOFT_OPTICS } from './glass-optics'
 import bigfood from '@/assets/bigfood-1.jpg'
 import golden from '@/assets/golden-1.jpg'
 import karma from '@/assets/karma.jpg'
@@ -10,12 +10,6 @@ import avtobus from '@/assets/avtobus.jpg'
 const openIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M7 17 17 7M8 7h9v9" />
-  </svg>
-)
-
-const chevronIcon = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m6 9 6 6 6-6" />
   </svg>
 )
 
@@ -100,74 +94,42 @@ const PROJECTS: Project[] = [
   },
 ]
 
-export function ProjectsCase() {
-  const [active, setActive] = useState<number | null>(null)
-
+export function ProjectsCase({ glassControls = true }: { glassControls?: boolean }) {
   return (
-    <div className="projects-stack">
-      {PROJECTS.map((project, index) => {
-        const open = active === index
-        const headId = `project-head-${project.id}`
-        const bodyId = `project-body-${project.id}`
+    <div className="projects-grid">
+      {PROJECTS.map((project, index) => (
+        <article key={project.id} className="project-card glass-card">
+          <figure className="project-card__cover">
+            <img src={project.cover} alt={project.alt} width={1280} height={900} loading="lazy" decoding="async" />
+          </figure>
 
-        return (
-          <section key={project.id} className={`project-item${open ? ' is-open' : ''}`}>
-            <button
-              type="button"
-              id={headId}
-              className="project-item__head"
-              aria-expanded={open}
-              aria-controls={bodyId}
-              onClick={() => setActive(open ? null : index)}
-            >
-              <span className="project-item__idx" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-              <span className="project-item__name">{project.title}</span>
-              <span className="project-item__tag">{project.tag}</span>
-              <span className="project-item__toggle" aria-hidden="true">{chevronIcon}</span>
-            </button>
-
-            <div
-              id={bodyId}
-              className="project-item__body"
-              role="region"
-              aria-labelledby={headId}
-              aria-hidden={open ? undefined : 'true'}
-              inert={open ? undefined : true}
-            >
-              <div className="project-item__clip">
-                <div className="project-item__content">
-                  <figure className="project-item__cover">
-                    <img src={project.cover} alt={project.alt} width={1280} height={900} loading="lazy" decoding="async" />
-                  </figure>
-
-                  <div className="project-item__info">
-                    <p className="project-item__scope">сайт с нуля · разработка под ключ</p>
-                    <p className="project-item__summary">{project.summary}</p>
-                    <p className="project-item__stack">{project.stack}</p>
-
-                    <div className="project-item__foot">
-                      <span className="project-item__host">{project.host}</span>
-                      <GlassButton
-                        asChild
-                        material="clear"
-                        tint={0.04}
-                        size="md"
-                        pull={false}
-                        icon={openIcon}
-                        className="project-item__link"
-                      >
-                        <a href={project.href} target="_blank" rel="noopener noreferrer" aria-label={`${project.title} — открыть сайт`}>
-                          открыть сайт
-                        </a>
-                      </GlassButton>
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <div className="project-card__body">
+            <div className="project-card__top">
+              <span className="project-card__idx" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <span className="project-card__tag">{project.tag}</span>
             </div>
-          </section>
-        )
-      })}
+            <h2 className="project-card__title">{project.title}</h2>
+            <p className="project-card__summary">{project.summary}</p>
+            <p className="project-card__stack">{project.stack}</p>
+
+            <div className="project-card__foot">
+              <span className="project-card__host">{project.host}</span>
+              <a
+                className="lg-button lg-button--compact project-card__link"
+                data-glass-host=""
+                href={project.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.title} — открыть сайт`}
+              >
+                {glassControls && <GlassLayer material="clear" tint={0.04} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+                <span>открыть сайт</span>
+                <span className="lg-button__icon" aria-hidden="true">{openIcon}</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      ))}
     </div>
   )
 }
