@@ -1440,23 +1440,68 @@
       if (document.hidden && (state === 'playing' || state === 'ready')) togglePause();
     });
 
-    var buttons = ui.touch.querySelectorAll('.dpad__btn');
-    for (var i = 0; i < buttons.length; i++) {
-      (function (btn) {
-        var dir = btn.getAttribute('data-dir');
-        var press = function (e) {
-          e.preventDefault();
-          btn.classList.add('is-pressed');
-          sfx.unlock();
-          steer(dir);
-        };
-        var release = function () { btn.classList.remove('is-pressed'); };
-        btn.addEventListener('pointerdown', press);
-        btn.addEventListener('pointerup', release);
-        btn.addEventListener('pointercancel', release);
-        btn.addEventListener('pointerleave', release);
-        btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-      })(buttons[i]);
+    // One big hit area for the whole d-pad: any press in a cell/gap picks the
+    // nearest direction, keeps steering while the thumb slides, and pointer
+    // capture prevents missed releases. Bigger targets + no pointerleave flicker.
+    var dpad = document.getElementById('dpad') || ui.touch.querySelector('.dpad');
+    if (dpad) {
+      var pressedBtn = null;
+      var activePadPointer = null;
+      var padDirFromPoint = function (x, y) {
+        var r = dpad.getBoundingClientRect();
+        var dx = x - (r.left + r.width / 2);
+        var dy = y - (r.top + r.height / 2);
+        if (Math.sqrt(dx * dx + dy * dy) < 14) return null;
+        return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      };
+      var setPadButton = function (dir) {
+        var next = dir ? dpad.querySelector('.dpad__btn--' + dir) : null;
+        if (pressedBtn && pressedBtn !== next) pressedBtn.classList.remove('is-pressed');
+        if (next) next.classList.add('is-pressed');
+        pressedBtn = next;
+      };
+      var steerPad = function (dir) {
+        if (!dir) return;
+        setPadButton(dir);
+        sfx.unlock();
+        steer(dir);
+      };
+      var endPad = function (e) {
+        if (activePadPointer !== e.pointerId) return;
+        activePadPointer = null;
+        setPadButton(null);
+        try {
+          if (dpad.hasPointerCapture && dpad.hasPointerCapture(e.pointerId)) dpad.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+      };
+      dpad.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (activePadPointer !== null && activePadPointer !== e.pointerId) return;
+        e.preventDefault();
+        activePadPointer = e.pointerId;
+        try { dpad.setPointerCapture(e.pointerId); } catch (err) {}
+        steerPad(padDirFromPoint(e.clientX, e.clientY));
+      });
+      dpad.addEventListener('pointermove', function (e) {
+        if (activePadPointer !== e.pointerId) return;
+        e.preventDefault();
+        steerPad(padDirFromPoint(e.clientX, e.clientY));
+      });
+      dpad.addEventListener('pointerup', endPad);
+      dpad.addEventListener('pointercancel', endPad);
+      dpad.addEventListener('lostpointercapture', endPad);
+      dpad.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      var padButtons = dpad.querySelectorAll('.dpad__btn');
+      for (var i = 0; i < padButtons.length; i++) {
+        (function (btn) {
+          btn.addEventListener('click', function (e) {
+            // Keyboard / assistive activation (pointer taps already steer on pointerdown).
+            if (e.detail !== 0) return;
+            steerPad(btn.getAttribute('data-dir'));
+            setPadButton(null);
+          });
+        })(padButtons[i]);
+      }
     }
 
     var sx = 0, sy = 0, tracking = false;
