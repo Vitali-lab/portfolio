@@ -97,9 +97,13 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
   (`aimWeight` eases to 0; only allowed in final calm `Idle_Breathing` when
   `dlg.phase === 'done'`). `updateAim(dt)` uses a bounded time step (`min(dt, 1/40)`),
   two exponential low-pass stages (mouse → smooth → yaw/pitch) and exponential
-  weight easing in/out, so a 60–80 ms frame stall never produces a head snap. Implemented as a
-  quaternion layer multiplied after `mixer.update`, split 68% head / 32% neck, clamped ±24°
-  yaw / ±15° pitch; off outside calm `idle`.
+  weight easing in/out, so a 60–80 ms frame stall never produces a head snap. The aim offset
+  (split 68% head / 32% neck, clamped ±24° yaw / ±15° pitch) rotates un-animated pivot groups
+  inserted at `chest → __aim_neck → neck` and `neck → __aim_head → head`; it never mutates the
+  animated bones directly, because Three's `PropertyMixer.apply` skips writing an unchanged
+  animation value (`accu0 === accu1`), which previously left the prior aim offset on the neck
+  and doubled it for one frame on repeated breathing keys (visible head twitch). Off outside
+  calm `idle`.
 - **Typed dialogue bubble** — fixed width/height measured from the full line, text revealed
   character by character at 30 cps with extra pauses on punctuation, blinking cursor, Russian
   lines:

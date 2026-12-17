@@ -317,6 +317,28 @@ suites.intro = async () => {
     const aimL = await stageData(page)
     expect('idle mascot follows the cursor with his head', parseFloat(aimR.aim) > 0.8 && parseFloat(aimR.yaw) > 0.05 && parseFloat(aimL.yaw) < -0.05, { aimR: { aim: aimR.aim, yaw: aimR.yaw }, aimL: { aim: aimL.aim, yaw: aimL.yaw } })
 
+    // While a breathing clip repeats identical keyframe values, Three's PropertyMixer can
+    // skip rewriting a bone for a frame. Track the actual head world rotation to prove
+    // the look-at offset no longer doubles for a one-frame twitch.
+    await page.mouse.move(1000, 380)
+    await page.waitForTimeout(900)
+    const headTrace = await page.evaluate(() => new Promise((resolve) => {
+      const samples = []
+      const t0 = performance.now()
+      const loop = () => {
+        const q = window.__heroSim?.headQuat?.()
+        if (q) samples.push(q)
+        if (performance.now() - t0 < 1400) requestAnimationFrame(loop)
+        else resolve(samples)
+      }
+      requestAnimationFrame(loop)
+    }))
+    const quatAngle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])))
+    let maxHeadStep = 0
+    for (let i = 1; i < headTrace.length; i++) maxHeadStep = Math.max(maxHeadStep, quatAngle(headTrace[i - 1], headTrace[i]))
+    metrics['head-tracking'] = { samples: headTrace.length, maxStepRad: +maxHeadStep.toFixed(4) }
+    expect('idle head tracking stays steady (no one-frame twitch when clip keys repeat)', headTrace.length > 20 && maxHeadStep < 0.032, { samples: headTrace.length, maxHeadStep })
+
     // Replay: still uses the portal entrance (no fall), then returns to the idle menu.
     await page.locator('#replay').click()
     await waitStage(page, 'portal_opening', 30000)
