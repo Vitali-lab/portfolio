@@ -864,6 +864,8 @@ let state = 'loading';
 let model = null;
 let headBone = null;
 let neckBone = null;
+let aimNeckPivot = null;
+let aimHeadPivot = null;
 let palmR = null;
 let footBones = [];
 let footRestY = 0;
@@ -3626,6 +3628,7 @@ function maybeStart() {
       const b = new THREE.Vector3(1, 0, 0).project(camera);
       return Math.hypot((b.x - a.x) * 0.5 * r.width, (b.y - a.y) * 0.5 * r.height);
     },
+    headQuat: () => headBone ? headBone.getWorldQuaternion(new THREE.Quaternion()).toArray() : null,
   };
   requestAnimationFrame(() => {
     warmUpScene(() => {
@@ -3682,6 +3685,23 @@ function loadModel() {
     else if (/^palm/i.test(o.name) && /R$/i.test(o.name)) palmR = o;
     else if (/^foot/i.test(o.name)) footBones.push(o);
   });
+
+  // Aim pivots sit between chest→neck and neck→head. Look-at rotations go on
+  // these un-animated groups, never directly on the animated bones: Three's
+  // PropertyMixer skips writing when the clip value is unchanged for a frame,
+  // which would leave our previous aim rotation in place and double it.
+  if (neckBone && headBone) {
+    const neckPivot = new THREE.Group();
+    neckPivot.name = '__aim_neck';
+    neckBone.parent.add(neckPivot);
+    neckPivot.add(neckBone);
+    const headPivot = new THREE.Group();
+    headPivot.name = '__aim_head';
+    neckBone.add(headPivot);
+    headPivot.add(headBone);
+    aimNeckPivot = neckPivot;
+    aimHeadPivot = headPivot;
+  }
 
   model.updateMatrixWorld(true);
   const tmp = new THREE.Vector3();
@@ -3822,6 +3842,7 @@ function updateAim(dt) {
   aimPitch += (targetPitch - aimPitch) * aK;
 
   if (aimWeight <= 0.001) {
+    setAimPivots(null, null);
     stage.dataset.aim = '0.00';
     return;
   }
@@ -3830,11 +3851,21 @@ function updateAim(dt) {
     .multiply(_qTmp.setFromAxisAngle(_axisX, aimPitch * aimWeight));
   _qHead.identity().slerp(_qFull, 0.68);
   _qNeck.identity().slerp(_qFull, 0.32);
-  if (neckBone) neckBone.quaternion.multiply(_qNeck);
-  if (headBone) headBone.quaternion.multiply(_qHead);
+  setAimPivots(_qNeck, _qHead);
   stage.dataset.aim = aimWeight.toFixed(2);
   stage.dataset.yaw = aimYaw.toFixed(3);
   stage.dataset.pitch = aimPitch.toFixed(3);
+}
+
+function setAimPivots(neckQ, headQ) {
+  if (aimNeckPivot) {
+    if (neckQ) aimNeckPivot.quaternion.copy(neckQ);
+    else aimNeckPivot.quaternion.identity();
+  }
+  if (aimHeadPivot) {
+    if (headQ) aimHeadPivot.quaternion.copy(headQ);
+    else aimHeadPivot.quaternion.identity();
+  }
 }
 
 function applyTvGaze(dt) {
@@ -3848,8 +3879,7 @@ function applyTvGaze(dt) {
   _qFull.setFromAxisAngle(_axisY, yaw).multiply(_qTmp.setFromAxisAngle(_axisX, pitch));
   _qHead.identity().slerp(_qFull, 0.68);
   _qNeck.identity().slerp(_qFull, 0.32);
-  if (neckBone) neckBone.quaternion.multiply(_qNeck);
-  if (headBone) headBone.quaternion.multiply(_qHead);
+  setAimPivots(_qNeck, _qHead);
 }
 
 // ---------------------------------------------------------------- main loop
