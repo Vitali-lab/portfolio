@@ -352,23 +352,46 @@ async function mobileSuite(browser) {
       cols: L.COLS,
       rows: L.ROWS,
       hintDisplay: document.getElementById('hint') ? getComputedStyle(document.getElementById('hint')).display : 'none',
+      dpadBtn: document.querySelector('.dpad__btn').getBoundingClientRect().width,
+      dpad: document.getElementById('dpad').getBoundingClientRect().toJSON(),
     }
   })
   check('mobile: no horizontal overflow', layout.scrollW <= layout.vw, layout)
   check('mobile: board fits viewport above controls', layout.screen.left >= 0 && layout.screen.right <= layout.vw && layout.screen.top >= 0 && layout.screen.bottom <= layout.touch.top + 1, layout)
   check('mobile: tile is at least 15.5px CSS (compact 23-col maps)', layout.tileCss >= 15.5, { tileCss: layout.tileCss, screen: layout.screen })
-  check('mobile: dpad visible and inside viewport', layout.touch.display === 'flex' && layout.touch.bottom <= layout.vh + 1 && layout.touch.h > 100, layout.touch)
+  check('mobile: dpad visible, big touch targets and inside viewport', layout.touch.display === 'flex' && layout.touch.bottom <= layout.vh + 1 && layout.touch.h > 150 && layout.dpadBtn >= 56 && layout.dpadBtn <= 72 && layout.dpad.left >= 0 && layout.dpad.right <= layout.vw, { touch: layout.touch, btn: layout.dpadBtn, dpad: layout.dpad })
   check('mobile: overlay content fits the board', layout.overlayFits, layout)
 
   await page.locator('[data-action="start"]').tap()
   await page.waitForFunction(() => window.__vitalyGame.state === 'playing', null, { timeout: 6000 })
   await page.evaluate(() => window.__vitalyGame.parkGhosts())
   await sleep(450)
-  await page.locator('.dpad__btn--right').dispatchEvent('pointerdown', { pointerType: 'touch' })
-  await page.locator('.dpad__btn--right').dispatchEvent('pointerup', { pointerType: 'touch' })
+  await page.locator('.dpad__btn--right').tap()
   await page.waitForFunction(() => window.__vitalyGame.pac && window.__vitalyGame.pac.dir === 'right', null, { timeout: 2000 })
   let s = await snap(page)
-  check('mobile: dpad steers right and flips facing', s.pac.dir === 'right' && s.pac.facing === 1, s.pac)
+  check('mobile: tapping the right dpad button steers right and flips facing', s.pac.dir === 'right' && s.pac.facing === 1, s.pac)
+
+  // Whole-pad pointer handling: press down, slide thumb to left without lifting.
+  const padCenters = await page.evaluate(() => {
+    const center = (sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+    return { down: center('.dpad__btn--down'), left: center('.dpad__btn--left') }
+  })
+  await page.evaluate(({ down, left }) => {
+    const dpad = document.getElementById('dpad')
+    dpad.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 7, clientX: down.x, clientY: down.y, bubbles: true, cancelable: true }))
+    dpad.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', pointerId: 7, clientX: left.x, clientY: left.y, bubbles: true, cancelable: true }))
+  }, padCenters)
+  await page.waitForFunction(() => window.__vitalyGame.pac?.dir === 'left', null, { timeout: 1500 }).catch(() => {})
+  const slideHeld = await page.evaluate(() => ({
+    dir: window.__vitalyGame.pac?.dir,
+    leftPressed: document.querySelector('.dpad__btn--left').classList.contains('is-pressed'),
+    downPressed: document.querySelector('.dpad__btn--down').classList.contains('is-pressed'),
+  }))
+  await page.evaluate(() => {
+    document.getElementById('dpad').dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 7, bubbles: true }))
+  })
+  const slideReleased = await page.evaluate(() => document.querySelectorAll('.dpad__btn.is-pressed').length === 0)
+  check('mobile: dpad captures the press, slides between directions and releases cleanly', slideHeld.dir === 'left' && slideHeld.leftPressed && !slideHeld.downPressed && slideReleased, { slideHeld, slideReleased })
 
   // Swipe left on the canvas -> hero reverses to the left.
   const box = await page.locator('#board').boundingBox()
