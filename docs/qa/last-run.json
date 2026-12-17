@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-17T09:51:08.483Z",
+  "startedAt": "2026-12-17T12:53:31.586Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,83 +15,139 @@
     "perf"
   ],
   "summary": {
-    "total": 278,
-    "passed": 278,
+    "total": 291,
+    "passed": 291,
     "failed": 0,
-    "durationMs": 151301
+    "durationMs": 204925
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 156,
+      "fcp": 372,
       "lt": [
         {
-          "s": 707,
-          "d": 196
+          "s": 93,
+          "d": 101
         },
         {
-          "s": 903,
-          "d": 113
+          "s": 350,
+          "d": 57
+        },
+        {
+          "s": 411,
+          "d": 90
+        },
+        {
+          "s": 1219,
+          "d": 53
+        },
+        {
+          "s": 1272,
+          "d": 392
+        },
+        {
+          "s": 1668,
+          "d": 242
         }
       ],
       "nav": {
-        "dcl": 48,
-        "load": 48
+        "dcl": 194,
+        "load": 201
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 3
+          "duration": 17
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 5
+          "duration": 25
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 4
+          "duration": 25
+        },
+        {
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 33
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 5
+          "duration": 26
+        },
+        {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 40
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 40
+        },
+        {
+          "name": "js.webp",
+          "size": 3608,
+          "duration": 35
+        },
+        {
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 37
+        },
+        {
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 52
+        },
+        {
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 51
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 43
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 44
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 40
+          "duration": 78
         },
         {
           "name": "mascot.glb",
           "size": 2685831,
-          "duration": 378
+          "duration": 507
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 9
-        },
-        {
-          "name": "red_button.glb",
-          "size": 45036,
-          "duration": 5
+          "duration": 35
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 3
-        },
-        {
-          "name": "portal_gun.glb",
-          "size": 78001,
-          "duration": 14
+          "duration": 8
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 47
+          "duration": 83
+        },
+        {
+          "name": "portal_gun.glb",
+          "size": 78001,
+          "duration": 39
         }
       ],
       "canvas": [
@@ -99,79 +155,131 @@
         900
       ],
       "dpr": 1,
-      "loaderMs": 1043
+      "loaderMs": 2042
     },
     "load-mobile": {
-      "fcp": 76,
+      "fcp": 164,
       "lt": [
         {
-          "s": 586,
-          "d": 134
+          "s": 48,
+          "d": 53
         },
         {
-          "s": 721,
-          "d": 73
+          "s": 278,
+          "d": 85
+        },
+        {
+          "s": 868,
+          "d": 50
+        },
+        {
+          "s": 971,
+          "d": 352
+        },
+        {
+          "s": 1327,
+          "d": 207
         }
       ],
       "nav": {
-        "dcl": 41,
-        "load": 42
+        "dcl": 101,
+        "load": 107
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 5
-        },
-        {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 5
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 5
+          "duration": 8
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 3
+          "duration": 13
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 15
+        },
+        {
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
+          "duration": 15
+        },
+        {
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 18
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 20
+        },
+        {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 21
+        },
+        {
+          "name": "js.webp",
+          "size": 3608,
+          "duration": 21
+        },
+        {
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 22
+        },
+        {
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 23
+        },
+        {
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 24
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 26
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 26
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 46
+          "duration": 41
         },
         {
           "name": "mascot-mobile.glb",
           "size": 2159766,
-          "duration": 269
-        },
-        {
-          "name": "red_button.glb",
-          "size": 45036,
-          "duration": 8
+          "duration": 367
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 13
+          "duration": 30
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 5
+          "duration": 16
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 55
+          "duration": 86
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 16
+          "duration": 29
         }
       ],
       "canvas": [
@@ -179,11 +287,11 @@
         1055
       ],
       "dpr": 3,
-      "loaderMs": 817
+      "loaderMs": 1582
     },
-    "suite-load-ms": 3032,
+    "suite-load-ms": 5375,
     "intro-portal": {
-      "elapsedMs": 7328,
+      "elapsedMs": 14737,
       "states": [
         "ready",
         "portal_opening",
@@ -207,8 +315,12 @@
         "А слева — способы связи, выбирай удобный."
       ]
     },
+    "head-tracking": {
+      "samples": 24,
+      "maxStepRad": 0.0269
+    },
     "intro-replay": {
-      "elapsedMs": 7015,
+      "elapsedMs": 14093,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -223,97 +335,113 @@
         "idle"
       ]
     },
-    "suite-intro-ms": 17007,
-    "suite-menu-ms": 16792,
-    "suite-dock-ms": 17224,
-    "suite-pages-ms": 27459,
-    "suite-tv-ms": 3257,
+    "suite-intro-ms": 35196,
+    "suite-menu-ms": 21618,
+    "suite-dock-ms": 40489,
+    "suite-pages-ms": 29420,
+    "suite-tv-ms": 2826,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 4939,
-    "suite-prank-ms": 5086,
-    "suite-responsive-ms": 29826,
-    "suite-reduced-ms": 9167,
+    "suite-sofa-ms": 4306,
+    "suite-prank-ms": 2689,
+    "suite-responsive-ms": 31721,
+    "suite-reduced-ms": 11082,
     "perf-mobile": {
-      "loaderMs": 1344,
-      "fcp": 168,
+      "loaderMs": 2061,
+      "fcp": 264,
       "longTasks": [
         {
-          "s": 57,
-          "d": 83
+          "s": 109,
+          "d": 110
         },
         {
-          "s": 226,
-          "d": 53
+          "s": 353,
+          "d": 92
         },
         {
-          "s": 282,
-          "d": 95
+          "s": 452,
+          "d": 143
         },
         {
-          "s": 627,
-          "d": 124
+          "s": 748,
+          "d": 68
         },
         {
-          "s": 922,
-          "d": 52
+          "s": 895,
+          "d": 78
         },
         {
-          "s": 975,
-          "d": 144
+          "s": 1032,
+          "d": 62
         },
         {
-          "s": 1120,
-          "d": 167
+          "s": 1095,
+          "d": 178
         },
         {
-          "s": 2221,
-          "d": 55
+          "s": 1391,
+          "d": 69
+        },
+        {
+          "s": 1461,
+          "d": 181
+        },
+        {
+          "s": 1643,
+          "d": 283
+        },
+        {
+          "s": 2913,
+          "d": 94
+        },
+        {
+          "s": 3009,
+          "d": 82
         }
       ],
       "idle": {
-        "frames": 144,
-        "avg": 16.7,
-        "p95": 16.7,
-        "max": 16.8
+        "frames": 31,
+        "avg": 74.7,
+        "p95": 116.7,
+        "max": 200
       },
       "projectsPage": {
-        "frames": 144,
-        "avg": 16.7,
-        "p95": 16.7,
-        "max": 16.8
+        "frames": 38,
+        "avg": 64,
+        "p95": 100,
+        "max": 100
       },
       "canvas": [
-        487,
-        1055
+        273,
+        590
       ],
-      "totalTransfer": 3373064,
+      "totalTransfer": 3396534,
       "host": {
-        "baselineAvgFrameMs": 16.7,
-        "hostBusy": false,
-        "idleLimitMs": 22.2,
-        "workLimitMs": 25,
-        "taskLimitMs": 350,
-        "taskCountLimit": 10
+        "baselineAvgFrameMs": 75.8,
+        "hostBusy": true,
+        "idleLimitMs": 136.4,
+        "workLimitMs": 181.9,
+        "taskLimitMs": 1589,
+        "taskCountLimit": 46
       }
     },
     "perf-desktop": {
       "hover": {
-        "frames": 140,
-        "avg": 17.1,
-        "p95": 16.8,
-        "max": 66.7
+        "frames": 34,
+        "avg": 68.6,
+        "p95": 116.8,
+        "max": 283.3
       },
       "host": {
-        "baselineAvgFrameMs": 16.7,
-        "hostBusy": false,
-        "hoverLimitMs": 22.2
+        "baselineAvgFrameMs": 109.5,
+        "hostBusy": true,
+        "hoverLimitMs": 240.9
       }
     },
-    "suite-perf-ms": 17512
+    "suite-perf-ms": 20203
   },
   "failures": [],
   "results": [
@@ -325,19 +453,25 @@
     },
     {
       "suite": "load",
-      "name": "desktop: loader brand",
+      "name": "desktop: loader no longer shows the owner name",
       "ok": true,
       "details": ""
     },
     {
       "suite": "load",
-      "name": "desktop: loader status text",
+      "name": "desktop: loader shows Pac-Man eating tech logos (icons pass behind the mascot)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "load",
-      "name": "desktop: loader uses the local Unbounded display font",
+      "name": "desktop: loader status text says загрузка with percent",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "load",
+      "name": "desktop: loader uses the local Onest font",
       "ok": true,
       "details": ""
     },
@@ -445,19 +579,25 @@
     },
     {
       "suite": "load",
-      "name": "mobile: loader brand",
+      "name": "mobile: loader no longer shows the owner name",
       "ok": true,
       "details": ""
     },
     {
       "suite": "load",
-      "name": "mobile: loader status text",
+      "name": "mobile: loader shows Pac-Man eating tech logos (icons pass behind the mascot)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "load",
-      "name": "mobile: loader uses the local Unbounded display font",
+      "name": "mobile: loader status text says загрузка with percent",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "load",
+      "name": "mobile: loader uses the local Onest font",
       "ok": true,
       "details": ""
     },
@@ -698,6 +838,12 @@
     {
       "suite": "intro",
       "name": "idle mascot follows the cursor with his head",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "idle head tracking stays steady (no one-frame twitch when clip keys repeat)",
       "ok": true,
       "details": ""
     },
@@ -1027,19 +1173,25 @@
     },
     {
       "suite": "dock",
-      "name": "desktop: choosing Игра closes the stack and shows a toast",
+      "name": "desktop: opening the dock makes the mascot take the phone and look at it",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: choosing Чат closes the stack and shows a toast",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: closing the dock makes the mascot put the phone away",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
       "name": "desktop: toast fades away by itself",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: choosing Чат shows its own toast",
       "ok": true,
       "details": ""
     },
@@ -1052,6 +1204,42 @@
     {
       "suite": "dock",
       "name": "desktop: clicking outside closes the dock",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: choosing Игра makes the mascot press the phone button before the game opens",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: choosing Игра opens the game in an in-app sheet without leaving the site",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: game iframe loads ./game/?embed=1",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: arcade renders in embed mode with «назад», bare page chrome, inline controls hint and fits the sheet",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: game unfolds as the same full-viewport liquid-glass sheet as sections (no nested pop-up)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop: «назад» in the game folds the glass sheet back to the menu",
       "ok": true,
       "details": ""
     },
@@ -1123,19 +1311,25 @@
     },
     {
       "suite": "dock",
-      "name": "mobile: choosing Игра closes the stack and shows a toast",
+      "name": "mobile: opening the dock makes the mascot take the phone and look at it",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: choosing Чат closes the stack and shows a toast",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: closing the dock makes the mascot put the phone away",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
       "name": "mobile: toast fades away by itself",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "mobile: choosing Чат shows its own toast",
       "ok": true,
       "details": ""
     },
@@ -1148,6 +1342,42 @@
     {
       "suite": "dock",
       "name": "mobile: clicking outside closes the dock",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: choosing Игра makes the mascot press the phone button before the game opens",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: choosing Игра opens the game in an in-app sheet without leaving the site",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: game iframe loads ./game/?embed=1",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: arcade renders in embed mode with «назад», bare page chrome, inline controls hint and fits the sheet",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: game unfolds as the same full-viewport liquid-glass sheet as sections (no nested pop-up)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: «назад» in the game folds the glass sheet back to the menu",
       "ok": true,
       "details": ""
     },
@@ -1549,49 +1779,25 @@
     },
     {
       "suite": "prank",
-      "name": "prank: ButtonGag shows the red button in the palm",
+      "name": "prank disabled: ?button=1 and the DevTools hook do nothing (no button, no explosion/404)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "prank",
-      "name": "prank: explosion sheet is not fetched before the press",
+      "name": "prank disabled: red_button.glb and explosion-sheet.webp are never requested",
       "ok": true,
       "details": ""
     },
     {
       "suite": "prank",
-      "name": "prank: explosion sheet loads lazily for the prank",
+      "name": "prank-disabled suite has zero console errors",
       "ok": true,
       "details": ""
     },
     {
       "suite": "prank",
-      "name": "prank: 404 screen appears",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "prank",
-      "name": "prank: 404 survives the first two \"Возобновить\" clicks",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "prank",
-      "name": "prank: third click restores the page",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "prank",
-      "name": "prank suite has zero console errors",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "prank",
-      "name": "prank suite has zero failed requests",
+      "name": "prank-disabled suite has zero failed requests",
       "ok": true,
       "details": ""
     },
@@ -1939,25 +2145,25 @@
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): idle menu holds ≥45 fps",
+      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 75.8ms/frame; limit scaled to 136ms)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): projects page holds ≥40 fps",
+      "name": "perf mobile (4x CPU): projects page holds host-relative ≥40 fps",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): no long task over 350ms",
+      "name": "perf mobile (4x CPU): no long task over 1589ms",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): fewer than 10 long tasks during load",
+      "name": "perf mobile (4x CPU): fewer than 46 long tasks during load",
       "ok": true,
       "details": ""
     },
@@ -1975,7 +2181,7 @@
     },
     {
       "suite": "perf",
-      "name": "perf desktop: menu glass stays smooth under the pointer (≥45 fps)",
+      "name": "perf desktop: menu glass stays smooth under the pointer (host-relative)",
       "ok": true,
       "details": ""
     },

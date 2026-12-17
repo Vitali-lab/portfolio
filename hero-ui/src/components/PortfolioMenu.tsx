@@ -177,6 +177,10 @@ export function PortfolioMenu() {
   const [morphText, setMorphText] = useState<string | null>(null)
   // Section → section (next button) transition: old page eases out, new page rises in.
   const [switchPhase, setSwitchPhase] = useState<'idle' | 'out' | 'in'>('idle')
+  // In-app arcade («Игра» in the dock) opens in the same kind of liquid-glass sheet.
+  const [gameOpen, setGameOpen] = useState(false)
+  const [gameShown, setGameShown] = useState(false)
+  const [gameSettled, setGameSettled] = useState(false)
 
   const animating = useRef(false)
   const suppressClick = useRef(false)
@@ -196,12 +200,22 @@ export function PortfolioMenu() {
   const morphPhase = useRef<'idle' | 'open' | 'close'>('idle')
   const initialLayerMount = useRef(!!initialPage.current)
   const layerAnimated = useRef(false)
+  const gameLayerRef = useRef<HTMLDivElement>(null)
+  const gameFrameRef = useRef<HTMLIFrameElement>(null)
+  const gameRaf = useRef<number | null>(null)
+  const gameOpenTimer = useRef<number | null>(null)
+  const gameLeaveTimer = useRef<number | null>(null)
 
   const clearTimers = () => {
     if (settleTimer.current) { window.clearTimeout(settleTimer.current); settleTimer.current = null }
     if (leaveTimer.current) { window.clearTimeout(leaveTimer.current); leaveTimer.current = null }
     if (morphTimer.current) { window.clearTimeout(morphTimer.current); morphTimer.current = null }
     if (switchTimer.current) { window.clearTimeout(switchTimer.current); switchTimer.current = null }
+  }
+
+  const clearGameTimers = () => {
+    if (gameOpenTimer.current) { window.clearTimeout(gameOpenTimer.current); gameOpenTimer.current = null }
+    if (gameLeaveTimer.current) { window.clearTimeout(gameLeaveTimer.current); gameLeaveTimer.current = null }
   }
 
   useEffect(() => {
@@ -214,6 +228,9 @@ export function PortfolioMenu() {
       if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
       if (morphTimer.current) window.clearTimeout(morphTimer.current)
       if (switchTimer.current) window.clearTimeout(switchTimer.current)
+      if (gameOpenTimer.current) window.clearTimeout(gameOpenTimer.current)
+      if (gameLeaveTimer.current) window.clearTimeout(gameLeaveTimer.current)
+      if (gameRaf.current) window.cancelAnimationFrame(gameRaf.current)
       if (raf.current) window.cancelAnimationFrame(raf.current)
     }
   }, [])
@@ -223,6 +240,12 @@ export function PortfolioMenu() {
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('portfolio:page', { detail: { id: page, settled } }))
   }, [page, settled])
+
+  // The arcade overlay also covers the 3D stage: reuse the same hide/pause event.
+  useEffect(() => {
+    if (!gameShown) return
+    window.dispatchEvent(new CustomEvent('portfolio:page', { detail: { id: gameOpen ? 'game' : null, settled: gameSettled } }))
+  }, [gameOpen, gameShown, gameSettled])
 
   // Animate the page sheet: unfold from the slab rect on open, fold back on close.
   useLayoutEffect(() => {
@@ -254,6 +277,34 @@ export function PortfolioMenu() {
       layer.style.clipPath = slabClip(panelRef.current)
     }
   }, [page, pageShown])
+
+  // The arcade page reuses the exact section-sheet motion: unfold from the slab
+  // rect on open, fold back into it on close (same clip-path + sheen as pages).
+  useLayoutEffect(() => {
+    const layer = gameLayerRef.current
+    if (!layer) return
+    if (gameRaf.current) { window.cancelAnimationFrame(gameRaf.current); gameRaf.current = null }
+    const reduce = prefersReducedMotion()
+    if (gameOpen && gameShown) {
+      if (reduce) { layer.style.clipPath = ''; return }
+      layer.style.transition = 'none'
+      layer.style.clipPath = slabClip(panelRef.current)
+      void layer.offsetWidth
+      gameRaf.current = window.requestAnimationFrame(() => {
+        gameRaf.current = null
+        layer.style.transition = ''
+        layer.style.clipPath = ''
+      })
+      return () => {
+        if (gameRaf.current) { window.cancelAnimationFrame(gameRaf.current); gameRaf.current = null }
+      }
+    }
+    if (!gameOpen && gameShown) {
+      layer.style.transition = ''
+      if (reduce) return
+      layer.style.clipPath = slabClip(panelRef.current)
+    }
+  }, [gameOpen, gameShown])
 
   // Morph one title across the transition (menu slide ↔ page heading).
   useLayoutEffect(() => {
@@ -378,7 +429,7 @@ export function PortfolioMenu() {
 
   const openSection = useCallback(
     (id: SectionId) => {
-      if (page || pageShown) return
+      if (page || pageShown || gameOpen || gameShown) return
       const reduce = prefersReducedMotion()
       const simple = reduce || simpleSheetTransition()
       const panel = panelRef.current
@@ -418,7 +469,7 @@ export function PortfolioMenu() {
         }, MORPH_OPEN_MS)
       }
     },
-    [page, pageShown],
+    [gameOpen, gameShown, page, pageShown],
   )
 
   const switchSection = useCallback(
@@ -503,8 +554,69 @@ export function PortfolioMenu() {
     }, reduce ? 60 : PAGE_LEAVE_MS)
   }, [page])
 
+  const openGame = useCallback(() => {
+    if (page || pageShown || gameOpen) return
+    clearGameTimers()
+    const reduce = prefersReducedMotion()
+    setGameSettled(false)
+    setGameShown(true)
+    setGameOpen(true)
+    gameOpenTimer.current = window.setTimeout(() => {
+      gameOpenTimer.current = null
+      setGameSettled(true)
+      try {
+        gameFrameRef.current?.focus()
+        gameFrameRef.current?.contentWindow?.focus()
+      } catch (e) {}
+    }, reduce ? 0 : PAGE_OPEN_MS)
+  }, [page, pageShown, gameOpen])
+
+  const closeGame = useCallback(() => {
+    if (!gameOpen) return
+    if (gameOpenTimer.current) { window.clearTimeout(gameOpenTimer.current); gameOpenTimer.current = null }
+    setGameOpen(false)
+    if (gameLeaveTimer.current) window.clearTimeout(gameLeaveTimer.current)
+    gameLeaveTimer.current = window.setTimeout(() => {
+      gameLeaveTimer.current = null
+      setGameShown(false)
+      setGameSettled(false)
+    }, prefersReducedMotion() ? 60 : PAGE_LEAVE_MS)
+  }, [gameOpen])
+
+  // The dock's game button first asks the hero to tap the phone; the hero fires
+  // portfolio:game-open at the tap moment and the arcade unfolds as a full sheet.
+  const requestGame = useCallback(() => {
+    if (page || pageShown || gameOpen || gameShown) return
+    window.dispatchEvent(new CustomEvent('portfolio:game-request'))
+  }, [page, pageShown, gameOpen, gameShown])
+
+  useEffect(() => {
+    const onGameOpen = () => openGame()
+    window.addEventListener('portfolio:game-open', onGameOpen)
+    return () => window.removeEventListener('portfolio:game-open', onGameOpen)
+  }, [openGame])
+
+  useEffect(() => {
+    if (!gameOpen) return
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return
+      const data = event.data
+      if (data && typeof data === 'object' && data.type === 'vitaly-game:close') closeGame()
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [gameOpen, closeGame])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (gameOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          closeGame()
+        }
+        return
+      }
+      if (gameShown) return
       if (event.key === 'Escape' && page) {
         event.preventDefault()
         closeSection()
@@ -521,11 +633,11 @@ export function PortfolioMenu() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [closeSection, goNext, goPrev, page])
+  }, [closeGame, closeSection, gameOpen, gameShown, goNext, goPrev, page])
 
   // Auto-advance the carousel while the menu is open; pause while dragging, on a hidden tab or with reduced motion.
   useEffect(() => {
-    if (page || !menuOpen || !pageVisible || drag.active) return
+    if (page || gameShown || !menuOpen || !pageVisible || drag.active) return
     if (prefersReducedMotion()) return
     const autoplay = window.setTimeout(() => {
       if (document.visibilityState !== 'visible') return
@@ -533,7 +645,7 @@ export function PortfolioMenu() {
       goNext()
     }, AUTOPLAY_MS)
     return () => window.clearTimeout(autoplay)
-  }, [page, menuOpen, pageVisible, drag.active, goNext, index, pos])
+  }, [page, gameShown, menuOpen, pageVisible, drag.active, goNext, index, pos])
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (page || pageShown) return
@@ -595,9 +707,10 @@ export function PortfolioMenu() {
   const pageShownIndex = pageShown ? SECTIONS.findIndex((section) => section.id === pageShown) : 0
   const isPage = page !== null
   const isClosing = !isPage && pageShown !== null
+  const overlayCovering = isPage || isClosing || gameShown
 
   return (
-    <div className={`portfolio-ui${morphText ? ' is-morphing' : ''}${isPage || isClosing ? ' is-page-mode' : ''}`}>
+    <div className={`portfolio-ui${morphText ? ' is-morphing' : ''}${overlayCovering ? ' is-page-mode' : ''}`}>
       <div aria-hidden="true" className="portfolio-backdrop">
         <span className="portfolio-dots" />
         <span className="portfolio-social-dots" />
@@ -608,15 +721,16 @@ export function PortfolioMenu() {
           ref={panelRef}
           className={`portfolio-panel${drag.active ? ' is-dragging' : ''}`}
           data-glass-host=""
-          aria-roledescription={isPage ? undefined : 'карусель'}
-          aria-label={isPage ? undefined : 'Меню портфолио'}
-          tabIndex={isPage ? -1 : 0}
-          onClick={isPage ? undefined : onPanelClick}
-          onKeyDown={isPage ? undefined : onPanelKeyDown}
-          onPointerDown={isPage ? undefined : onPointerDown}
-          onPointerMove={isPage ? undefined : onPointerMove}
-          onPointerUp={isPage ? undefined : endPointer}
-          onPointerCancel={isPage ? undefined : endPointer}
+          aria-roledescription={overlayCovering ? undefined : 'карусель'}
+          aria-label={overlayCovering ? undefined : 'Меню портфолио'}
+          tabIndex={overlayCovering ? -1 : 0}
+          inert={overlayCovering ? true : undefined}
+          onClick={overlayCovering ? undefined : onPanelClick}
+          onKeyDown={overlayCovering ? undefined : onPanelKeyDown}
+          onPointerDown={overlayCovering ? undefined : onPointerDown}
+          onPointerMove={overlayCovering ? undefined : onPointerMove}
+          onPointerUp={overlayCovering ? undefined : endPointer}
+          onPointerCancel={overlayCovering ? undefined : endPointer}
         >
           <GlassLayer
             material="clear"
@@ -629,8 +743,8 @@ export function PortfolioMenu() {
 
           <div
             className="portfolio-menu-layer"
-            aria-hidden={isPage ? 'true' : undefined}
-            inert={isPage || isClosing ? true : undefined}
+            aria-hidden={overlayCovering ? 'true' : undefined}
+            inert={overlayCovering ? true : undefined}
           >
             <div className="portfolio-counter" aria-hidden="true">
               <span key={index} className="portfolio-counter__value">
@@ -696,9 +810,9 @@ export function PortfolioMenu() {
       </div>
 
       <div
-        className={`portfolio-socials${isPage ? ' is-away' : ''}`}
-        aria-hidden={isPage ? 'true' : undefined}
-        inert={isPage ? true : undefined}
+        className={`portfolio-socials${isPage || gameShown ? ' is-away' : ''}`}
+        aria-hidden={overlayCovering ? 'true' : undefined}
+        inert={overlayCovering ? true : undefined}
       >
         {SOCIALS.map((social, i) => (
           <div key={social.id} className="portfolio-social-item" style={{ '--i': i } as CSSProperties}>
@@ -742,9 +856,28 @@ export function PortfolioMenu() {
         </div>
       )}
 
+      {gameShown && (
+        <div
+          ref={gameLayerRef}
+          className={`portfolio-page-layer game-page-layer${gameOpen ? ' is-open' : ' is-closing'}${gameSettled ? ' is-settled' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Игра «Багмен»"
+        >
+          <iframe
+            ref={gameFrameRef}
+            className="game-page__frame"
+            src="./game/?embed=1"
+            title="Багмен — классическая аркада"
+            allow="autoplay; fullscreen"
+            onLoad={() => { try { gameFrameRef.current?.contentWindow?.focus() } catch (e) {} }}
+          />
+        </div>
+      )}
+
       <h2 ref={morphRef} className="portfolio-morph-title" aria-hidden="true">{morphText}</h2>
 
-      <MascotDock glass={!coarsePointer} />
+      <MascotDock glass={!coarsePointer} onGame={requestGame} />
     </div>
   )
 }

@@ -37,7 +37,7 @@ const ITEMS: DockItem[] = [
  * Liquid-glass mascot dock in the bottom-right corner.
  * A face orb opens an upward stack of round glass actions: Игра and Чат.
  */
-export function MascotDock({ glass = true }: { glass?: boolean }) {
+export function MascotDock({ glass = true, onGame }: { glass?: boolean; onGame?: () => void }) {
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<{ id: DockItem['id']; label: string } | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -57,6 +57,16 @@ export function MascotDock({ glass = true }: { glass?: boolean }) {
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
   }, [])
 
+  // Tell the 3D hero to take the phone out while the dock is open and put it
+  // away when it closes (including outside-click / Escape / choosing an action).
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('portfolio:dock', { detail: { open } }))
+  }, [open])
+
+  useEffect(() => () => {
+    window.dispatchEvent(new CustomEvent('portfolio:dock', { detail: { open: false } }))
+  }, [])
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape') return
     event.stopPropagation()
@@ -65,6 +75,12 @@ export function MascotDock({ glass = true }: { glass?: boolean }) {
   }
 
   const choose = (item: DockItem) => {
+    if (item.id === 'game') {
+      setOpen(false)
+      if (onGame) onGame()
+      else window.location.assign(new URL('./game/', window.location.href).href)
+      return
+    }
     setToast({ id: item.id, label: item.label })
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToast(null), 2600)

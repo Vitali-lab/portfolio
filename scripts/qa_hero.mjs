@@ -208,17 +208,25 @@ suites.load = async () => {
           exists: !!l,
           display: cs?.display,
           done: l?.classList.contains('is-done'),
-          brand: l?.querySelector('.loader__brand')?.textContent,
+          brand: l?.querySelector('.loader__brand')?.textContent || null,
           text: l?.querySelector('#loaderText')?.textContent,
           pct: l?.querySelector('#loaderPct')?.textContent,
-          brandFont: l?.querySelector('.loader__brand') ? getComputedStyle(l.querySelector('.loader__brand')).fontFamily : '',
+          font: cs?.fontFamily || '',
+          pacImgs: l?.querySelectorAll('.loader__pac img').length || 0,
+          foodImgs: l?.querySelectorAll('.loader__food').length || 0,
+          chompAnim: l?.querySelector('.loader__pac-open') ? getComputedStyle(l.querySelector('.loader__pac-open')).animationName : '',
+          feedAnim: l?.querySelector('.loader__food') ? getComputedStyle(l.querySelector('.loader__food')).animationName : '',
+          pacZ: l?.querySelector('.loader__pac') ? parseInt(getComputedStyle(l.querySelector('.loader__pac')).zIndex, 10) || 0 : 0,
+          laneZ: l?.querySelector('.loader__lane') ? parseInt(getComputedStyle(l.querySelector('.loader__lane')).zIndex, 10) || 0 : 0,
           rect: l?.querySelector('.loader__slab')?.getBoundingClientRect().toJSON(),
+          gameRect: l?.querySelector('.loader__game')?.getBoundingClientRect().toJSON(),
         }
       })
       expect(`${profile.label}: loader is visible on first paint`, atDcl.exists && atDcl.display !== 'none' && !atDcl.done, atDcl)
-      expectEq(`${profile.label}: loader brand`, atDcl.brand, 'Виталий')
-      expect(`${profile.label}: loader status text`, (atDcl.text || '').includes('Загружаю портфолио'), atDcl.text)
-      expect(`${profile.label}: loader uses the local Unbounded display font`, (atDcl.brandFont || '').includes('Unbounded'), atDcl.brandFont)
+      expect(`${profile.label}: loader no longer shows the owner name`, atDcl.brand === null && !/Виталий/i.test(await page.evaluate(() => document.getElementById('loader')?.innerText || '')), atDcl)
+      expect(`${profile.label}: loader shows Pac-Man eating tech logos (icons pass behind the mascot)`, atDcl.pacImgs === 3 && atDcl.foodImgs >= 6 && atDcl.chompAnim.includes('loader-chomp') && atDcl.feedAnim.includes('loader-feed') && atDcl.pacZ > atDcl.laneZ && (atDcl.gameRect?.width || 0) > 180 && (atDcl.gameRect?.height || 0) > 40, atDcl)
+      expect(`${profile.label}: loader status text says загрузка with percent`, /загрузка/i.test(atDcl.text || '') && /^\d+%$/.test(atDcl.pct || ''), { text: atDcl.text, pct: atDcl.pct })
+      expect(`${profile.label}: loader uses the local Onest font`, (atDcl.font || '').includes('Onest'), atDcl.font)
       expect(`${profile.label}: loader slab is painted on screen`, (atDcl.rect?.width || 0) > 200 && (atDcl.rect?.height || 0) > 100, atDcl.rect)
       expectEq(`${profile.label}: page title names Виталий`, await page.title(), 'Виталий — портфолио')
       expect(`${profile.label}: no Чиби/Chibi branding on load`, !/чиби|chibi/i.test(await page.evaluate(() => document.title + ' ' + (document.getElementById('loader')?.innerText || ''))))
@@ -308,12 +316,19 @@ suites.intro = async () => {
     await screenshot(page, 'intro-idle-menu')
     await expectNoOverflow(page, 'intro menu', 1100)
 
-    // Head look-at: only in calm idle.
+    // Head look-at: only in calm idle. The aim uses a bounded time step so a
+    // busy host needs more wall-clock frames to settle; wait for it, then assert.
     await page.mouse.move(1000, 380)
-    await page.waitForTimeout(700)
+    await page.waitForFunction(() => {
+      const d = document.getElementById('stage')?.dataset || {}
+      return parseFloat(d.aim) > 0.8 && parseFloat(d.yaw) > 0.05
+    }, null, { timeout: 5000 }).catch(() => {})
     const aimR = await stageData(page)
     await page.mouse.move(100, 380)
-    await page.waitForTimeout(700)
+    await page.waitForFunction(() => {
+      const d = document.getElementById('stage')?.dataset || {}
+      return parseFloat(d.aim) > 0.8 && parseFloat(d.yaw) < -0.05
+    }, null, { timeout: 5000 }).catch(() => {})
     const aimL = await stageData(page)
     expect('idle mascot follows the cursor with his head', parseFloat(aimR.aim) > 0.8 && parseFloat(aimR.yaw) > 0.05 && parseFloat(aimL.yaw) < -0.05, { aimR: { aim: aimR.aim, yaw: aimR.yaw }, aimL: { aim: aimL.aim, yaw: aimL.yaw } })
 
@@ -328,7 +343,9 @@ suites.intro = async () => {
       const loop = () => {
         const q = window.__heroSim?.headQuat?.()
         if (q) samples.push(q)
-        if (performance.now() - t0 < 1400) requestAnimationFrame(loop)
+        const elapsed = performance.now() - t0
+        // At least 1.4 s AND 24 frames so a busy host still yields enough samples.
+        if (elapsed < 1400 || (samples.length < 24 && elapsed < 5000)) requestAnimationFrame(loop)
         else resolve(samples)
       }
       requestAnimationFrame(loop)
@@ -533,9 +550,21 @@ suites.dock = async () => {
     const wrapOrder = open.wraps.map((w) => w.top)
     expect(`${label}: action order is game then chat`, wrapOrder[0] < wrapOrder[1], wrapOrder)
 
-    // Choose the game bubble: closes and shows the tiny toast.
-    if (mobile) await page.locator('.mascot-bubble').nth(0).tap()
-    else await page.locator('.mascot-bubble').nth(0).click()
+    // While the dock is open the mascot takes out the phone and looks at it.
+    await page.waitForFunction(() => {
+      const st = document.getElementById('stage')
+      return st?.dataset.state === 'dock_phone' && st?.dataset.clip === 'PhoneHold' && window.__heroSim?.phoneVisible?.() === true
+    }, null, { timeout: 6000 }).catch(() => {})
+    const phoneOpen = await page.evaluate(() => ({
+      state: document.getElementById('stage')?.dataset.state,
+      clip: document.getElementById('stage')?.dataset.clip,
+      phone: window.__heroSim?.phoneVisible?.() === true,
+    }))
+    expect(`${label}: opening the dock makes the mascot take the phone and look at it`, phoneOpen.state === 'dock_phone' && phoneOpen.clip === 'PhoneHold' && phoneOpen.phone, phoneOpen)
+
+    // Choose the chat bubble: closes and shows the tiny "soon" toast.
+    if (mobile) await page.locator('.mascot-bubble').nth(1).tap()
+    else await page.locator('.mascot-bubble').nth(1).click()
     await page.waitForSelector('.mascot-dock__toast', { timeout: 3000 })
     await page.waitForTimeout(400)
     const toast = await page.evaluate(() => {
@@ -543,20 +572,16 @@ suites.dock = async () => {
       const r = t.getBoundingClientRect()
       return { text: t.textContent || '', rect: r.toJSON(), expanded: document.querySelector('.mascot-orb').getAttribute('aria-expanded'), role: t.getAttribute('role'), live: t.getAttribute('aria-live') }
     })
-    expect(`${label}: choosing Игра closes the stack and shows a toast`, toast.expanded === 'false' && /Игра/.test(toast.text) && /скоро появится/.test(toast.text) && toast.rect.left >= 0 && toast.rect.right <= width + 1 && toast.role === 'status', toast)
+    expect(`${label}: choosing Чат closes the stack and shows a toast`, toast.expanded === 'false' && /Чат/.test(toast.text) && /скоро появится/.test(toast.text) && toast.rect.left >= 0 && toast.rect.right <= width + 1 && toast.role === 'status', toast)
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.state === 'idle' && window.__heroSim?.phoneVisible?.() === false, null, { timeout: 6000 }).catch(() => {})
+    const phoneClosed = await page.evaluate(() => ({
+      state: document.getElementById('stage')?.dataset.state,
+      clip: document.getElementById('stage')?.dataset.clip,
+      phone: window.__heroSim?.phoneVisible?.() === true,
+    }))
+    expect(`${label}: closing the dock makes the mascot put the phone away`, phoneClosed.state === 'idle' && !phoneClosed.phone && phoneClosed.clip === 'Idle_Breathing', phoneClosed)
     await page.waitForTimeout(2600)
     expect(`${label}: toast fades away by itself`, (await page.locator('.mascot-dock__toast').count()) === 0, 'toast still present')
-
-    // Reopen, choose chat bubble.
-    if (mobile) await page.locator('.mascot-orb').tap()
-    else await page.locator('.mascot-orb').click()
-    await page.waitForTimeout(300)
-    if (mobile) await page.locator('.mascot-bubble').nth(1).tap()
-    else await page.locator('.mascot-bubble').nth(1).click()
-    await page.waitForSelector('.mascot-dock__toast', { timeout: 3000 })
-    const toast2 = await page.locator('.mascot-dock__toast').innerText()
-    expect(`${label}: choosing Чат shows its own toast`, /Чат/.test(toast2), toast2)
-    await page.waitForTimeout(300)
 
     // Escape closes; outside click closes.
     if (mobile) await page.locator('.mascot-orb').tap()
@@ -572,6 +597,100 @@ suites.dock = async () => {
     await page.waitForTimeout(150)
     expect(`${label}: clicking outside closes the dock`, (await page.locator('.mascot-dock.is-open').count()) === 0, 'dock still open')
     await screenshot(page, `dock-${label}`)
+
+    // Choosing Игра opens the arcade inside a liquid-glass sheet (no page reload).
+    if (mobile) await page.locator('.mascot-orb').tap()
+    else await page.locator('.mascot-orb').click()
+    await page.waitForTimeout(350)
+    if (mobile) await page.locator('.mascot-bubble').nth(0).tap()
+    else await page.locator('.mascot-bubble').nth(0).click()
+    const tapInfo = await page.evaluate(() => ({
+      state: document.getElementById('stage')?.dataset.state,
+      clip: document.getElementById('stage')?.dataset.clip,
+      phone: window.__heroSim?.phoneVisible?.() === true,
+      layer: !!document.querySelector('.game-page-layer'),
+    }))
+    expect(`${label}: choosing Игра makes the mascot press the phone button before the game opens`, tapInfo.state === 'dock_tap' && tapInfo.clip === 'PhoneButtonTap' && tapInfo.phone && !tapInfo.layer, tapInfo)
+    await page.waitForSelector('.game-page-layer.is-open', { timeout: 6000 })
+    await page.waitForSelector('.game-page-layer.is-settled', { timeout: 6000 })
+    expect(`${label}: choosing Игра opens the game in an in-app sheet without leaving the site`, /\/hero\.html$/.test(new URL(page.url()).pathname), page.url())
+    const frame = await (async () => {
+      const deadline = Date.now() + 9000
+      while (Date.now() < deadline) {
+        const f = page.frames().find((item) => /\/game\/\?embed=1$/.test(item.url()))
+        if (f) return f
+        await page.waitForTimeout(120)
+      }
+      return null
+    })()
+    expect(`${label}: game iframe loads ./game/?embed=1`, !!frame, page.frames().map((f) => f.url()))
+    if (frame) {
+      await frame.waitForSelector('.ov-title', { timeout: 8000 })
+      await frame.waitForSelector('[data-action="start"]', { timeout: 8000 })
+      await page.waitForTimeout(450)
+      const gameInfo = await frame.evaluate(() => {
+        const canvas = document.getElementById('board')
+        const r = canvas.getBoundingClientRect()
+        return {
+          title: document.title,
+          overlayTitle: document.querySelector('.ov-title')?.textContent || '',
+          playButton: !!document.querySelector('[data-action="start"]'),
+          backLabel: document.querySelector('.back__label')?.textContent?.trim() || '',
+          embedClass: document.documentElement.classList.contains('is-embed'),
+          topbarBg: getComputedStyle(document.querySelector('.topbar')).backgroundColor,
+          noRail: !document.querySelector('.game-rail'),
+          overlayKeys: Array.from(document.querySelectorAll('.ov-key')).filter((el) => getComputedStyle(el).display !== 'none').map((el) => el.textContent.trim()).join(' | '),
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          canvas: { w: canvas.width, h: canvas.height, cssW: r.width, cssH: r.height },
+          screenFits: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1,
+        }
+      })
+      const keysOk = mobile ? /свайп/.test(gameInfo.overlayKeys) : /WASD/.test(gameInfo.overlayKeys) && /пауза/.test(gameInfo.overlayKeys)
+      expect(`${label}: arcade renders in embed mode with «назад», bare page chrome, inline controls hint and fits the sheet`, gameInfo.overlayTitle.trim().length > 0 && gameInfo.playButton && gameInfo.embedClass && gameInfo.backLabel === 'назад' && gameInfo.topbarBg === 'rgba(0, 0, 0, 0)' && gameInfo.noRail && keysOk && gameInfo.canvas.w > 100 && gameInfo.canvas.h > 100 && gameInfo.screenFits && gameInfo.bodyBg === 'rgba(0, 0, 0, 0)', gameInfo)
+    }
+    const overlay = await page.evaluate(() => {
+      const layer = document.querySelector('.game-page-layer')
+      const r = layer.getBoundingClientRect()
+      const frame = document.querySelector('.game-page__frame')
+      const fr = frame.getBoundingClientRect()
+      const ls = getComputedStyle(layer)
+      const fs = getComputedStyle(frame)
+      const stageEl = document.getElementById('stage')
+      const dock = document.querySelector('.mascot-dock')
+      return {
+        rect: r.toJSON(), frameRect: fr.toJSON(), cls: layer.className,
+        bgImage: ls.backgroundImage, bgColor: ls.backgroundColor, transitionProperty: ls.transitionProperty,
+        frameAnimation: fs.animationName,
+        noPopup: !document.querySelector('.game-popup'),
+        stageHidden: stageEl.classList.contains('is-page-hidden'), stageVisibility: getComputedStyle(stageEl).visibility,
+        quoteVisibility: getComputedStyle(document.querySelector('.quote')).visibility,
+        dockHidden: getComputedStyle(dock).visibility === 'hidden' || +getComputedStyle(dock).opacity < 0.05,
+      }
+    })
+    const sheetBgOk = mobile ? overlay.bgColor === 'rgb(255, 255, 255)' : /radial-gradient/.test(overlay.bgImage)
+    expect(`${label}: game unfolds as the same full-viewport liquid-glass sheet as sections (no nested pop-up)`, overlay.rect.width === width && overlay.rect.height === height && overlay.rect.left === 0 && overlay.rect.top === 0 && overlay.frameRect.width === width && overlay.frameRect.height === height && overlay.noPopup && sheetBgOk && /clip-path/.test(overlay.transitionProperty) && overlay.frameAnimation === 'game-frame-in' && overlay.stageHidden && overlay.stageVisibility === 'hidden' && overlay.quoteVisibility === 'hidden' && overlay.dockHidden, overlay)
+    await screenshot(page, `game-overlay-${label}`)
+    if (frame) {
+      await frame.locator('.back').click()
+      await page.waitForFunction(() => !document.querySelector('.game-page-layer'), null, { timeout: 6000 })
+      await page.waitForTimeout(450)
+      const afterGame = await page.evaluate(() => {
+        const stageEl = document.getElementById('stage')
+        const dock = document.querySelector('.mascot-dock')
+        return {
+          menuOpen: document.getElementById('portfolio-ui').classList.contains('is-open'),
+          layerGone: !document.querySelector('.game-page-layer'),
+          dockVisible: getComputedStyle(dock).visibility === 'visible' && +getComputedStyle(dock).opacity > 0.9,
+          stageCovered: stageEl.classList.contains('is-page-hidden'),
+          state: stageEl.dataset.state,
+          phone: window.__heroSim?.phoneVisible?.() === true,
+          url: location.pathname,
+          hash: location.hash,
+        }
+      })
+      await page.waitForTimeout(320)
+      expect(`${label}: «назад» in the game folds the glass sheet back to the menu`, afterGame.menuOpen && afterGame.layerGone && afterGame.dockVisible && !afterGame.stageCovered && afterGame.state === 'idle' && !afterGame.phone && /\/hero\.html$/.test(afterGame.url) && afterGame.hash === '', afterGame)
+    }
   }
 
   await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
@@ -933,7 +1052,7 @@ suites.sofa = async () => {
   })
 }
 
-// ------------------------------------------------------------------ red button gag + 404 prank
+// ------------------------------------------------------------------ DevTools prank disabled
 suites.prank = async () => {
   currentSuite = 'prank'
   await withPage({ width: 1000, height: 700 }, async ({ page, errors, failedRequests }) => {
@@ -941,32 +1060,29 @@ suites.prank = async () => {
     page.on('request', (r) => resourceNames.push(r.url().split('/').pop().split('?')[0]))
     await openHero(page, '?nodevtools=1&restored=idle&button=1&speed=2.2')
     await waitLoaderDone(page)
-    await waitStage(page, 'button', 8000)
-    await page.waitForFunction(() => document.getElementById('stage')?.dataset.buttonVisible === 'true', null, { timeout: 8000 })
-    expect('prank: ButtonGag shows the red button in the palm', true)
-    expect('prank: explosion sheet is not fetched before the press', !resourceNames.includes('explosion-sheet.webp'), resourceNames)
-    await page.waitForSelector('#boom-prank', { timeout: 12000 })
-    expect('prank: explosion sheet loads lazily for the prank', resourceNames.includes('explosion-sheet.webp'), resourceNames.slice(-10))
-    expectEq('prank: 404 screen appears', await page.locator('.boom-code').innerText(), '404')
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(600)
+    const before = await page.evaluate(() => ({
+      state: document.getElementById('stage')?.dataset.state,
+      buttonVisible: document.getElementById('stage')?.dataset.buttonVisible || '',
+      menuOpen: document.getElementById('portfolio-ui')?.classList.contains('is-open'),
+    }))
+    const hook = await page.evaluate(() => {
+      try { window.__heroSim?.devtools?.(); return 'ok' } catch (e) { return String(e) }
+    })
     await page.waitForTimeout(1100)
-    await screenshot(page, 'prank-404')
-    const resume = page.locator('#boomResume')
-    await resume.click()
-    await page.waitForTimeout(180)
-    const after1 = await page.locator('#boom-prank').count()
-    const prog1 = await page.locator('#boomProgress').innerText().catch(() => '')
-    await resume.click()
-    await page.waitForTimeout(180)
-    const after2 = await page.locator('#boom-prank').count()
-    const prog2 = await page.locator('#boomProgress').innerText().catch(() => '')
-    await resume.click()
-    await page.waitForTimeout(450)
-    const after3 = await page.locator('#boom-prank').count()
-    expect('prank: 404 survives the first two "Возобновить" clicks', after1 === 1 && after2 === 1 && /1/.test(prog1) && /2/.test(prog2), { after1, after2, prog1, prog2 })
-    expect('prank: third click restores the page', after3 === 0, after3)
-    await page.waitForTimeout(300)
-    expect('prank suite has zero console errors', errors.length === 0, errors)
-    expect('prank suite has zero failed requests', failedRequests.length === 0, failedRequests)
+    const after = await page.evaluate(() => ({
+      state: document.getElementById('stage')?.dataset.state,
+      buttonVisible: document.getElementById('stage')?.dataset.buttonVisible || '',
+      boom: !!document.getElementById('boom-prank'),
+      menuOpen: document.getElementById('portfolio-ui')?.classList.contains('is-open'),
+    }))
+    expect('prank disabled: ?button=1 and the DevTools hook do nothing (no button, no explosion/404)', before.state === 'idle' && after.state === 'idle' && after.buttonVisible !== 'true' && !after.boom && after.menuOpen && hook === 'ok', { before, after, hook })
+    expect('prank disabled: red_button.glb and explosion-sheet.webp are never requested', !resourceNames.includes('red_button.glb') && !resourceNames.includes('explosion-sheet.webp'), resourceNames)
+    await screenshot(page, 'prank-disabled')
+    expect('prank-disabled suite has zero console errors', errors.length === 0, errors)
+    expect('prank-disabled suite has zero failed requests', failedRequests.length === 0, failedRequests)
   })
 }
 

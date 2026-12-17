@@ -1,10 +1,12 @@
 # Mascot animation system — audit, sources, clips, Three.js integration
 
-> **Current scope (portfolio v2):** character side-stories are temporarily disabled behind
-> flags at the top of the `viewer/hero.html` script — `MISSION_ENABLED = false` (Projects rope
-> mission), `TV_SCENE_ENABLED = false` (restored couch + TV watching scene),
-> `SOFA_STORY_ENABLED = false` (idle phone + armchair story). The code and clips below stay in
-> place for when the character is re-enabled; `?restored=tv` currently falls back to calm idle.
+> **Current scope (portfolio v2):** character side-stories and the DevTools prank are
+> temporarily disabled behind flags at the top of the `viewer/hero.html` script —
+> `MISSION_ENABLED = false` (Projects rope mission), `TV_SCENE_ENABLED = false` (restored couch +
+> TV watching scene), `SOFA_STORY_ENABLED = false` (idle phone + armchair story),
+> `DEVTOOLS_PRANK_ENABLED = false` (red-button gag + explosion/404 prank; its assets are not
+> loaded). The code and clips below stay in place for when they are re-enabled;
+> `?restored=tv` currently falls back to calm idle and `?button=1` is ignored.
 
 ## Stage 1 — rig & source audit
 
@@ -346,14 +348,18 @@ Story & scene facts:
   (`startRestoredState()`); `tv` is temporarily disabled by `TV_SCENE_ENABLED=false` and
   falls back to calm idle. `?intro=1` forces the full intro even with the cookie.
   `localStorage`/`sessionStorage` are not used.
-- Loading screen + warm-up: `#loader` is a bespoke white liquid-glass cover with a soft
-  aurora + dot field, eyebrow «портфолио · 2026», large «Виталий» in locally preloaded
-  Unbounded, role tags, a monogram «В» inside an orbiting ring, status, percentage and
-  progress bar painted from real fetched bytes (`fetchArrayBuffer` + `paintLoader`,
-  click-to-retry on error). Unbounded/Onest woff2 files live in `viewer/fonts/` and are
-  preloaded in `<head>`; three.js is the local `viewer/vendor/hero3d.js`. `maybeStart()`
-  waits for the staged asset plan, then `warmUpScene()` compiles/uploads in small tasks
-  behind the loader, fades the loader out and starts the entrance.
+- Loading screen + warm-up: `#loader` is a minimalist white screen with a Pac-Man scene —
+  the yellow mascot head stands still (three frame sprites `closed/half/open.webp` stepped by
+  `loader-chomp-*` animations) while tech food icons (`js/ts/react/figma/node/python.webp`)
+  stream in from the right and vanish at the mouth (`loader-feed`), with a dotted lane
+  behind them. Below sit «загрузка», the percentage and a 2px progress bar painted from
+  real fetched bytes (`fetchArrayBuffer` + `paintLoader`, click-to-retry on error). No owner
+  name/brand text. Assets come from `viewer/game/assets/`, are tiny webp and respect
+  `prefers-reduced-motion` (static icon). Onest/Unbounded woff2 files live in
+  `viewer/fonts/` and are preloaded in `<head>`; three.js is the local
+  `viewer/vendor/hero3d.js`. `maybeStart()` waits for the staged asset plan, then
+  `warmUpScene()` compiles/uploads in small tasks behind the loader, fades the loader out and
+  starts the entrance.
 - Portal prop (`portalRoot → tilt → portalSpin → norm`): source portal normalized to disc
   diameter 1 and tilted `rotation.x = Math.PI/2` so it stands vertically in XY facing the
   camera (+Z); placed at `(0, 0.67, −0.52)`; `PORTAL_DIAMETER = 1.34` (a little taller than
@@ -378,7 +384,7 @@ Story & scene facts:
   character space; shown only during `portal_emerge`, `portal_closing` and `portal_stow`
   before 0.55 s; castShadow enabled; glass material softened (opacity 0.46, depthWrite
   false) and blob gets green emissive.
-- Verified in real Chrome (GPU + Playwright QA): loader brand «Виталий», portal flow
+- Verified in real Chrome (GPU + Playwright QA): Pac-Man loader (no name, chomp/feed animations, «загрузка» + %), portal flow
   `portal_opening → portal_emerge → portal_closing → portal_stow → talking → intro_phone →
   intro_hold → intro_tap → intro_put → talking → idle`, four intro lines, menu with 4 slides
   and 3 contacts, replay stays portal-only (no fall states), zero console errors; cookies

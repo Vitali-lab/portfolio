@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Багмен — классическая аркада</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='24' fill='%23f7d64a' stroke='%232b1c12' stroke-width='5'/%3E%3Cpath d='M33 34 58 21a27 27 0 0 1 0 26Z' fill='%23070c12'/%3E%3Ccircle cx='35' cy='25' r='4.5' fill='%232b1c12'/%3E%3C/svg%3E">
+  <script>if (window.parent !== window) document.documentElement.classList.add('is-embed');</script>
+  <link rel="preload" href="../fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="back" href="../hero.html" aria-label="Вернуться на сайт" title="На сайт">
+        <span class="back__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+        </span>
+        <span class="back__label">назад</span>
+      </a>
+
+      <div class="brand">
+        <img class="brand__face" src="assets/vitaly/closed.webp" alt="" width="44" height="44" draggable="false">
+        <div class="brand__text">
+          <b>Багмен</b>
+          <small>классическая аркада</small>
+        </div>
+      </div>
+
+      <div class="stats" role="group" aria-label="Счёт и жизни">
+        <div class="stat">
+          <span class="stat__label">Очки</span>
+          <b class="stat__value" id="score">0</b>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Рекорд</span>
+          <b class="stat__value" id="best">0</b>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Уровень</span>
+          <b class="stat__value" id="level">1</b>
+        </div>
+        <div class="stat stat--lives">
+          <span class="stat__label">Жизни</span>
+          <div class="lives" id="lives" role="img" aria-label="Жизни: 3"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="icon-btn" id="sound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Звук">
+          <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+          <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
+        </button>
+        <button class="icon-btn" id="pause" type="button" aria-label="Пауза" title="Пауза (P)" disabled>
+          <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>
+          <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="game-layout">
+
+      <main class="stage" id="stage">
+        <div class="screen" id="screen">
+          <canvas id="board" role="img" aria-label="Игровое поле «Багмен»: герой собирает логотипы и убегает от призраков — Bug, Merge Conflict, Memory Leak и Null"></canvas>
+          <div class="overlay" id="overlay" aria-live="polite"></div>
+        </div>
+      </main>
+    </div>
+
+    <div class="touch" id="touch" aria-label="Сенсорное управление">
+      <div class="dpad">
+        <button class="dpad__btn dpad__btn--up" type="button" data-dir="up" aria-label="Вверх">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+        <button class="dpad__btn dpad__btn--left" type="button" data-dir="left" aria-label="Влево">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+        <span class="dpad__hub" aria-hidden="true"><img src="assets/vitaly/closed.webp" alt="" width="30" height="30" draggable="false"></span>
+        <button class="dpad__btn dpad__btn--right" type="button" data-dir="right" aria-label="Вправо">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+        <button class="dpad__btn dpad__btn--down" type="button" data-dir="down" aria-label="Вниз">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+      </div>
+      <p class="touch__hint">свайп по полю или крестовина</p>
+    </div>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+  <script>
+  (() => {
+    if (window.parent === window) return;
+    document.documentElement.classList.add('is-embed');
+    const back = document.querySelector('.back');
+    if (!back) return;
+    back.setAttribute('aria-label', 'Вернуться в меню');
+    back.setAttribute('title', 'Назад');
+    const label = back.querySelector('.back__label');
+    if (label) label.textContent = 'назад';
+    back.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      window.parent.postMessage({ type: 'vitaly-game:close' }, window.location.origin);
+    }, true);
+    document.addEventListener('click', (event) => {
+      const link = event.target && event.target.closest ? event.target.closest('a[href="../hero.html"]') : null;
+      if (!link) return;
+      event.preventDefault();
+      event.stopPropagation();
+      window.parent.postMessage({ type: 'vitaly-game:close' }, window.location.origin);
+    }, true);
+  })();
+  </script>
+</body>
+</html>

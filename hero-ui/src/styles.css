@@ -668,6 +668,37 @@
   animation: page-sheen 920ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
 }
 
+/* ── In-app arcade sheet (dock «Игра») ──────────────────────────────────── */
+/* Reuses .portfolio-page-layer verbatim: same milky glass, dots, sheen,
+   clip-path unfold from the menu slab and fold back on close. Only the iframe
+   itself rises in once the sheet has opened. */
+.game-page__frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: light;
+  opacity: 0;
+}
+
+.portfolio-page-layer.is-open .game-page__frame {
+  animation: game-frame-in 560ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+.portfolio-page-layer.is-closing .game-page__frame {
+  opacity: 1;
+  animation: none;
+}
+
+@keyframes game-frame-in {
+  from { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.992); }
+  to { opacity: 1; transform: none; }
+}
+
 .portfolio-page-layer.is-closing {
   pointer-events: none;
   opacity: 0;
@@ -1319,8 +1350,12 @@
 }
 
 .portfolio-page__content.is-case .portfolio-page__intro {
-  padding-bottom: 0;
+  padding-bottom: 6px;
   align-items: flex-end;
+}
+
+.portfolio-page__content.is-case .page-next {
+  margin-top: 8px;
 }
 
 .portfolio-page__content.is-case .portfolio-page__body {
@@ -1752,6 +1787,22 @@
     --panel-radius: 30px;
   }
 
+  /* Phones keep the clean white monochrome backdrop (no pearl aurora).
+     The backdrop itself stays transparent so the 3D mascot and replay button
+     behind #portfolio-ui remain visible on the white page. */
+  .portfolio-backdrop::before {
+    display: none;
+  }
+
+  .portfolio-page-layer {
+    background: #ffffff;
+    box-shadow: none;
+  }
+
+  .portfolio-page-layer::before {
+    opacity: 0.72;
+  }
+
   .portfolio-slab {
     right: 4vw;
     left: 4vw;
@@ -2069,7 +2120,11 @@
 
   .portfolio-page__content.is-case .portfolio-page__intro {
     align-items: flex-start;
-    padding-bottom: 2px;
+    padding-bottom: 6px;
+  }
+
+  .portfolio-page__content.is-case .page-next {
+    margin-top: 14px;
   }
 
   .projects-grid {
@@ -2275,6 +2330,7 @@
   .portfolio-page-layer,
   .portfolio-page-layer::after,
   .portfolio-page,
+  .game-page__frame,
   .portfolio-page__top,
   .portfolio-page__intro,
   .portfolio-page__title,
