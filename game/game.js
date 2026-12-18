@@ -145,7 +145,7 @@
       '</div>' +
       '<div class="ov-keys" aria-label="Управление">' +
         '<span class="ov-key ov-key--keys"><kbd>WASD</kbd><kbd>←↑↓→</kbd> движение</span>' +
-        '<span class="ov-key ov-key--touch">свайп по полю или крестовина</span>' +
+        '<span class="ov-key ov-key--touch">свайп по полю или джойстик</span>' +
         '<span class="ov-key ov-key--keys"><kbd>P</kbd> пауза</span>' +
         '<span class="ov-key ov-key--keys"><kbd>M</kbd> звук</span>' +
       '</div>' +
@@ -1443,68 +1443,73 @@
       if (document.hidden && (state === 'playing' || state === 'ready')) togglePause();
     });
 
-    // One big hit area for the whole d-pad: any press in a cell/gap picks the
-    // nearest direction, keeps steering while the thumb slides, and pointer
-    // capture prevents missed releases. Bigger targets + no pointerleave flicker.
-    var dpad = document.getElementById('dpad') || ui.touch.querySelector('.dpad');
-    if (dpad) {
-      var pressedBtn = null;
-      var activePadPointer = null;
-      var padDirFromPoint = function (x, y) {
-        var r = dpad.getBoundingClientRect();
-        var dx = x - (r.left + r.width / 2);
-        var dy = y - (r.top + r.height / 2);
-        if (Math.sqrt(dx * dx + dy * dy) < 14) return null;
-        return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    // Analog-style joystick: press/drag on the base, the knob follows the thumb
+    // (clamped to the ring) and the dominant axis picks one of four directions,
+    // with a small dead zone around the centre. Pointer capture keeps tracking
+    // the gesture even if the thumb slides outside the ring.
+    var joystick = document.getElementById('joystick');
+    var joyBase = document.getElementById('joystickBase') || (joystick && joystick.querySelector('.joystick__base'));
+    var joyKnob = document.getElementById('joystickKnob') || (joystick && joystick.querySelector('.joystick__knob'));
+    if (joystick && joyBase && joyKnob) {
+      var joyPointer = null, joyDir = null;
+      var setJoyKnob = function (dx, dy) {
+        joyKnob.style.transform = 'translate(-50%, -50%) translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0)';
       };
-      var setPadButton = function (dir) {
-        var next = dir ? dpad.querySelector('.dpad__btn--' + dir) : null;
-        if (pressedBtn && pressedBtn !== next) pressedBtn.classList.remove('is-pressed');
-        if (next) next.classList.add('is-pressed');
-        pressedBtn = next;
+      var resetJoy = function () {
+        joyDir = null;
+        joyBase.classList.remove('is-active');
+        setJoyKnob(0, 0);
       };
-      var steerPad = function (dir) {
-        if (!dir) return;
-        setPadButton(dir);
-        sfx.unlock();
-        steer(dir);
+      var joyFromPoint = function (x, y) {
+        var r = joyBase.getBoundingClientRect();
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        var maxR = Math.max(28, r.width * 0.29);
+        var dead = Math.max(10, maxR * 0.26);
+        var dx = x - cx, dy = y - cy;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        if (len < dead) {
+          joyDir = null;
+          setJoyKnob(0, 0);
+          joyBase.classList.remove('is-active');
+          return;
+        }
+        if (len > maxR) { dx = dx / len * maxR; dy = dy / len * maxR; }
+        joyBase.classList.add('is-active');
+        setJoyKnob(dx, dy);
+        var dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        if (dir !== joyDir) {
+          joyDir = dir;
+          sfx.unlock();
+          steer(dir);
+        }
       };
-      var endPad = function (e) {
-        if (activePadPointer !== e.pointerId) return;
-        activePadPointer = null;
-        setPadButton(null);
+      var endJoy = function (e) {
+        if (joyPointer === null) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== joyPointer) return;
+        joyPointer = null;
+        resetJoy();
         try {
-          if (dpad.hasPointerCapture && dpad.hasPointerCapture(e.pointerId)) dpad.releasePointerCapture(e.pointerId);
+          if (e && joyBase.hasPointerCapture && joyBase.hasPointerCapture(e.pointerId)) joyBase.releasePointerCapture(e.pointerId);
         } catch (err) {}
       };
-      dpad.addEventListener('pointerdown', function (e) {
+      joyBase.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (activePadPointer !== null && activePadPointer !== e.pointerId) return;
+        if (joyPointer !== null) return;
         e.preventDefault();
-        activePadPointer = e.pointerId;
-        try { dpad.setPointerCapture(e.pointerId); } catch (err) {}
-        steerPad(padDirFromPoint(e.clientX, e.clientY));
+        joyPointer = e.pointerId;
+        joyBase.classList.add('is-active');
+        try { joyBase.setPointerCapture(e.pointerId); } catch (err) {}
+        joyFromPoint(e.clientX, e.clientY);
       });
-      dpad.addEventListener('pointermove', function (e) {
-        if (activePadPointer !== e.pointerId) return;
+      joyBase.addEventListener('pointermove', function (e) {
+        if (joyPointer !== e.pointerId) return;
         e.preventDefault();
-        steerPad(padDirFromPoint(e.clientX, e.clientY));
+        joyFromPoint(e.clientX, e.clientY);
       });
-      dpad.addEventListener('pointerup', endPad);
-      dpad.addEventListener('pointercancel', endPad);
-      dpad.addEventListener('lostpointercapture', endPad);
-      dpad.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-      var padButtons = dpad.querySelectorAll('.dpad__btn');
-      for (var i = 0; i < padButtons.length; i++) {
-        (function (btn) {
-          btn.addEventListener('click', function (e) {
-            // Keyboard / assistive activation (pointer taps already steer on pointerdown).
-            if (e.detail !== 0) return;
-            steerPad(btn.getAttribute('data-dir'));
-            setPadButton(null);
-          });
-        })(padButtons[i]);
-      }
+      joyBase.addEventListener('pointerup', endJoy);
+      joyBase.addEventListener('pointercancel', endJoy);
+      joyBase.addEventListener('lostpointercapture', endJoy);
+      joyBase.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     }
 
     var sx = 0, sy = 0, tracking = false;
@@ -1603,7 +1608,7 @@
       get effects() { return { turbo: effects.turbo, shield: effects.shield, double: effects.double, slow: effects.slow }; },
       get invuln() { return invuln; },
       get flash() { return flash; },
-      get pac() { return pac ? { x: pac.x, y: pac.y, dir: pac.dir, facing: pac.facing, frame: pac.chompFrame } : null; },
+      get pac() { return pac ? { x: pac.x, y: pac.y, dir: pac.dir, want: pac.want, facing: pac.facing, frame: pac.chompFrame } : null; },
       get ghosts() {
         return ghosts.map(function (g) {
           return { id: g.id, x: g.x, y: g.y, state: g.state, frightened: g.frightened };

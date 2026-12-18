@@ -10,7 +10,6 @@
   <link rel="preload" href="../fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="../shared/rotate-gate.css">
 </head>
 <body>
   <div class="app">
@@ -120,28 +119,25 @@
     </div>
 
     <div class="touch" id="touch" aria-label="Сенсорное управление">
-      <div class="dpad" id="dpad" role="group" aria-label="Крестовина управления">
-        <button class="dpad__btn dpad__btn--up" type="button" data-dir="up" aria-label="Вверх">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
-        </button>
-        <button class="dpad__btn dpad__btn--left" type="button" data-dir="left" aria-label="Влево">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
-        </button>
-        <span class="dpad__hub" aria-hidden="true"><img src="assets/vitaly/closed.webp" alt="" width="30" height="30" draggable="false"></span>
-        <button class="dpad__btn dpad__btn--right" type="button" data-dir="right" aria-label="Вправо">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
-        </button>
-        <button class="dpad__btn dpad__btn--down" type="button" data-dir="down" aria-label="Вниз">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
-        </button>
+      <div class="joystick" id="joystick" role="group" aria-label="Джойстик управления: удерживай палец и веди в нужную сторону">
+        <div class="joystick__base" id="joystickBase">
+          <svg class="joystick__arrows" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m44 21 6-6 6 6M50 15v12"/>
+            <path d="m44 79 6 6 6-6M50 85V73"/>
+            <path d="m21 44-6 6 6 6M15 50h12"/>
+            <path d="m79 44 6 6-6 6M85 50H73"/>
+          </svg>
+          <span class="joystick__knob" id="joystickKnob" aria-hidden="true">
+            <img src="assets/vitaly/closed.webp" alt="" width="44" height="44" draggable="false">
+          </span>
+        </div>
       </div>
-      <p class="touch__hint">свайп по полю или крестовина</p>
+      <p class="touch__hint">джойстик или свайп по полю</p>
     </div>
   </div>
 
   <script src="levels.js"></script>
   <script src="audio.js"></script>
-  <script src="../shared/rotate-gate.js"></script>
   <script src="game.js"></script>
   <script>
   (() => {

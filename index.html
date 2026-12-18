@@ -89,6 +89,7 @@
 
   .quote-anchor {
     position: absolute; left: 0; top: 0; width: 0; height: 0;
+    z-index: 60; /* above #portfolio-ui (20) so the mascot's line is never hidden under the menu panel */
     pointer-events: none; will-change: transform;
     transform: translate3d(50vw, 30vh, 0);
   }
@@ -1541,6 +1542,9 @@ function loadTv() {
 
 // ---------------------------------------------------------------- head-positioned bubble
 const _headAnchor = new THREE.Vector3(0, 1.02, 0);
+// Height of the current quote box (measured when its text is formatted); used
+// to keep the bubble from sliding off the top edge on short phone viewports.
+let quoteBoxH = 0;
 // Keep the bubble inside the visual viewport: an off-screen mission bubble on a
 // phone used to widen the layout viewport and clip the page.
 function clampQuoteX(x) {
@@ -1558,8 +1562,12 @@ function positionQuote() {
   p.project(camera);
   const x = clampQuoteX((p.x * 0.5 + 0.5) * stage.clientWidth);
   const y = (-p.y * 0.5 + 0.5) * stage.clientHeight;
+  const viewH = stage.clientHeight || window.innerHeight || 1;
+  // Anchor y is the bubble's bottom edge: keep the whole bubble on screen even
+  // when the menu panel pushes the mascot quote up on a short phone viewport.
+  const anchorY = Math.max(quoteBoxH + 14, Math.min(viewH - 12, y - 22));
   // compositor-only tracking: no layout/paint churn while the character moves
-  quoteAnchor.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px, 0)`;
+  quoteAnchor.style.transform = `translate3d(${x.toFixed(1)}px, ${anchorY.toFixed(1)}px, 0)`;
 }
 
 let portraitCamera = false;
@@ -1725,6 +1733,7 @@ function formatQuote(full) {
   quoteCursor.style.display = 'inline-block';
   const w = quote.offsetWidth;
   const h = quote.offsetHeight;
+  quoteBoxH = h;
   quote.style.width = `${w}px`;
   quote.style.minHeight = `${h}px`;
   quoteText.textContent = '';
@@ -1917,6 +1926,7 @@ function resetDialogue() {
   quote.classList.remove('show', 'done');
   quote.style.width = '';
   quote.style.minHeight = '';
+  quoteBoxH = 0;
   quoteText.textContent = '';
   stage.dataset.line = '';
   stage.dataset.shown = '0';
@@ -3363,6 +3373,7 @@ function startRestoredState() {
   quote.classList.remove('show', 'done');
   quote.style.width = '';
   quote.style.minHeight = '';
+  quoteBoxH = 0;
   quoteText.textContent = '';
   stage.dataset.line = '';
   stage.dataset.shown = '0';
@@ -3400,6 +3411,7 @@ function startRestoredTvScene() {
   quote.classList.remove('show', 'done');
   quote.style.width = '';
   quote.style.minHeight = '';
+  quoteBoxH = 0;
   quoteText.textContent = '';
   stage.dataset.line = '';
   stage.dataset.shown = '0';
