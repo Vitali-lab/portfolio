@@ -1,8 +1,8 @@
 {
-  "when": "2026-12-18T10:01:46.749Z",
+  "when": "2026-12-18T12:47:42.702Z",
   "ok": true,
   "outcome": "victory",
-  "seconds": 179,
+  "seconds": 178,
   "levelsSeen": [
     0,
     1,
@@ -23,8 +23,8 @@
   "final": {
     "state": "victory",
     "levelIndex": 4,
-    "score": 76585,
-    "best": 76585,
+    "score": 77510,
+    "best": 77510,
     "lives": 3,
     "upgrades": {
       "speed": 5,
@@ -38,77 +38,77 @@
   },
   "phaseLog": [
     {
-      "t": 1982,
+      "t": 2877,
       "phase": "scroll",
       "stage": 1
     },
     {
-      "t": 12570,
+      "t": 13211,
       "phase": "warning",
       "stage": 1
     },
     {
-      "t": 13813,
+      "t": 14365,
       "phase": "boss",
       "stage": 1
     },
     {
-      "t": 29106,
+      "t": 30700,
       "phase": "clear",
       "stage": 1
     },
     {
-      "t": 30491,
+      "t": 32318,
       "phase": "scroll",
       "stage": 2
     },
     {
-      "t": 42148,
+      "t": 43693,
       "phase": "clear",
       "stage": 2
     },
     {
-      "t": 43761,
+      "t": 45267,
       "phase": "scroll",
       "stage": 3
     },
     {
-      "t": 55557,
+      "t": 57122,
       "phase": "warning",
       "stage": 3
     },
     {
-      "t": 56798,
+      "t": 58392,
       "phase": "boss",
       "stage": 3
     },
     {
-      "t": 97944,
+      "t": 100239,
       "phase": "clear",
       "stage": 3
     },
     {
-      "t": 99315,
+      "t": 101553,
       "phase": "scroll",
       "stage": 4
     },
     {
-      "t": 111038,
+      "t": 113316,
       "phase": "clear",
       "stage": 4
     },
     {
-      "t": 112893,
+      "t": 114571,
       "phase": "scroll",
       "stage": 5
     },
     {
-      "t": 125668,
+      "t": 127914,
       "phase": "warning",
       "stage": 5
     },
     {
-      "t": 126879,
+      "t": 129115,
       "phase": "boss",
       "stage": 5
     }
