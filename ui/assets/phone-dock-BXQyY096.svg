@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="body" x1="80" y1="28" x2="196" y2="238" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2b333c"/>
+      <stop offset="0.42" stop-color="#151a20"/>
+      <stop offset="1" stop-color="#080a0d"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="70" y1="20" x2="190" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="0.45" stop-color="#dfe8f1" stop-opacity="0.62"/>
+      <stop offset="0.7" stop-color="#0c0e10" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="78" y1="40" x2="184" y2="226" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.46" stop-color="#f1f7fd"/>
+      <stop offset="0.78" stop-color="#e6f1fb"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <radialGradient id="bloom" cx="0" cy="0" r="1" gradientTransform="translate(104 76) rotate(48) scale(122 150)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#cfe3ff" stop-opacity="0.9"/>
+      <stop offset="0.56" stop-color="#e8f3ff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bloomPink" cx="0" cy="0" r="1" gradientTransform="translate(174 180) rotate(-142) scale(96 120)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffdfec" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ffdfec" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassShine" x1="80" y1="34" x2="150" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.78"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="appGame" x1="92" y1="146" x2="124" y2="182" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eaf1f8"/>
+    </linearGradient>
+    <filter id="shadow" x="34" y="8" width="188" height="242" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0f1318" flood-opacity="0.28"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f1318" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g transform="rotate(-7 128 128)" filter="url(#shadow)">
+    <rect x="66" y="24" width="124" height="208" rx="29" fill="url(#body)"/>
+    <rect x="66.8" y="24.8" width="122.4" height="206.4" rx="28.2" stroke="url(#rim)" stroke-width="1.6"/>
+    <rect x="88" y="50" width="3.6" height="24" rx="1.8" fill="#0b0e12"/>
+    <rect x="88" y="82" width="3.6" height="34" rx="1.8" fill="#0b0e12"/>
+    <rect x="164.4" y="72" width="3.6" height="40" rx="1.8" fill="#0b0e12"/>
+    <rect x="74" y="34" width="108" height="188" rx="22" fill="#05080b"/>
+    <rect x="77.5" y="37.5" width="101" height="181" rx="19" fill="url(#screen)"/>
+    <rect x="77.5" y="37.5" width="101" height="181" rx="19" fill="url(#bloom)"/>
+    <rect x="77.5" y="37.5" width="101" height="181" rx="19" fill="url(#bloomPink)"/>
+    <path d="M82 46c10-6 26-8 38-8h22c8 0 14 2 18 6L92 186c-4-2-8-5-10-9-4-8-5-18-5-29V64c0-7 1-13 5-18Z" fill="url(#glassShine)" opacity="0.66"/>
+    <rect x="108" y="46" width="40" height="10.5" rx="5.25" fill="#0c0e10"/>
+    <circle cx="141.2" cy="51.2" r="2.2" fill="#1d2530"/>
+    <rect x="88" y="66" width="28" height="4" rx="2" fill="#0c0e10" opacity="0.16"/>
+    <rect x="128" y="66" width="10" height="4" rx="2" fill="#0c0e10" opacity="0.12"/>
+    <rect x="82" y="84" width="92" height="1.2" fill="#0c0e10" opacity="0.06"/>
+    <g>
+      <rect x="97" y="132" width="38" height="38" rx="11" fill="url(#appGame)" stroke="#ffffff" stroke-width="1.4"/>
+      <rect x="97" y="132" width="38" height="38" rx="11" fill="#0c0e10" fill-opacity="0.03"/>
+      <circle cx="116" cy="151" r="11.5" fill="#ffd75e"/>
+      <path d="M105.5 146.5c1.8-3.9 5.6-6.3 9.6-6.3 4.4 0 8.4 2.7 10 6.9 1.2 3.1.8 6.6-1.1 9.2-2.2 3-5.7 4.7-9.5 4.7-3.4 0-6.5-1.4-8.6-3.8 2 .3 3.7-.2 4.9-1.4 1.8-1.8 2-4.6.6-6.8-1.1-1.7-3.4-2.7-5.9-2.5Z" fill="#f0aa2a" opacity="0.72"/>
+      <ellipse cx="112.5" cy="150.5" rx="2.1" ry="2.8" fill="#17120b"/>
+      <ellipse cx="120.2" cy="151.6" rx="1.8" ry="2.5" fill="#17120b"/>
+      <circle cx="113" cy="149.7" r="0.65" fill="#ffffff"/>
+      <circle cx="120.6" cy="150.8" r="0.55" fill="#ffffff"/>
+      <path d="M108.5 155.6c1.9 1.6 4.5 2.4 7.3 2.3" stroke="#8d5610" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+      <rect x="119" y="168" width="16" height="3.2" rx="1.6" fill="#0c0e10" opacity="0.68"/>
+      <rect x="141" y="132" width="38" height="38" rx="11" fill="url(#appGame)" stroke="#ffffff" stroke-width="1.4"/>
+      <path d="M149 147.5c0-2.2 1.8-4 4-4h14c2.2 0 4 1.8 4 4v9c0 2.2-1.8 4-4 4h-7l-4.4 3.4c-.7.5-1.6 0-1.6-.8v-2.6h-.5c-2.2 0-4-1.8-4-4v-9Z" stroke="#0c0e10" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="156" cy="152" r="1.4" fill="#0c0e10"/>
+      <circle cx="163" cy="152" r="1.4" fill="#0c0e10"/>
+      <circle cx="170" cy="152" r="1.4" fill="#0c0e10"/>
+      <rect x="164" y="168" width="16" height="3.2" rx="1.6" fill="#0c0e10" opacity="0.68"/>
+    </g>
+    <rect x="111" y="201" width="34" height="4" rx="2" fill="#0c0e10" opacity="0.32"/>
+    <rect x="78" y="38" width="100" height="180" rx="19" stroke="#ffffff" stroke-opacity="0.64" stroke-width="1"/>
+  </g>
+</svg>
