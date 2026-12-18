@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-18T11:33:53.511Z",
+  "startedAt": "2026-12-18T12:44:08.302Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,132 +15,266 @@
     "perf"
   ],
   "summary": {
-    "total": 330,
-    "passed": 330,
+    "total": 332,
+    "passed": 332,
     "failed": 0,
-    "durationMs": 237391
+    "durationMs": 271514
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 496,
+      "fcp": 744,
       "lt": [
         {
-          "s": 177,
-          "d": 86
-        },
-        {
-          "s": 415,
-          "d": 140
-        },
-        {
-          "s": 574,
-          "d": 136
-        },
-        {
-          "s": 869,
+          "s": 140,
           "d": 53
         },
         {
-          "s": 1009,
-          "d": 52
+          "s": 197,
+          "d": 316
         },
         {
-          "s": 1195,
-          "d": 72
+          "s": 658,
+          "d": 143
         },
         {
-          "s": 1267,
-          "d": 514
+          "s": 807,
+          "d": 97
         },
         {
-          "s": 1785,
-          "d": 389
+          "s": 1325,
+          "d": 54
+        },
+        {
+          "s": 1421,
+          "d": 344
+        },
+        {
+          "s": 1768,
+          "d": 285
         }
       ],
       "nav": {
-        "dcl": 262,
-        "load": 271
+        "dcl": 512,
+        "load": 525
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 16
+          "duration": 18
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 26
+          "duration": 31
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 34
+          "duration": 36
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 34
+          "duration": 40
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 37
+          "duration": 39
         },
         {
           "name": "half.webp",
           "size": 15508,
-          "duration": 37
+          "duration": 40
         },
         {
           "name": "open.webp",
           "size": 15830,
-          "duration": 43
+          "duration": 45
         },
         {
           "name": "js.webp",
           "size": 3608,
-          "duration": 45
+          "duration": 52
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 46
+          "duration": 83
         },
         {
           "name": "react.webp",
           "size": 4948,
-          "duration": 74
+          "duration": 88
         },
         {
           "name": "figma.webp",
           "size": 3352,
-          "duration": 75
+          "duration": 171
         },
         {
           "name": "node.webp",
           "size": 3252,
-          "duration": 78
+          "duration": 188
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 83
+          "duration": 189
         },
         {
           "name": "chat-config.js",
-          "size": 1285,
-          "duration": 69
+          "size": 1251,
+          "duration": 86
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 43
+          "duration": 37
         },
         {
           "name": "mascot.glb",
           "size": 2685831,
-          "duration": 235
+          "duration": 240
+        },
+        {
+          "name": "phone.glb",
+          "size": 83826,
+          "duration": 27
+        },
+        {
+          "name": "tv.glb",
+          "size": 8001,
+          "duration": 13
+        },
+        {
+          "name": "portal.glb",
+          "size": 306885,
+          "duration": 42
+        },
+        {
+          "name": "portal_gun.glb",
+          "size": 78001,
+          "duration": 23
+        },
+        {
+          "name": "ship.png",
+          "size": 88685,
+          "duration": 3
+        }
+      ],
+      "canvas": [
+        1440,
+        900
+      ],
+      "dpr": 1,
+      "loaderMs": 2195
+    },
+    "load-mobile": {
+      "fcp": 140,
+      "lt": [
+        {
+          "s": 240,
+          "d": 50
+        },
+        {
+          "s": 293,
+          "d": 97
+        },
+        {
+          "s": 787,
+          "d": 281
+        },
+        {
+          "s": 1069,
+          "d": 209
+        }
+      ],
+      "nav": {
+        "dcl": 131,
+        "load": 131
+      },
+      "resources": [
+        {
+          "name": "unbounded-cyrillic.woff2",
+          "size": 31760,
+          "duration": 6
+        },
+        {
+          "name": "unbounded-latin.woff2",
+          "size": 51192,
+          "duration": 15
+        },
+        {
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 18
+        },
+        {
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
+          "duration": 15
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 18
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 19
+        },
+        {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 19
+        },
+        {
+          "name": "js.webp",
+          "size": 3608,
+          "duration": 32
+        },
+        {
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 33
+        },
+        {
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 38
+        },
+        {
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 40
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 41
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 42
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1251,
+          "duration": 36
+        },
+        {
+          "name": "hero3d.js",
+          "size": 167686,
+          "duration": 29
+        },
+        {
+          "name": "mascot-mobile.glb",
+          "size": 2159766,
+          "duration": 162
         },
         {
           "name": "phone.glb",
@@ -150,161 +284,7 @@
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 11
-        },
-        {
-          "name": "portal.glb",
-          "size": 306885,
-          "duration": 47
-        },
-        {
-          "name": "portal_gun.glb",
-          "size": 78001,
-          "duration": 21
-        },
-        {
-          "name": "ship.png",
-          "size": 88685,
-          "duration": 4
-        }
-      ],
-      "canvas": [
-        1440,
-        900
-      ],
-      "dpr": 1,
-      "loaderMs": 2317
-    },
-    "load-mobile": {
-      "fcp": 296,
-      "lt": [
-        {
-          "s": 133,
-          "d": 85
-        },
-        {
-          "s": 330,
-          "d": 63
-        },
-        {
-          "s": 395,
-          "d": 121
-        },
-        {
-          "s": 688,
-          "d": 63
-        },
-        {
-          "s": 822,
-          "d": 55
-        },
-        {
-          "s": 974,
-          "d": 51
-        },
-        {
-          "s": 1026,
-          "d": 414
-        },
-        {
-          "s": 1445,
-          "d": 242
-        }
-      ],
-      "nav": {
-        "dcl": 217,
-        "load": 217
-      },
-      "resources": [
-        {
-          "name": "unbounded-cyrillic.woff2",
-          "size": 31760,
-          "duration": 7
-        },
-        {
-          "name": "unbounded-latin.woff2",
-          "size": 51192,
-          "duration": 13
-        },
-        {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 21
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 18
-        },
-        {
-          "name": "closed.webp",
-          "size": 14344,
-          "duration": 25
-        },
-        {
-          "name": "half.webp",
-          "size": 15508,
-          "duration": 26
-        },
-        {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 29
-        },
-        {
-          "name": "js.webp",
-          "size": 3608,
-          "duration": 44
-        },
-        {
-          "name": "react.webp",
-          "size": 4948,
-          "duration": 53
-        },
-        {
-          "name": "ts.webp",
-          "size": 3602,
-          "duration": 44
-        },
-        {
-          "name": "node.webp",
-          "size": 3252,
-          "duration": 53
-        },
-        {
-          "name": "figma.webp",
-          "size": 3352,
-          "duration": 57
-        },
-        {
-          "name": "python.webp",
-          "size": 3314,
-          "duration": 61
-        },
-        {
-          "name": "chat-config.js",
-          "size": 1285,
-          "duration": 47
-        },
-        {
-          "name": "hero3d.js",
-          "size": 167686,
-          "duration": 37
-        },
-        {
-          "name": "mascot-mobile.glb",
-          "size": 2159766,
-          "duration": 246
-        },
-        {
-          "name": "phone.glb",
-          "size": 83826,
-          "duration": 16
-        },
-        {
-          "name": "tv.glb",
-          "size": 8001,
-          "duration": 10
+          "duration": 5
         },
         {
           "name": "portal.glb",
@@ -314,12 +294,12 @@
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 20
+          "duration": 15
         },
         {
           "name": "ship.png",
           "size": 88685,
-          "duration": 6
+          "duration": 2
         }
       ],
       "canvas": [
@@ -327,11 +307,11 @@
         1688
       ],
       "dpr": 3,
-      "loaderMs": 1754
+      "loaderMs": 1327
     },
-    "suite-load-ms": 6335,
+    "suite-load-ms": 5120,
     "intro-portal": {
-      "elapsedMs": 16847,
+      "elapsedMs": 18123,
       "states": [
         "ready",
         "portal_opening",
@@ -357,11 +337,11 @@
       ]
     },
     "head-tracking": {
-      "samples": 85,
-      "maxStepRad": 0.0089
+      "samples": 24,
+      "maxStepRad": 0.0253
     },
     "intro-replay": {
-      "elapsedMs": 7947,
+      "elapsedMs": 15757,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -377,7 +357,7 @@
       ]
     },
     "intro-portal-mobile": {
-      "elapsedMs": 8243,
+      "elapsedMs": 15790,
       "quotes": [
         "Привет, я Виталий.",
         "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
@@ -390,137 +370,129 @@
       "gaze": {
         "menu": {
           "yaw": 0,
-          "pitch": -0.325
+          "pitch": -0.322
         },
         "contacts": {
           "yaw": 0,
-          "pitch": 0.42
+          "pitch": 0.407
         },
         "phone": {
-          "yaw": 0.389,
+          "yaw": 0.386,
           "pitch": 0.42
         }
       }
     },
-    "suite-intro-ms": 39061,
-    "suite-menu-ms": 16417,
-    "suite-dock-ms": 51743,
-    "suite-pages-ms": 34328,
-    "suite-tv-ms": 4837,
+    "suite-intro-ms": 80959,
+    "suite-menu-ms": 20723,
+    "suite-dock-ms": 49117,
+    "suite-pages-ms": 31399,
+    "suite-tv-ms": 4292,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 6638,
-    "suite-prank-ms": 4823,
-    "suite-responsive-ms": 39579,
-    "suite-reduced-ms": 11109,
+    "suite-sofa-ms": 6390,
+    "suite-prank-ms": 4097,
+    "suite-responsive-ms": 37046,
+    "suite-reduced-ms": 12479,
     "perf-mobile": {
-      "loaderMs": 3343,
-      "fcp": 552,
+      "loaderMs": 2300,
+      "fcp": 400,
       "longTasks": [
         {
-          "s": 685,
-          "d": 161
+          "s": 139,
+          "d": 118
         },
         {
-          "s": 852,
-          "d": 230
-        },
-        {
-          "s": 1087,
-          "d": 51
-        },
-        {
-          "s": 1260,
-          "d": 79
-        },
-        {
-          "s": 1359,
-          "d": 52
-        },
-        {
-          "s": 1427,
-          "d": 68
-        },
-        {
-          "s": 1495,
-          "d": 98
-        },
-        {
-          "s": 1653,
+          "s": 397,
           "d": 95
         },
         {
-          "s": 1748,
-          "d": 266
+          "s": 497,
+          "d": 158
         },
         {
-          "s": 2018,
-          "d": 121
+          "s": 799,
+          "d": 67
         },
         {
-          "s": 2285,
-          "d": 127
+          "s": 973,
+          "d": 85
         },
         {
-          "s": 2412,
-          "d": 467
+          "s": 1106,
+          "d": 89
         },
         {
-          "s": 2881,
-          "d": 408
+          "s": 1198,
+          "d": 73
         },
         {
-          "s": 4357,
-          "d": 120
+          "s": 1289,
+          "d": 185
         },
         {
-          "s": 4478,
-          "d": 78
+          "s": 1596,
+          "d": 97
+        },
+        {
+          "s": 1723,
+          "d": 149
+        },
+        {
+          "s": 1873,
+          "d": 298
+        },
+        {
+          "s": 3087,
+          "d": 85
+        },
+        {
+          "s": 3173,
+          "d": 54
         }
       ],
       "idle": {
-        "frames": 32,
-        "avg": 72.9,
-        "p95": 116.7,
-        "max": 116.7
+        "frames": 144,
+        "avg": 16.7,
+        "p95": 16.7,
+        "max": 16.8
       },
       "projectsPage": {
-        "frames": 30,
-        "avg": 77.8,
-        "p95": 116.7,
+        "frames": 106,
+        "avg": 23.3,
+        "p95": 100,
         "max": 116.7
       },
       "canvas": [
-        487,
-        1055
+        663,
+        1434
       ],
-      "totalTransfer": 3486707,
+      "totalTransfer": 3486673,
       "host": {
-        "baselineAvgFrameMs": 62.8,
+        "baselineAvgFrameMs": 70.1,
         "hostBusy": true,
-        "idleLimitMs": 113,
-        "workLimitMs": 150.7,
-        "taskLimitMs": 1316,
-        "taskCountLimit": 38
+        "idleLimitMs": 126.2,
+        "workLimitMs": 168.2,
+        "taskLimitMs": 1469,
+        "taskCountLimit": 42
       }
     },
     "perf-desktop": {
       "hover": {
-        "frames": 42,
-        "avg": 56.3,
-        "p95": 150,
-        "max": 166.7
+        "frames": 21,
+        "avg": 114.3,
+        "p95": 133.2,
+        "max": 133.4
       },
       "host": {
-        "baselineAvgFrameMs": 78.3,
+        "baselineAvgFrameMs": 115.5,
         "hostBusy": true,
-        "hoverLimitMs": 172.3
+        "hoverLimitMs": 254.1
       }
     },
-    "suite-perf-ms": 22521
+    "suite-perf-ms": 19892
   },
   "failures": [],
   "results": [
@@ -1089,6 +1061,18 @@
       "details": ""
     },
     {
+      "suite": "intro",
+      "name": "short mobile intro: explanation quote stays on-screen and painted above the top menu panel (readable)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "short mobile intro has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
       "suite": "menu",
       "name": "desktop: liquid-glass layer renders on the slab and every menu control",
       "ok": true,
@@ -1396,7 +1380,7 @@
     },
     {
       "suite": "dock",
-      "name": "desktop: Космобаг starts playing inside the site overlay",
+      "name": "desktop: Космобаг starts playing inside the site overlay (playable in portrait without rotating)",
       "ok": true,
       "details": ""
     },
@@ -1564,7 +1548,7 @@
     },
     {
       "suite": "dock",
-      "name": "mobile: on a portrait phone Космобаг asks to rotate the screen before playing",
+      "name": "mobile: Космобаг starts playing inside the site overlay (playable in portrait without rotating)",
       "ok": true,
       "details": ""
     },
@@ -2458,7 +2442,7 @@
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 62.8ms/frame; limit scaled to 113ms)",
+      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 70.1ms/frame; limit scaled to 126ms)",
       "ok": true,
       "details": ""
     },
@@ -2470,13 +2454,13 @@
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): no long task over 1316ms",
+      "name": "perf mobile (4x CPU): no long task over 1469ms",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): fewer than 38 long tasks during load",
+      "name": "perf mobile (4x CPU): fewer than 42 long tasks during load",
       "ok": true,
       "details": ""
     },

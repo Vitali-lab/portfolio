@@ -420,6 +420,38 @@ suites.intro = async () => {
     expect('mobile intro has zero console errors', errors.length === 0, errors)
     expect('mobile intro has zero failed requests', failedRequests.length === 0, failedRequests)
   })
+
+  // Short phone viewport (≈Safari with toolbars): the mascot's explanation
+  // quote must stay readable above the menu panel instead of slipping under it.
+  await withPage({ mobile: true, width: 390, height: 664, dpr: 2 }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&intro=1&speed=2')
+    await waitLoaderDone(page)
+    await page.waitForFunction(() => {
+      const q = document.querySelector('#quote.show')
+      const t = document.getElementById('quoteText')?.textContent || ''
+      return !!q && t.length >= 8 && document.querySelector('#portfolio-ui')?.classList.contains('is-open')
+    }, null, { timeout: 45000 })
+    const quote = await page.evaluate(() => {
+      const q = document.querySelector('#quote')
+      const r = q.getBoundingClientRect()
+      const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2
+      const hit = document.elementFromPoint(cx, cy)
+      const panel = document.querySelector('.portfolio-slab')?.getBoundingClientRect()
+      return {
+        text: document.getElementById('quoteText')?.textContent || '',
+        shown: document.getElementById('quote')?.classList.contains('show') === true,
+        top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+        withinViewport: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
+        hitQuote: !!hit && !!hit.closest('#quote'),
+        hitEl: hit ? (hit.id || hit.className || hit.tagName) : null,
+        zIndex: getComputedStyle(document.getElementById('quoteAnchor')).zIndex,
+        overPanel: !!panel && r.top < panel.bottom && r.bottom > panel.top,
+      }
+    })
+    expect('short mobile intro: explanation quote stays on-screen and painted above the top menu panel (readable)', quote.shown && quote.text.length >= 8 && quote.withinViewport && quote.hitQuote && +quote.zIndex >= 60, quote)
+    await screenshot(page, 'intro-mobile-quote')
+    expect('short mobile intro has zero console errors', errors.length === 0, errors)
+  })
 }
 
 // ------------------------------------------------------------------ menu (carousel, links, autoplay, swipe)
@@ -928,14 +960,21 @@ suites.dock = async () => {
         }
       })
       expect(`${label}: Космобаг renders its menu in embed mode (light site style, no VITO assistant, no owner name)`, /Космобаг/i.test(kosmoInfo.overlayTitle) && kosmoInfo.playButton && kosmoInfo.embedClass && kosmoInfo.backLabel === 'назад' && kosmoInfo.bodyBg === 'rgba(0, 0, 0, 0)' && kosmoInfo.canvas.w > 100 && kosmoInfo.canvas.h > 100 && kosmoInfo.screenFits && kosmoInfo.state === 'menu' && /Давай отправим тебя в приключение по убийству багов/.test(kosmoInfo.bubble) && kosmoInfo.noVito && kosmoInfo.noKicker && kosmoInfo.introActive === false && (kosmoInfo.W === 1280 || (mobile && kosmoInfo.W < 520)), kosmoInfo)
-      if (mobile) {
-        expect(`${label}: on a portrait phone Космобаг asks to rotate the screen before playing`, kosmoInfo.rotateGate && kosmoInfo.needsRotate && await kosmoFrame.evaluate(() => /Поверни телефон горизонтально/.test(document.getElementById('rotateGate')?.innerText || '')), { rotateGate: kosmoInfo.rotateGate, needsRotate: kosmoInfo.needsRotate })
-      } else {
-        await kosmoFrame.locator('[data-action="start"]').click()
-        await sleep(420)
-        const kosmoPlay = await kosmoFrame.evaluate(() => ({ state: window.__kosmoGame?.state, level: window.__kosmoGame?.level?.title, overlayOpen: document.getElementById('overlay')?.classList.contains('is-open') }))
-        expect(`${label}: Космобаг starts playing inside the site overlay`, kosmoPlay.state === 'playing' && kosmoPlay.level === 'ДАТА-ВУЛКАН' && kosmoPlay.overlayOpen === false, kosmoPlay)
-      }
+      await kosmoFrame.locator('[data-action="start"]').click()
+      await sleep(420)
+      const kosmoPlay = await kosmoFrame.evaluate(() => {
+        const sc = document.getElementById('screen').getBoundingClientRect()
+        const pb = document.getElementById('powerbar').getBoundingClientRect()
+        return {
+          state: window.__kosmoGame?.state, level: window.__kosmoGame?.level?.title,
+          overlayOpen: document.getElementById('overlay')?.classList.contains('is-open'),
+          gate: !!document.getElementById('rotateGate'), needs: !!window.__kosmoGame?.needsRotate,
+          screen: { w: Math.round(sc.width), h: Math.round(sc.height), fits: sc.left >= 0 && sc.top >= 0 && sc.right <= innerWidth + 1 && sc.bottom <= innerHeight + 1 },
+          powerbarFits: pb.left >= 0 && pb.right <= innerWidth + 1 && pb.bottom <= innerHeight + 1,
+          upgradeInView: (() => { const b = document.getElementById('upgrade').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight + 1 })(),
+        }
+      })
+      expect(`${label}: Космобаг starts playing inside the site overlay (playable in portrait without rotating)`, kosmoPlay.state === 'playing' && kosmoPlay.level === 'ДАТА-ВУЛКАН' && kosmoPlay.overlayOpen === false && !kosmoPlay.gate && !kosmoPlay.needs && kosmoPlay.screen.fits && kosmoPlay.powerbarFits && kosmoPlay.upgradeInView, kosmoPlay)
       await screenshot(page, `game-kosmo-playing-${label}`)
       await kosmoFrame.evaluate(() => { const b = document.getElementById('back'); if (b) b.click() })
       await page.waitForSelector('.game-page-layer.is-closing', { timeout: 1500 }).catch(() => {})

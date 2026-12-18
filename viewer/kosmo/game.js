@@ -173,6 +173,24 @@
 
   try { best = parseInt(localStorage.getItem('kosmobag-best') || '0', 10) || 0; } catch (e) { best = 0; }
 
+  // Размер кабинета по фактической высоте .stage (а не по 100dvh минус
+  // угаданные отступы): в ландшафте экран 16:9 + полоса прокачки всегда
+  // помещаются в видимую область, даже когда мобильный браузер показывает
+  // адресную строку/панель вкладок. В портрете раскладку задаёт CSS.
+  function fitCabinet() {
+    if (!cabinetEl) return;
+    var landscape = window.innerWidth >= window.innerHeight && window.innerWidth > 560;
+    if (!landscape) { cabinetEl.style.width = ''; return; }
+    var stageEl = cabinetEl.parentNode;
+    if (!stageEl || !stageEl.getBoundingClientRect) { cabinetEl.style.width = ''; return; }
+    var sr = stageEl.getBoundingClientRect();
+    if (!sr.width || !sr.height) return;
+    var pb = powerbarEl && powerbarEl.parentNode === cabinetEl ? powerbarEl.getBoundingClientRect().height : 0;
+    var gap = pb ? 3 : 0;
+    var availH = Math.max(140, sr.height - pb - gap);
+    cabinetEl.style.width = Math.round(Math.min(sr.width, availH * 16 / 9)) + 'px';
+  }
+
   /* ── Размеры и адаптивная ширина мира ─────────────────────────────────── */
   function resize() {
     var rect = screenEl.getBoundingClientRect();
@@ -197,7 +215,7 @@
       // первый расчёт — ничего не масштабируем
     }
   }
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', function () { fitCabinet(); resize(); });
 
   function shipWidth() { return W >= 1100 ? 104 : W >= 800 ? 96 : 84; }
   function shipHeight() { return shipWidth() * 182 / 300; }
@@ -335,10 +353,14 @@
         slot.appendChild(powerbarEl);
         powerbarEl.classList.add('powerbar--menu');
       }
+      fitCabinet();
+      resize();
       return;
     }
     powerbarEl.classList.remove('powerbar--menu');
     if (cabinetEl && powerbarEl.parentNode !== cabinetEl) cabinetEl.appendChild(powerbarEl);
+    fitCabinet();
+    resize();
   }
 
   overlayEl.addEventListener('click', function (e) {
@@ -2359,6 +2381,7 @@
 
   /* ── Старт ────────────────────────────────────────────────────────────── */
   buildPowerbar();
+  fitCabinet();
   resize();
   if (window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0)) { isTouchUi = true; document.body.classList.add('is-touch'); }
   if (window.initRotateGate) {

@@ -336,91 +336,67 @@ async function mobileSuite(browser) {
   await openGame(page)
   await page.waitForTimeout(250)
 
-  // ── Portrait: предупреждение «поверни телефон горизонтально» ─────────────
-  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-warning.png') })
-  const gate = await page.evaluate(() => {
-    const g = document.getElementById('rotateGate')
-    const r = g ? g.getBoundingClientRect() : null
-    const btn = document.getElementById('rotateGateBtn')
-    const br = btn ? btn.getBoundingClientRect() : null
-    return {
-      visible: !!g && getComputedStyle(g).display !== 'none' && r.width >= 380 && r.height >= 840,
-      blocked: !!window.__vitalyGame?.needsRotate, gateVisible: !!window.__vitalyGame?.rotateGateVisible,
-      title: g?.querySelector('.rotate-gate__title')?.textContent || '',
-      text: g?.querySelector('.rotate-gate__text')?.textContent || '',
-      btn: br ? { w: Math.round(br.width), h: Math.round(br.height) } : null,
-      state: window.__vitalyGame?.state,
-      overflow: document.documentElement.scrollWidth > innerWidth + 1,
-    }
-  })
-  check('mobile portrait: rotate-screen warning blocks portrait play', gate.visible && gate.blocked && gate.gateVisible && /Поверни телефон горизонтально/.test(gate.title) && /широкого экрана/.test(gate.text) && gate.btn && gate.btn.h >= 40 && gate.btn.w >= 120 && gate.state === 'menu' && !gate.overflow, gate)
-
-  // ── Rotate to landscape: warning hides, board + dpad fit side by side ────
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.waitForFunction(() => !window.__vitalyGame.needsRotate, null, { timeout: 3000 })
-  await page.waitForTimeout(380)
-  await page.screenshot({ path: join(SHOTS, 'mobile-landscape-menu.png') })
-  const layout = await page.evaluate(() => {
-    const screen = document.getElementById('screen').getBoundingClientRect()
-    const board = document.getElementById('board').getBoundingClientRect()
-    const touch = document.getElementById('touch').getBoundingClientRect()
-    const overlay = document.querySelector('.ov-card').getBoundingClientRect()
+  // ── Portrait: играется сразу, без поворота экрана и без rotate-gate ─────
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-menu.png') })
+  const portrait = await page.evaluate(() => {
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, w: b.width, h: b.height } }
+    const screen = r('#screen'), touch = r('#touch'), joy = r('.joystick__base'), card = r('.ov-card'), board = r('#board')
     const L = window.GameLevels
-    const gateEl = document.getElementById('rotateGate')
     return {
-      vw: innerWidth, vh: innerHeight,
-      scrollW: document.documentElement.scrollWidth,
-      gateHidden: getComputedStyle(gateEl).display === 'none',
-      screen: { top: screen.top, bottom: screen.bottom, left: screen.left, right: screen.right, w: screen.width, h: screen.height },
-      board: { w: board.width, h: board.height },
-      touch: { top: touch.top, bottom: touch.bottom, left: touch.left, right: touch.right, h: touch.height, w: touch.width, display: getComputedStyle(document.getElementById('touch')).display },
-      overlap: !(touch.left >= screen.right - 1 || screen.left >= touch.right - 1),
-      overlayFits: overlay.top >= screen.top - 1 && overlay.bottom <= screen.bottom + 1,
-      tileCss: board.width / (L.COLS + 0.5),
-      dpadBtn: document.querySelector('.dpad__btn').getBoundingClientRect().width,
-      dpad: document.getElementById('dpad').getBoundingClientRect().toJSON(),
-      iconBtn: document.querySelector('.icon-btn').getBoundingClientRect().width,
-      playBtnH: document.querySelector('[data-action="start"]').getBoundingClientRect().height,
+      gate: !!document.getElementById('rotateGate'), needsRotate: !!window.__vitalyGame.needsRotate,
+      dpadGone: !document.querySelector('.dpad__btn'),
+      screen, touch, joy, card, board,
+      state: window.__vitalyGame.state,
+      screenFits: screen.left >= 0 && screen.top >= 0 && screen.right <= innerWidth + 1 && screen.bottom <= innerHeight + 1,
+      joyFits: !!joy && joy.left >= 0 && joy.right <= innerWidth + 1 && joy.top >= 0 && joy.bottom <= innerHeight + 1,
+      joySize: joy ? joy.w : 0,
+      overlayFits: card.top >= screen.top - 1 && card.bottom <= screen.bottom + 1,
+      tile: board.w / (L.COLS + 0.5),
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      startH: document.querySelector('[data-action="start"]')?.getBoundingClientRect().height || 0,
     }
   })
-  check('mobile landscape: rotate warning hides and nothing overflows', layout.gateHidden && layout.scrollW <= layout.vw, layout)
-  check('mobile landscape: board fits the screen and sits beside the dpad', layout.screen.left >= 0 && layout.screen.right <= layout.vw && layout.screen.top >= 0 && layout.screen.bottom <= layout.vh && layout.screen.w >= 250 && layout.screen.h >= 300 && layout.screen.h > layout.screen.w, layout.screen)
-  check('mobile landscape: dpad is visible, right of the board and thumb-sized', layout.touch.display === 'flex' && !layout.overlap && layout.touch.left >= layout.screen.right - 1 && layout.touch.right <= layout.vw && layout.touch.bottom <= layout.vh && layout.touch.h > 120 && layout.dpadBtn >= 40 && layout.dpadBtn <= 62, { touch: layout.touch, dpadBtn: layout.dpadBtn })
-  check('mobile landscape: game tile stays readable and menu overlay fits', layout.tileCss >= 11 && layout.overlayFits, { tile: layout.tileCss, overlayFits: layout.overlayFits })
-  check('mobile landscape: HUD buttons and CTA are touch-sized', layout.iconBtn >= 32 && layout.playBtnH >= 40, { iconBtn: layout.iconBtn, playBtnH: layout.playBtnH })
+  check('mobile portrait: opens playable without rotating (no gate), board + joystick + menu fit the screen', !portrait.gate && !portrait.needsRotate && portrait.dpadGone && portrait.state === 'menu' && portrait.screenFits && portrait.joyFits && portrait.joySize >= 110 && portrait.joySize <= 162 && portrait.overlayFits && !portrait.overflow && portrait.tile >= 12 && portrait.startH >= 44, portrait)
 
   await page.locator('[data-action="start"]').tap()
   await page.waitForFunction(() => window.__vitalyGame.state === 'playing', null, { timeout: 6000 })
   await page.evaluate(() => window.__vitalyGame.parkGhosts())
-  await page.waitForTimeout(450)
-  await page.locator('.dpad__btn--right').tap()
-  await page.waitForFunction(() => window.__vitalyGame.pac && window.__vitalyGame.pac.dir === 'right', null, { timeout: 2000 })
-  let s = await snap(page)
-  check('mobile landscape: tapping the right dpad button steers right and flips facing', s.pac.dir === 'right' && s.pac.facing === 1, s.pac)
-
-  // Whole-pad pointer handling: press down, slide thumb to left without lifting.
-  const padCenters = await page.evaluate(() => {
-    const center = (sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
-    return { down: center('.dpad__btn--down'), left: center('.dpad__btn--left') }
+  await page.waitForTimeout(350)
+  const portraitPlay = await page.evaluate(() => {
+    const r = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, w: b.width, h: b.height } }
+    const screen = r('#screen'), joy = r('.joystick__base')
+    return {
+      state: window.__vitalyGame.state, screen, joy,
+      fits: screen.left >= 0 && screen.top >= 0 && screen.right <= innerWidth + 1 && screen.bottom <= innerHeight + 1 && joy.top >= screen.bottom - 1 && joy.bottom <= innerHeight + 1 && joy.left >= 0 && joy.right <= innerWidth + 1,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }
   })
-  await page.evaluate(({ down, left }) => {
-    const dpad = document.getElementById('dpad')
-    dpad.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 7, clientX: down.x, clientY: down.y, bubbles: true, cancelable: true }))
-    dpad.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', pointerId: 7, clientX: left.x, clientY: left.y, bubbles: true, cancelable: true }))
-  }, padCenters)
-  await page.waitForFunction(() => window.__vitalyGame.pac?.dir === 'left', null, { timeout: 1500 }).catch(() => {})
-  const slideHeld = await page.evaluate(() => ({
-    dir: window.__vitalyGame.pac?.dir,
-    leftPressed: document.querySelector('.dpad__btn--left').classList.contains('is-pressed'),
-    downPressed: document.querySelector('.dpad__btn--down').classList.contains('is-pressed'),
-  }))
-  await page.evaluate(() => {
-    document.getElementById('dpad').dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 7, bubbles: true }))
-  })
-  const slideReleased = await page.evaluate(() => document.querySelectorAll('.dpad__btn.is-pressed').length === 0)
-  check('mobile landscape: dpad captures the press, slides between directions and releases cleanly', slideHeld.dir === 'left' && slideHeld.leftPressed && !slideHeld.downPressed && slideReleased, { slideHeld, slideReleased })
+  check('mobile portrait: gameplay starts and board sits above the joystick inside the viewport', portraitPlay.state === 'playing' && portraitPlay.fits && !portraitPlay.overflow, portraitPlay)
 
-  // Swipe left on the canvas -> hero reverses to the left.
+  // Joystick: drag right → right + knob follows; drag up → up; dead zone returns knob; release resets.
+  const joyInfo = await page.evaluate(() => {
+    const r = document.getElementById('joystickBase').getBoundingClientRect()
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: Math.max(30, r.width * 0.32) }
+  })
+  const fireJoy = (type, dx, dy) => page.evaluate(({ type, cx, cy, dx, dy }) => {
+    const base = document.getElementById('joystickBase')
+    base.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 9, clientX: cx + dx, clientY: cy + dy, bubbles: true, cancelable: true }))
+  }, { type, cx: joyInfo.cx, cy: joyInfo.cy, dx, dy })
+  await fireJoy('pointerdown', 0, 0)
+  await fireJoy('pointermove', joyInfo.rad, 0)
+  await page.waitForFunction(() => window.__vitalyGame.pac?.dir === 'right', null, { timeout: 1500 })
+  const joyRight = await page.evaluate(() => ({ dir: window.__vitalyGame.pac.dir, facing: window.__vitalyGame.pac.facing, active: document.getElementById('joystickBase').classList.contains('is-active'), knob: document.getElementById('joystickKnob').style.transform }))
+  await fireJoy('pointermove', 0, -joyInfo.rad)
+  await page.waitForTimeout(120)
+  const joyUp = await page.evaluate(() => ({ dir: window.__vitalyGame.pac?.dir, want: window.__vitalyGame.pac?.want, knob: document.getElementById('joystickKnob').style.transform, active: document.getElementById('joystickBase').classList.contains('is-active') }))
+  await fireJoy('pointermove', joyInfo.rad * 0.12, joyInfo.rad * 0.08)
+  const joyDead = await page.evaluate(() => ({ active: document.getElementById('joystickBase').classList.contains('is-active'), knob: document.getElementById('joystickKnob').style.transform }))
+  await fireJoy('pointerup', 0, 0)
+  const joyEnd = await page.evaluate(() => ({ active: document.getElementById('joystickBase').classList.contains('is-active'), knob: document.getElementById('joystickKnob').style.transform }))
+  const centered = (t) => /translate3d\(0(?:\.0)?px,\s*0(?:\.0)?px/.test(t || '')
+  check('mobile portrait: joystick steers by drag (right/up), follows the thumb, has a dead zone and resets on release', joyRight.dir === 'right' && joyRight.facing === 1 && joyRight.active && /translate3d\([1-9]/.test(joyRight.knob) && (joyUp.dir === 'up' || joyUp.want === 'up') && /translate3d\([^)]*-[1-9]/.test(joyUp.knob) && joyUp.active && !joyDead.active && centered(joyDead.knob) && !joyEnd.active && centered(joyEnd.knob), { joyRight, joyUp, joyDead, joyEnd })
+
+  // Swipe across the board still steers left.
   const box = await page.locator('#board').boundingBox()
   await page.evaluate(({ x, y }) => {
     const c = document.getElementById('board')
@@ -428,24 +404,74 @@ async function mobileSuite(browser) {
     c.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', clientX: x - 80, clientY: y + 4, bubbles: true }))
   }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
   await page.waitForFunction(() => window.__vitalyGame.pac && window.__vitalyGame.pac.dir === 'left', null, { timeout: 2000 })
+  let s = await snap(page)
+  check('mobile portrait: swipe across the board steers left and flips facing', s.pac.dir === 'left' && s.pac.facing === -1, s.pac)
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-play.png') })
+
+  // ── Rotate to landscape while playing: keeps playing, board + joystick beside ──
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForTimeout(420)
+  const layout = await page.evaluate(() => {
+    const screen = document.getElementById('screen').getBoundingClientRect()
+    const board = document.getElementById('board').getBoundingClientRect()
+    const touch = document.getElementById('touch').getBoundingClientRect()
+    const joy = document.querySelector('.joystick__base').getBoundingClientRect()
+    const L = window.GameLevels
+    const backLabel = document.querySelector('.back__label')
+    return {
+      vw: innerWidth, vh: innerHeight, scrollW: document.documentElement.scrollWidth,
+      state: window.__vitalyGame.state,
+      screen: { top: screen.top, bottom: screen.bottom, left: screen.left, right: screen.right, w: screen.width, h: screen.height },
+      board: { w: board.width, h: board.height },
+      touch: { top: touch.top, bottom: touch.bottom, left: touch.left, right: touch.right, h: touch.height, w: touch.width, display: getComputedStyle(document.getElementById('touch')).display },
+      joy: { left: joy.left, right: joy.right, top: joy.top, bottom: joy.bottom, w: joy.width, h: joy.height },
+      overlap: !(touch.left >= screen.right - 1 || screen.left >= touch.right - 1),
+      tileCss: board.width / (L.COLS + 0.5),
+      iconBtn: document.querySelector('.icon-btn').getBoundingClientRect().width,
+      backLabelHidden: getComputedStyle(backLabel).display === 'none',
+      joySize: joy.width,
+    }
+  })
+  check('mobile landscape: rotating keeps the game playing and nothing overflows', layout.state === 'playing' && layout.scrollW <= layout.vw, layout)
+  check('mobile landscape: board fits the screen and sits beside the joystick', layout.screen.left >= 0 && layout.screen.right <= layout.vw && layout.screen.top >= 0 && layout.screen.bottom <= layout.vh && layout.screen.h > layout.screen.w, layout.screen)
+  check('mobile landscape: joystick replaces the d-pad, right of the board, thumb-sized, back label hidden', layout.touch.display === 'flex' && !layout.overlap && layout.joy.left >= layout.screen.right - 1 && layout.joy.right <= layout.vw && layout.joy.bottom <= layout.vh && layout.joySize >= 100 && layout.joySize <= 150 && layout.iconBtn >= 32 && layout.backLabelHidden, { touch: layout.touch, joy: layout.joy, iconBtn: layout.iconBtn, backLabelHidden: layout.backLabelHidden })
+  check('mobile landscape: cells stay readable on shared height', layout.tileCss >= 10.2, { tileCss: layout.tileCss })
+
+  // Joystick in landscape: slide left → left + facing -1; release resets.
+  const joyL = await page.evaluate(() => { const r = document.getElementById('joystickBase').getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: Math.max(30, r.width * 0.32) } })
+  await page.evaluate(({ cx, cy, rad }) => {
+    const base = document.getElementById('joystickBase')
+    base.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 11, clientX: cx, clientY: cy, bubbles: true, cancelable: true }))
+    base.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', pointerId: 11, clientX: cx - rad, clientY: cy, bubbles: true, cancelable: true }))
+  }, joyL)
+  await page.waitForFunction(() => window.__vitalyGame.pac && window.__vitalyGame.pac.dir === 'left', null, { timeout: 2000 })
   s = await snap(page)
-  check('mobile landscape: swipe steers left and flips facing', s.pac.dir === 'left' && s.pac.facing === -1, s.pac)
+  const joyActive = await page.evaluate(() => document.getElementById('joystickBase').classList.contains('is-active'))
+  await page.evaluate(() => { document.getElementById('joystickBase').dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 11, bubbles: true })) })
+  const joyReleased = await page.evaluate(() => ({ active: document.getElementById('joystickBase').classList.contains('is-active'), knob: document.getElementById('joystickKnob').style.transform }))
+  check('mobile landscape: dragging the joystick left steers left and release resets the knob', s.pac.dir === 'left' && s.pac.facing === -1 && joyActive && !joyReleased.active && centered(joyReleased.knob), { pac: s.pac, joyActive, joyReleased })
   await page.screenshot({ path: join(SHOTS, 'mobile-play.png') })
 
-  // Rotating back to portrait during play pauses and shows the warning; rotating back resumes.
+  // Back to portrait: still playing, layout reflows without a gate.
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.waitForFunction(() => window.__vitalyGame.needsRotate, null, { timeout: 3000 })
-  await page.waitForTimeout(220)
-  const gateBack = await page.evaluate(() => ({ state: window.__vitalyGame.state, gate: window.__vitalyGame.rotateGateVisible, needs: window.__vitalyGame.needsRotate }))
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.waitForFunction(() => !window.__vitalyGame.needsRotate, null, { timeout: 3000 })
-  await page.waitForTimeout(320)
-  const resumed = await page.evaluate(() => ({ state: window.__vitalyGame.state, gate: window.__vitalyGame.rotateGateVisible }))
-  check('mobile: rotating to portrait pauses with warning, rotating back to landscape auto-resumes', gateBack.gate && gateBack.state === 'paused' && !resumed.gate && resumed.state === 'playing', { gateBack, resumed })
+  await page.waitForTimeout(420)
+  const back = await page.evaluate(() => {
+    const screen = document.getElementById('screen').getBoundingClientRect()
+    const joy = document.querySelector('.joystick__base').getBoundingClientRect()
+    return {
+      state: window.__vitalyGame.state, gate: !!document.getElementById('rotateGate'), needs: !!window.__vitalyGame.needsRotate,
+      screenFits: screen.left >= 0 && screen.top >= 0 && screen.right <= innerWidth + 1 && screen.bottom <= innerHeight + 1,
+      joyFits: joy.left >= 0 && joy.right <= innerWidth + 1 && joy.top >= 0 && joy.bottom <= innerHeight + 1,
+      joyBelow: joy.top >= screen.bottom - 1,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }
+  })
+  check('mobile: rotating back to portrait keeps playing in the portrait layout (no warning/pause)', back.state === 'playing' && !back.gate && !back.needs && back.screenFits && back.joyFits && back.joyBelow && !back.overflow, back)
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-again.png') })
   await ctx.close()
 
-  // Smaller phones in landscape keep everything on screen with a readable tile.
-  for (const [w, h] of [[740, 360], [667, 375]]) {
+  // Small screens: portrait 360×640 and landscape 740×360 / 667×375 keep board, joystick and menu on screen.
+  for (const [w, h] of [[360, 640], [740, 360], [667, 375]]) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
     const p = await c.newPage()
     watch(p, `mobile-${w}x${h}`)
@@ -454,20 +480,24 @@ async function mobileSuite(browser) {
     const m = await p.evaluate(() => {
       const screen = document.getElementById('screen').getBoundingClientRect()
       const board = document.getElementById('board').getBoundingClientRect()
-      const touch = document.getElementById('touch').getBoundingClientRect()
+      const joy = document.querySelector('.joystick__base').getBoundingClientRect()
       const card = document.querySelector('.ov-card').getBoundingClientRect()
       const L = window.GameLevels
-      const gateEl = document.getElementById('rotateGate')
+      const portrait = innerHeight > innerWidth
+      const inside = (r) => r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1
       return {
+        portrait,
         tile: board.width / (L.COLS + 0.5),
-        fits: screen.left >= 0 && screen.right <= innerWidth + 1 && screen.top >= 0 && screen.bottom <= innerHeight + 1,
-        touchFits: touch.right <= innerWidth + 1 && touch.bottom <= innerHeight + 1 && !(touch.left >= screen.right ? false : screen.left <= touch.right),
+        screenFits: inside(screen),
+        joyFits: inside(joy),
+        joySize: joy.width,
+        noOverlap: portrait ? joy.top >= screen.bottom - 1 : (joy.left >= screen.right - 1 || screen.left >= joy.right - 1),
         overlayFits: card.top >= screen.top - 1 && card.bottom <= screen.bottom + 1,
-        overflow: document.documentElement.scrollWidth > innerWidth,
-        gateHidden: getComputedStyle(gateEl).display === 'none',
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+        gate: !!document.getElementById('rotateGate'),
       }
     })
-    check(`mobile ${w}x${h} landscape: board fits beside dpad and tile stays readable`, m.gateHidden && m.fits && m.touchFits && m.overlayFits && !m.overflow && m.tile >= 10.5, m)
+    check(`mobile ${w}x${h}: board, joystick and menu fit without rotating`, !m.gate && m.screenFits && m.joyFits && m.joySize >= 100 && m.noOverlap && m.overlayFits && !m.overflow && m.tile >= (m.portrait ? 11 : 10.2), m)
     await c.close()
   }
 }

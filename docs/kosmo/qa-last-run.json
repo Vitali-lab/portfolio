@@ -1,13 +1,13 @@
 {
-  "when": "2026-12-18T10:22:08.999Z",
-  "total": 80,
+  "when": "2026-12-18T12:33:39.326Z",
+  "total": 83,
   "failed": 0,
   "results": [
     {
       "name": "initial video splash plays the preview clip with a big Skip button",
       "ok": true,
       "detail": {
-        "introCt0": 0.02,
+        "introCt0": 0,
         "introState": {
           "active": true,
           "hidden": false,
@@ -18,7 +18,7 @@
           "vh": 720,
           "muted": true,
           "paused": false,
-          "ct": 0.324819,
+          "ct": 0.300119,
           "ready": 4,
           "skipVisible": true,
           "poster": "assets/intro-poster.jpg"
@@ -173,7 +173,7 @@
           "y": 360
         },
         "p1": {
-          "x": 249.98,
+          "x": 249.98000000000002,
           "y": 360
         }
       }
@@ -183,12 +183,12 @@
       "ok": true,
       "detail": {
         "p1": {
-          "x": 249.98,
+          "x": 249.98000000000002,
           "y": 360
         },
         "p2": {
-          "x": 249.98,
-          "y": 435
+          "x": 249.98000000000002,
+          "y": 430.01999999999987
         }
       }
     },
@@ -197,12 +197,12 @@
       "ok": true,
       "detail": {
         "p2": {
-          "x": 249.98,
-          "y": 435
+          "x": 249.98000000000002,
+          "y": 430.01999999999987
         },
         "p3": {
-          "x": 249.98,
-          "y": 364.9800000000001
+          "x": 249.98000000000002,
+          "y": 360
         }
       }
     },
@@ -211,12 +211,12 @@
       "ok": true,
       "detail": {
         "p3": {
-          "x": 249.98,
-          "y": 364.9800000000001
+          "x": 249.98000000000002,
+          "y": 360
         },
         "p4": {
-          "x": 175.0100000000002,
-          "y": 364.9800000000001
+          "x": 179.96000000000026,
+          "y": 360
         }
       }
     },
@@ -226,11 +226,11 @@
       "detail": {
         "pL": {
           "x": 24,
-          "y": 364.9800000000001
+          "y": 360
         },
         "pU": {
           "x": 24,
-          "y": 94.98000000000002
+          "y": 86
         }
       }
     },
@@ -353,8 +353,8 @@
       "name": "Speed Up at max grants bonus points instead",
       "ok": true,
       "detail": {
-        "before": 1310,
-        "after": 1910
+        "before": 1205,
+        "after": 1805
       }
     },
     {
@@ -427,7 +427,6 @@
       "name": "each Option drone fires its own laser volley",
       "ok": true,
       "detail": [
-        "double",
         "double",
         "double",
         "laser",
@@ -506,7 +505,7 @@
             "reverse": false
           }
         ],
-        "score": 3040,
+        "score": 2935,
         "best": 0,
         "lives": 3,
         "power": 0,
@@ -522,22 +521,23 @@
           "x": 300,
           "y": 300,
           "alive": true,
-          "invuln": 1.0001000000000018,
+          "invuln": 0.9999999999999999,
           "respawnT": 0,
-          "trail": 47
+          "trail": 44
         },
         "boss": null,
         "stagePhase": "scroll",
-        "elapsed": 11.398699999999984,
+        "elapsed": 11.432799999999991,
         "counts": {
-          "enemies": 2,
-          "shots": 1,
-          "ebullets": 0,
+          "enemies": 3,
+          "shots": 2,
+          "ebullets": 3,
           "capsules": 1,
-          "fx": 89,
+          "fx": 65,
           "options": 4
         },
         "shotTypes": [
+          "missile",
           "missile"
         ],
         "bannerTitle": "ДАТА-ВУЛКАН",
@@ -566,8 +566,8 @@
           "y": 300,
           "alive": false,
           "invuln": 0,
-          "respawnT": 1.1499999999999997,
-          "trail": 47
+          "respawnT": 1.15,
+          "trail": 44
         }
       }
     },
@@ -583,7 +583,7 @@
         "x": 170,
         "y": 360,
         "alive": true,
-        "invuln": 2.2500999999999998,
+        "invuln": 2.2667000000000015,
         "respawnT": 0,
         "trail": 11
       }
@@ -600,8 +600,8 @@
       "name": "best score is saved to localStorage and shown in game over",
       "ok": true,
       "detail": {
-        "best": 3040,
-        "score": 3040
+        "best": 2935,
+        "score": 2935
       }
     },
     {
@@ -625,8 +625,8 @@
       "name": "game is frozen while paused (elapsed and position unchanged)",
       "ok": true,
       "detail": {
-        "elapsedBefore": 0.4995999999999985,
-        "now": 0.4995999999999985,
+        "elapsedBefore": 0.5000999999999985,
+        "now": 0.516699999999997,
         "pBefore": {
           "x": 170,
           "y": 360
@@ -702,7 +702,7 @@
         "state": "active",
         "phase": 0,
         "x": 1085,
-        "y": 413.1107697588881,
+        "y": 411.8733435918151,
         "w": 331.2,
         "h": 259.2,
         "hp": 62,
@@ -770,10 +770,10 @@
       "detail": {
         "phase": 1,
         "headL": {
-          "hp": 38,
+          "hp": 39,
           "maxHp": 40,
           "alive": true,
-          "fireCd": 1.2334000000000012
+          "fireCd": 1.1666999999999963
         }
       }
     },
@@ -791,7 +791,7 @@
           "hp": 0,
           "maxHp": 40,
           "alive": false,
-          "fireCd": 1.083400000000001
+          "fireCd": 1.0000999999999975
         }
       }
     },
@@ -813,7 +813,7 @@
       "detail": {
         "type": "bug",
         "x": 49.984500000000224,
-        "y": 311.44291360095497,
+        "y": 270.45388955848506,
         "carrier": false
       }
     },
@@ -853,25 +853,25 @@
         "hp": 122,
         "orbs": [
           {
-            "angle": 0.06326999999999171,
+            "angle": 0.04749999999999999,
             "hp": 12,
             "maxHp": 12,
             "alive": true
           },
           {
-            "angle": 1.634066326794888,
+            "angle": 1.6182963267948964,
             "hp": 12,
             "maxHp": 12,
             "alive": true
           },
           {
-            "angle": 3.204862653589785,
+            "angle": 3.189092653589793,
             "hp": 12,
             "maxHp": 12,
             "alive": true
           },
           {
-            "angle": 4.775658980384682,
+            "angle": 4.759888980384689,
             "hp": 12,
             "maxHp": 12,
             "alive": true
@@ -898,8 +898,8 @@
       "name": "victory updates the saved best score",
       "ok": true,
       "detail": {
-        "best": 20410,
-        "bestNow": 20410
+        "best": 20535,
+        "bestNow": 20535
       }
     },
     {
@@ -933,202 +933,158 @@
       ]
     },
     {
-      "name": "portrait mobile shows a rotate-screen warning instead of portrait gameplay",
+      "name": "portrait mobile: menu is playable without rotating (no gate), screen and Start button fit",
       "ok": true,
       "detail": {
-        "visible": true,
-        "cls": "rotate-gate is-on",
-        "blocked": true,
-        "gateVisible": true,
-        "title": "Поверни телефон горизонтально",
-        "text": "Игра создана для широкого экрана. Переверни устройство, чтобы продолжить.",
-        "btn": {
-          "w": 155,
+        "gate": false,
+        "needs": false,
+        "state": "menu",
+        "W": 390,
+        "screen": {
+          "l": 8,
+          "t": 48,
+          "r": 382,
+          "b": 837,
+          "w": 374,
+          "h": 789
+        },
+        "start": {
+          "l": 127.578125,
+          "t": 373.984375,
+          "r": 262.40625,
+          "b": 417.984375,
+          "w": 134.828125,
           "h": 44
         },
-        "overflow": false,
-        "state": "menu"
-      }
-    },
-    {
-      "name": "rotating to landscape hides the warning and switches to a compact 16:9 mobile layout",
-      "ok": true,
-      "detail": {
-        "gateHidden": true,
-        "blocked": false,
-        "W": 1280,
-        "compact": false,
-        "screen": {
-          "x": 148.21875,
-          "y": 58,
-          "w": 548,
-          "h": 308,
-          "right": 695.765625,
-          "bottom": 365.984375
-        },
         "screenFits": true,
-        "overflow": false,
-        "top": [
-          {
-            "x": 8,
-            "y": 4,
-            "width": 189.984375,
-            "height": 30,
-            "top": 4,
-            "right": 197.984375,
-            "bottom": 34,
-            "left": 8
-          },
-          {
-            "x": 523.375,
-            "y": 3.59375,
-            "width": 232.625,
-            "height": 30.796875,
-            "top": 3.59375,
-            "right": 756,
-            "bottom": 34.390625,
-            "left": 523.375
-          },
-          {
-            "x": 764,
-            "y": 3,
-            "width": 72,
-            "height": 32,
-            "top": 3,
-            "right": 836,
-            "bottom": 35,
-            "left": 764
-          }
-        ],
-        "topBar": {
-          "x": 8,
-          "y": 3,
-          "width": 828,
-          "height": 32,
-          "top": 3,
-          "right": 836,
-          "bottom": 35,
-          "left": 8
-        },
-        "upgradeDisplay": "none",
-        "menuStartVisible": true
+        "startOk": true,
+        "overlayFits": true,
+        "overflow": false
       }
     },
     {
-      "name": "landscape mobile gameplay fills the screen with HUD, 6 power slots and АПГРЕЙД",
+      "name": "portrait mobile gameplay fills the tall screen with HUD, 6 power slots and АПГРЕЙД above the bottom edge",
       "ok": true,
       "detail": {
         "state": "playing",
         "touch": true,
-        "upgradeDisplay": "flex",
-        "upRect": {
-          "w": 111,
-          "h": 42,
-          "right": 689,
-          "bottom": 338
+        "W": 390,
+        "screen": {
+          "l": 8,
+          "t": 48,
+          "r": 382,
+          "b": 773,
+          "w": 374,
+          "h": 725
         },
+        "powerbar": {
+          "l": 8,
+          "t": 779,
+          "r": 382,
+          "b": 837,
+          "w": 374,
+          "h": 58
+        },
+        "upgrade": {
+          "l": 243,
+          "t": 708,
+          "r": 371,
+          "b": 762,
+          "w": 128,
+          "h": 54
+        },
+        "upgradeDisplay": "flex",
         "slots": [
           {
-            "w": 88,
-            "h": 34
+            "w": 59,
+            "h": 58
           },
           {
-            "w": 88,
-            "h": 34
+            "w": 59,
+            "h": 58
           },
           {
-            "w": 88,
-            "h": 34
+            "w": 59,
+            "h": 58
           },
           {
-            "w": 88,
-            "h": 34
+            "w": 59,
+            "h": 58
           },
           {
-            "w": 88,
-            "h": 34
+            "w": 59,
+            "h": 58
           },
           {
-            "w": 88,
-            "h": 34
+            "w": 59,
+            "h": 58
           }
         ],
-        "screen": {
-          "w": 548,
-          "h": 307
-        },
         "top": [
           {
             "x": 8,
-            "y": 4,
-            "width": 189.984375,
-            "height": 30,
-            "top": 4,
-            "right": 197.984375,
-            "bottom": 34,
+            "y": 7,
+            "width": 71,
+            "height": 34,
+            "top": 7,
+            "right": 79,
+            "bottom": 41,
             "left": 8
           },
           {
-            "x": 523.375,
-            "y": 3.59375,
-            "width": 232.625,
-            "height": 30.796875,
-            "top": 3.59375,
-            "right": 756,
-            "bottom": 34.390625,
-            "left": 523.375
+            "x": 162.59375,
+            "y": 11.59375,
+            "width": 140.40625,
+            "height": 24.796875,
+            "top": 11.59375,
+            "right": 303,
+            "bottom": 36.390625,
+            "left": 162.59375
           },
           {
-            "x": 764,
-            "y": 3,
-            "width": 72,
-            "height": 32,
-            "top": 3,
-            "right": 836,
-            "bottom": 35,
-            "left": 764
+            "x": 309,
+            "y": 7,
+            "width": 73,
+            "height": 34,
+            "top": 7,
+            "right": 382,
+            "bottom": 41,
+            "left": 309
           }
         ],
-        "powerbar": {
-          "w": 548,
-          "h": 38,
-          "bottom": 386
-        }
+        "overflow": false,
+        "fits": true
       }
     },
     {
-      "name": "touch drag in landscape flies the ship up-right and shows the live joystick",
+      "name": "touch drag in portrait flies the ship up-right, shows the live joystick and auto-fires",
       "ok": true,
       "detail": {
         "p0": {
-          "x": 170,
+          "x": 82,
           "y": 360
         },
         "now": {
-          "x": 298,
+          "x": 210,
           "y": 248
+        },
+        "counts": {
+          "enemies": 2,
+          "shots": 2,
+          "ebullets": 0,
+          "capsules": 0,
+          "fx": 0,
+          "options": 0
         }
       }
     },
     {
-      "name": "touch joystick hides after finger lift",
+      "name": "portrait touch joystick hides after finger lift",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "mobile auto-fire shoots without keyboard input",
-      "ok": true,
-      "detail": {
-        "enemies": 2,
-        "shots": 7,
-        "ebullets": 0,
-        "capsules": 0,
-        "fx": 0,
-        "options": 0
-      }
-    },
-    {
-      "name": "tap on АПГРЕЙД buys highlighted SPEED UP in landscape",
+      "name": "tap on АПГРЕЙД in portrait buys highlighted SPEED UP",
       "ok": true,
       "detail": {
         "upBefore": {
@@ -1151,7 +1107,7 @@
       }
     },
     {
-      "name": "mobile pause button and resume work in landscape",
+      "name": "portrait pause button and resume work",
       "ok": true,
       "detail": {
         "state": "paused",
@@ -1159,25 +1115,329 @@
       }
     },
     {
-      "name": "rotating back to portrait during play shows the warning and freezes the game",
+      "name": "rotating to landscape while playing switches to the 16:9 layout with powerbar and АПГРЕЙД inside the viewport",
       "ok": true,
       "detail": {
-        "gateBack": {
-          "gateOn": true,
-          "needs": true,
-          "elapsed": 2.2985999999999995
+        "gate": false,
+        "needs": false,
+        "state": "playing",
+        "W": 1280,
+        "compact": false,
+        "screen": {
+          "l": 149,
+          "t": 38,
+          "r": 695,
+          "b": 345,
+          "w": 546,
+          "h": 307
         },
-        "gateBack2": {
-          "elapsed": 2.2985999999999995,
-          "gateOn": true,
-          "state": "playing"
+        "powerbar": {
+          "l": 149,
+          "t": 348,
+          "r": 695,
+          "b": 386,
+          "w": 546,
+          "h": 38
+        },
+        "upgrade": {
+          "l": 576.703125,
+          "t": 296,
+          "r": 688,
+          "b": 338,
+          "w": 111.296875,
+          "h": 42
+        },
+        "slots": [
+          {
+            "w": 87.828125,
+            "h": 34
+          },
+          {
+            "w": 87.828125,
+            "h": 34
+          },
+          {
+            "w": 87.84375,
+            "h": 34
+          },
+          {
+            "w": 87.828125,
+            "h": 34
+          },
+          {
+            "w": 87.828125,
+            "h": 34
+          },
+          {
+            "w": 87.84375,
+            "h": 34
+          }
+        ],
+        "top": [
+          {
+            "x": 8,
+            "y": 4,
+            "width": 189.984375,
+            "height": 30,
+            "top": 4,
+            "right": 197.984375,
+            "bottom": 34,
+            "left": 8
+          },
+          {
+            "x": 521.140625,
+            "y": 3.59375,
+            "width": 234.859375,
+            "height": 30.796875,
+            "top": 3.59375,
+            "right": 756,
+            "bottom": 34.390625,
+            "left": 521.140625
+          },
+          {
+            "x": 764,
+            "y": 3,
+            "width": 72,
+            "height": 32,
+            "top": 3,
+            "right": 836,
+            "bottom": 35,
+            "left": 764
+          }
+        ],
+        "screenFits": true,
+        "chromeFits": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "landscape touch drag flies the ship up-right and hides the stick after lift",
+      "ok": true,
+      "detail": {
+        "pl0": {
+          "x": 788,
+          "y": 222
+        },
+        "now": {
+          "x": 922,
+          "y": 104
         }
+      }
+    },
+    {
+      "name": "rotating back to portrait keeps playing in the tall layout without any warning or pause",
+      "ok": true,
+      "detail": {
+        "gate": false,
+        "needs": false,
+        "state": "playing",
+        "screen": {
+          "l": 8,
+          "t": 48,
+          "r": 382,
+          "b": 773,
+          "w": 374,
+          "h": 725
+        },
+        "powerbar": {
+          "l": 8,
+          "t": 779,
+          "r": 382,
+          "b": 837,
+          "w": 374,
+          "h": 58
+        },
+        "fits": true,
+        "overflow": false
       }
     },
     {
       "name": "mobile run has zero console/page errors",
       "ok": true,
       "detail": []
+    },
+    {
+      "name": "landscape mobile 844x330: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
+      "ok": true,
+      "detail": {
+        "gate": false,
+        "state": "playing",
+        "screen": {
+          "l": 202.5,
+          "t": 38.03125,
+          "r": 641.5,
+          "b": 284.96875,
+          "w": 439,
+          "h": 246.9375
+        },
+        "powerbar": {
+          "l": 202.5,
+          "t": 287.96875,
+          "r": 641.5,
+          "b": 325.96875,
+          "w": 439,
+          "h": 38
+        },
+        "upgrade": {
+          "l": 523.203125,
+          "t": 235.96875,
+          "r": 634.5,
+          "b": 277.96875,
+          "w": 111.296875,
+          "h": 42
+        },
+        "slots": [
+          {
+            "w": 70,
+            "h": 34
+          },
+          {
+            "w": 70,
+            "h": 34
+          },
+          {
+            "w": 70,
+            "h": 34
+          },
+          {
+            "w": 70,
+            "h": 34
+          },
+          {
+            "w": 70,
+            "h": 34
+          },
+          {
+            "w": 70,
+            "h": 34
+          }
+        ],
+        "fits": true,
+        "aspectOk": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "landscape mobile 740x360: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
+      "ok": true,
+      "detail": {
+        "gate": false,
+        "state": "playing",
+        "screen": {
+          "l": 124,
+          "t": 38.125,
+          "r": 616,
+          "b": 314.875,
+          "w": 492,
+          "h": 276.75
+        },
+        "powerbar": {
+          "l": 124,
+          "t": 317.875,
+          "r": 616,
+          "b": 355.875,
+          "w": 492,
+          "h": 38
+        },
+        "upgrade": {
+          "l": 497.703125,
+          "t": 265.875,
+          "r": 609,
+          "b": 307.875,
+          "w": 111.296875,
+          "h": 42
+        },
+        "slots": [
+          {
+            "w": 78.828125,
+            "h": 34
+          },
+          {
+            "w": 78.828125,
+            "h": 34
+          },
+          {
+            "w": 78.84375,
+            "h": 34
+          },
+          {
+            "w": 78.828125,
+            "h": 34
+          },
+          {
+            "w": 78.828125,
+            "h": 34
+          },
+          {
+            "w": 78.84375,
+            "h": 34
+          }
+        ],
+        "fits": true,
+        "aspectOk": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "landscape mobile 667x375: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
+      "ok": true,
+      "detail": {
+        "gate": false,
+        "state": "playing",
+        "screen": {
+          "l": 74,
+          "t": 38.03125,
+          "r": 593,
+          "b": 329.96875,
+          "w": 519,
+          "h": 291.9375
+        },
+        "powerbar": {
+          "l": 74,
+          "t": 332.96875,
+          "r": 593,
+          "b": 370.96875,
+          "w": 519,
+          "h": 38
+        },
+        "upgrade": {
+          "l": 474.703125,
+          "t": 280.96875,
+          "r": 586,
+          "b": 322.96875,
+          "w": 111.296875,
+          "h": 42
+        },
+        "slots": [
+          {
+            "w": 83.328125,
+            "h": 34
+          },
+          {
+            "w": 83.328125,
+            "h": 34
+          },
+          {
+            "w": 83.34375,
+            "h": 34
+          },
+          {
+            "w": 83.328125,
+            "h": 34
+          },
+          {
+            "w": 83.328125,
+            "h": 34
+          },
+          {
+            "w": 83.34375,
+            "h": 34
+          }
+        ],
+        "fits": true,
+        "aspectOk": true,
+        "overflow": false
+      }
     }
   ],
   "errors": []

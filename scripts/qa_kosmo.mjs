@@ -480,71 +480,46 @@ async function mobileSuite(browser) {
   const page = await ctx.newPage()
   watch(page, 'mobile')
   await openGame(page)
-  await page.waitForTimeout(250)
+  await sleep(250)
 
-  // ── Portrait: предупреждение «поверни телефон горизонтально» ─────────────
-  const gatePortrait = await page.evaluate(() => {
-    const gate = document.getElementById('rotateGate')
-    const r = gate ? gate.getBoundingClientRect() : null
-    const btn = document.getElementById('rotateGateBtn')
-    const br = btn ? btn.getBoundingClientRect() : null
-    return {
-      visible: !!gate && getComputedStyle(gate).display !== 'none' && r.width >= 380 && r.height >= 840,
-      cls: gate ? gate.className : '', blocked: window.__kosmoGame.needsRotate, gateVisible: window.__kosmoGame.rotateGateVisible,
-      title: gate?.querySelector('.rotate-gate__title')?.textContent || '',
-      text: gate?.querySelector('.rotate-gate__text')?.textContent || '',
-      btn: br ? { w: Math.round(br.width), h: Math.round(br.height) } : null,
-      overflow: document.documentElement.scrollWidth > innerWidth + 1,
-      state: window.__kosmoGame.state,
-    }
-  })
-  check('portrait mobile shows a rotate-screen warning instead of portrait gameplay', gatePortrait.visible && gatePortrait.blocked && gatePortrait.gateVisible && /Поверни телефон горизонтально/.test(gatePortrait.title) && /широкого экрана/.test(gatePortrait.text) && gatePortrait.btn && gatePortrait.btn.h >= 40 && gatePortrait.btn.w >= 120 && gatePortrait.state === 'menu' && !gatePortrait.overflow, gatePortrait)
-  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-warning.png') })
-
-  // ── Rotate to landscape: warning hides, game becomes playable ───────────
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.waitForFunction(() => !window.__kosmoGame.needsRotate, null, { timeout: 3000 })
-  await sleep(380)
-  const land = await page.evaluate(() => {
-    const sc = document.querySelector('#screen').getBoundingClientRect()
-    const gate = document.getElementById('rotateGate')
-    const top = [...document.querySelectorAll('.topbar__brand, .topbar__hud, .topbar__actions')].map((e) => e.getBoundingClientRect().toJSON())
-    return {
-      gateHidden: getComputedStyle(gate).display === 'none', blocked: window.__kosmoGame.needsRotate,
-      W: window.__kosmoGame.W, compact: window.__kosmoGame.compact,
-      screen: { x: sc.left, y: sc.top, w: Math.round(sc.width), h: Math.round(sc.height), right: sc.right, bottom: sc.bottom },
-      screenFits: sc.left >= 0 && sc.top >= 0 && sc.right <= innerWidth + 1 && sc.bottom <= innerHeight + 1,
-      overflow: document.documentElement.scrollWidth > innerWidth + 1,
-      top, topBar: document.querySelector('.topbar').getBoundingClientRect().toJSON(),
-      upgradeDisplay: getComputedStyle(document.querySelector('#upgrade')).display,
-      menuStartVisible: (() => { const b = document.querySelector('[data-action="start"]'); if (!b) return false; const r = b.getBoundingClientRect(); return r.width >= 100 && r.height >= 38 && r.top >= 0 && r.bottom <= innerHeight })(),
-    }
-  })
   const overlaps = (a, b) => !(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)
-  const topOk = (top) => top.length === 3 && !overlaps(top[0], top[1]) && !overlaps(top[1], top[2]) && top.every((r) => r.left >= 0 && r.right <= 844)
-  check('rotating to landscape hides the warning and switches to a compact 16:9 mobile layout', land.gateHidden && !land.blocked && land.W === 1280 && land.compact === false && land.screen.w >= 500 && land.screen.h >= 270 && land.screenFits && !land.overflow && topOk(land.top) && land.upgradeDisplay === 'none' && land.menuStartVisible, land)
-  await page.screenshot({ path: join(SHOTS, 'mobile-landscape-menu.png') })
+  const topOk = (top, vw) => top.length === 3 && !overlaps(top[0], top[1]) && !overlaps(top[1], top[2]) && top.every((r) => r.left >= 0 && r.right <= vw + 1)
+
+  // ── Portrait: играется сразу, без поворота экрана и без rotate-gate ─────
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-menu.png') })
+  const portMenu = await page.evaluate(() => {
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+    const sc = r('#screen'), start = r('[data-action="start"]'), overlay = document.querySelector('#overlay')
+    return {
+      gate: !!document.getElementById('rotateGate'), needs: window.__kosmoGame.needsRotate,
+      state: window.__kosmoGame.state, W: window.__kosmoGame.W,
+      screen: sc, start,
+      screenFits: sc.l >= 0 && sc.t >= 0 && sc.r <= innerWidth + 1 && sc.b <= innerHeight + 1,
+      startOk: !!start && start.w >= 100 && start.h >= 40 && start.t >= 0 && start.b <= innerHeight,
+      overlayFits: overlay.scrollHeight <= overlay.clientHeight + 1,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }
+  })
+  check('portrait mobile: menu is playable without rotating (no gate), screen and Start button fit', !portMenu.gate && !portMenu.needs && portMenu.state === 'menu' && portMenu.screenFits && portMenu.startOk && portMenu.overlayFits && !portMenu.overflow, portMenu)
 
   await page.locator('[data-action="start"]').tap()
   await sleep(450)
-  const play = await page.evaluate(() => {
-    const up = document.querySelector('#upgrade')
-    const ur = up.getBoundingClientRect()
-    const slots = [...document.querySelectorAll('.pwr-slot')].map((s) => s.getBoundingClientRect())
-    const sc = document.querySelector('#screen').getBoundingClientRect()
+  const portPlay = await page.evaluate(() => {
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+    const sc = r('#screen'), pb = r('#powerbar'), up = r('#upgrade')
+    const slots = [...document.querySelectorAll('#powerbar .pwr-slot')].map((e) => { const b = e.getBoundingClientRect(); return { w: b.width, h: b.height } })
     const top = [...document.querySelectorAll('.topbar__brand, .topbar__hud, .topbar__actions')].map((e) => e.getBoundingClientRect().toJSON())
     return {
-      state: window.__kosmoGame.state, touch: document.body.classList.contains('is-touch'),
-      upgradeDisplay: getComputedStyle(up).display, upRect: { w: Math.round(ur.width), h: Math.round(ur.height), right: Math.round(ur.right), bottom: Math.round(ur.bottom) },
-      slots: slots.map((r) => ({ w: Math.round(r.width), h: Math.round(r.height) })),
-      screen: { w: Math.round(sc.width), h: Math.round(sc.height) },
-      top,
-      powerbar: (() => { const r = document.querySelector('#powerbar').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), bottom: Math.round(r.bottom) } })(),
+      state: window.__kosmoGame.state, touch: document.body.classList.contains('is-touch'), W: window.__kosmoGame.W,
+      screen: sc, powerbar: pb, upgrade: up, upgradeDisplay: up ? getComputedStyle(document.querySelector('#upgrade')).display : '',
+      slots, top, overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      fits: sc.l >= 0 && sc.t >= 0 && sc.r <= innerWidth + 1 && sc.b <= innerHeight + 1 && !!pb && pb.l >= 0 && pb.r <= innerWidth + 1 && pb.b <= innerHeight + 1 && !!up && up.l >= 0 && up.r <= innerWidth + 1 && up.t >= 0 && up.b <= innerHeight && up.b <= sc.b + 1,
     }
   })
-  check('landscape mobile gameplay fills the screen with HUD, 6 power slots and АПГРЕЙД', play.state === 'playing' && play.screen.w >= 500 && play.screen.h >= 270 && topOk(play.top) && play.upgradeDisplay !== 'none' && play.upRect.w >= 100 && play.upRect.h >= 40 && play.upRect.right <= 844 && play.upRect.bottom <= 390 && play.slots.length === 6 && play.slots.every((r) => r.w >= 45 && r.h >= 30) && play.powerbar.bottom <= 390, play)
+  check('portrait mobile gameplay fills the tall screen with HUD, 6 power slots and АПГРЕЙД above the bottom edge', portPlay.state === 'playing' && portPlay.W < 520 && portPlay.screen.w >= 340 && portPlay.screen.h > portPlay.screen.w && portPlay.fits && portPlay.upgradeDisplay !== 'none' && portPlay.slots.length === 6 && portPlay.slots.every((s) => s.w >= 50 && s.h >= 40) && !portPlay.overflow && topOk(portPlay.top, 390), portPlay)
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-play.png') })
 
-  // touch drag: joystick visual + movement + auto fire in landscape
+  // Touch drag in portrait: virtual stick, ship flies up-right, auto-fire.
   await page.evaluate(() => { window.__kosmoGame.setGod(true); window.__kosmoGame.clearEnemies() })
   const sr = await page.evaluate(() => { const r = document.querySelector('#screen').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })
   const p0 = await page.evaluate(() => window.__kosmoGame.player)
@@ -554,44 +529,107 @@ async function mobileSuite(browser) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx + 48, y: sy - 42, id: 1 }] })
   await sleep(560)
   const during = await page.evaluate(() => ({ p: window.__kosmoGame.player, stickOn: document.querySelector('#stick').classList.contains('is-on'), knob: document.getElementById('stickKnob').style.transform, counts: window.__kosmoGame.counts }))
-  await page.screenshot({ path: join(SHOTS, 'mobile-landscape-drag.png') })
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-drag.png') })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await sleep(180)
   const afterDrag = await page.evaluate(() => ({ stickOn: document.getElementById('stick').classList.contains('is-on') }))
-  check('touch drag in landscape flies the ship up-right and shows the live joystick', during.p.x > p0.x + 40 && during.p.y < p0.y - 35 && during.stickOn === true && /translate/.test(during.knob), { p0: { x: Math.round(p0.x), y: Math.round(p0.y) }, now: { x: Math.round(during.p.x), y: Math.round(during.p.y) } })
-  check('touch joystick hides after finger lift', afterDrag.stickOn === false)
-  check('mobile auto-fire shoots without keyboard input', during.counts.shots > 0, during.counts)
+  check('touch drag in portrait flies the ship up-right, shows the live joystick and auto-fires', during.p.x > p0.x + 20 && during.p.y < p0.y - 20 && during.stickOn === true && /translate/.test(during.knob) && during.counts.shots > 0, { p0: { x: Math.round(p0.x), y: Math.round(p0.y) }, now: { x: Math.round(during.p.x), y: Math.round(during.p.y) }, counts: during.counts })
+  check('portrait touch joystick hides after finger lift', afterDrag.stickOn === false)
 
-  // upgrade via big button in landscape
+  // Upgrade via big button in portrait.
   await page.evaluate(() => { window.__kosmoGame.setPower(0); window.__kosmoGame.addCapsules(1) })
-  await sleep(150)
+  await sleep(160)
   const upBefore = await page.evaluate(() => { const b = document.querySelector('#upgrade'); return { disabled: b.disabled, ready: b.classList.contains('is-ready'), active: document.querySelector('.pwr-slot.is-active')?.getAttribute('data-slot'), display: getComputedStyle(b).display } })
-  await page.screenshot({ path: join(SHOTS, 'mobile-landscape-ready.png') })
   await page.locator('#upgrade').tap()
   await sleep(180)
   const upAfter = await page.evaluate(() => ({ up: window.__kosmoGame.upgrades, power: window.__kosmoGame.power }))
-  check('tap on АПГРЕЙД buys highlighted SPEED UP in landscape', upBefore.active === '0' && upBefore.ready === true && upAfter.up.speed === 1 && upAfter.power === 0, { upBefore, upAfter })
+  check('tap on АПГРЕЙД in portrait buys highlighted SPEED UP', upBefore.active === '0' && upBefore.ready === true && upBefore.display !== 'none' && upAfter.up.speed === 1 && upAfter.power === 0, { upBefore, upAfter })
 
-  // pause button + resume in landscape
+  // Pause + resume in portrait.
   await page.locator('#pause').tap()
-  await sleep(180)
-  const mobPaused = await page.evaluate(() => ({ state: window.__kosmoGame.state, title: document.querySelector('.ov-card__title')?.textContent }))
-  await page.screenshot({ path: join(SHOTS, 'mobile-landscape-pause.png') })
+  await sleep(160)
+  const paused = await page.evaluate(() => ({ state: window.__kosmoGame.state, title: document.querySelector('.ov-card__title')?.textContent }))
   await page.locator('[data-action="resume"]').tap()
   await sleep(180)
-  check('mobile pause button and resume work in landscape', mobPaused.state === 'paused' && /Передышка/.test(mobPaused.title || '') && (await snap(page)).state === 'playing', mobPaused)
+  check('portrait pause button and resume work', paused.state === 'paused' && /Передышка/.test(paused.title || '') && (await snap(page)).state === 'playing', paused)
+
+  // ── Rotate to landscape while playing: 16:9 layout, no gate, keeps playing ──
+  await page.setViewportSize({ width: 844, height: 390 })
+  await sleep(450)
+  const land = await page.evaluate(() => {
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+    const sc = r('#screen'), pb = r('#powerbar'), up = r('#upgrade')
+    const slots = [...document.querySelectorAll('#powerbar .pwr-slot')].map((e) => { const b = e.getBoundingClientRect(); return { w: b.width, h: b.height } })
+    const top = [...document.querySelectorAll('.topbar__brand, .topbar__hud, .topbar__actions')].map((e) => e.getBoundingClientRect().toJSON())
+    return {
+      gate: !!document.getElementById('rotateGate'), needs: window.__kosmoGame.needsRotate,
+      state: window.__kosmoGame.state, W: window.__kosmoGame.W, compact: window.__kosmoGame.compact,
+      screen: sc, powerbar: pb, upgrade: up, slots, top,
+      screenFits: sc.l >= 0 && sc.t >= 0 && sc.r <= innerWidth + 1 && sc.b <= innerHeight + 1,
+      chromeFits: !!pb && pb.l >= 0 && pb.r <= innerWidth + 1 && pb.b <= innerHeight + 1 && !!up && up.l >= 0 && up.r <= innerWidth + 1 && up.t >= 0 && up.b <= innerHeight && up.b <= sc.b + 1,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }
+  })
+  check('rotating to landscape while playing switches to the 16:9 layout with powerbar and АПГРЕЙД inside the viewport', !land.gate && !land.needs && land.state === 'playing' && land.W === 1280 && !land.compact && land.screen.w >= 380 && land.screen.h >= 210 && Math.abs(land.screen.w / land.screen.h - 16 / 9) < 0.06 && land.screenFits && land.chromeFits && land.slots.length === 6 && land.slots.every((s) => s.w >= 45 && s.h >= 26) && topOk(land.top, 844) && !land.overflow, land)
   await page.screenshot({ path: join(SHOTS, 'mobile-landscape-play.png') })
 
-  // rotating back to portrait during play shows the warning and freezes the game
+  // Touch drag in landscape still works.
+  await page.evaluate(() => { window.__kosmoGame.setGod(true); window.__kosmoGame.clearEnemies() })
+  const srl = await page.evaluate(() => { const r = document.querySelector('#screen').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })
+  const pl0 = await page.evaluate(() => window.__kosmoGame.player)
+  const sx2 = srl.x + srl.w * 0.34, sy2 = srl.y + srl.h * 0.62
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx2, y: sy2, id: 2 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx2 + 48, y: sy2 - 42, id: 2 }] })
+  await sleep(520)
+  const duringL = await page.evaluate(() => ({ p: window.__kosmoGame.player, stickOn: document.querySelector('#stick').classList.contains('is-on') }))
+  await page.screenshot({ path: join(SHOTS, 'mobile-landscape-drag.png') })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await sleep(160)
+  check('landscape touch drag flies the ship up-right and hides the stick after lift', duringL.p.x > pl0.x + 35 && duringL.p.y < pl0.y - 30 && duringL.stickOn === true, { pl0: { x: Math.round(pl0.x), y: Math.round(pl0.y) }, now: { x: Math.round(duringL.p.x), y: Math.round(duringL.p.y) } })
+
+  // Rotate back to portrait: still playing, tall layout fits, no gate/pause.
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.waitForFunction(() => window.__kosmoGame.needsRotate, null, { timeout: 3000 })
-  await sleep(220)
-  const gateBack = await page.evaluate(() => ({ gateOn: window.__kosmoGame.rotateGateVisible, needs: window.__kosmoGame.needsRotate, elapsed: window.__kosmoGame.elapsed }))
-  await sleep(500)
-  const gateBack2 = await page.evaluate(() => ({ elapsed: window.__kosmoGame.elapsed, gateOn: window.__kosmoGame.rotateGateVisible, state: window.__kosmoGame.state }))
-  check('rotating back to portrait during play shows the warning and freezes the game', gateBack.gateOn && gateBack2.gateOn && Math.abs(gateBack2.elapsed - gateBack.elapsed) < 0.02 && gateBack2.state === 'playing', { gateBack, gateBack2 })
+  await sleep(420)
+  const back = await page.evaluate(() => {
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+    const sc = r('#screen'), pb = r('#powerbar')
+    return {
+      gate: !!document.getElementById('rotateGate'), needs: window.__kosmoGame.needsRotate, state: window.__kosmoGame.state,
+      screen: sc, powerbar: pb,
+      fits: sc.l >= 0 && sc.t >= 0 && sc.r <= innerWidth + 1 && sc.b <= innerHeight + 1 && !!pb && pb.b <= innerHeight + 1 && pb.w >= 340,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }
+  })
+  check('rotating back to portrait keeps playing in the tall layout without any warning or pause', !back.gate && !back.needs && back.state === 'playing' && back.fits && !back.overflow, back)
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-again.png') })
   check('mobile run has zero console/page errors', errors.length === 0, errors.slice(0, 6))
   await ctx.close()
+
+  // Short landscape phones keep the whole cabinet + powerbar on screen.
+  for (const [w, h] of [[844, 330], [740, 360], [667, 375]]) {
+    const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+    const p = await c.newPage()
+    watch(p, `mobile-${w}x${h}`)
+    await openGame(p)
+    await p.locator('[data-action="start"]').tap()
+    await sleep(420)
+    const m = await p.evaluate(() => {
+      const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+      const sc = r('#screen'), pb = r('#powerbar'), up = r('#upgrade')
+      const slots = [...document.querySelectorAll('#powerbar .pwr-slot')].map((e) => { const b = e.getBoundingClientRect(); return { w: b.width, h: b.height } })
+      const inside = (q) => !!q && q.l >= -1 && q.t >= -1 && q.r <= innerWidth + 1 && q.b <= innerHeight + 1
+      return {
+        gate: !!document.getElementById('rotateGate'), state: window.__kosmoGame.state,
+        screen: sc, powerbar: pb, upgrade: up, slots,
+        fits: inside(sc) && inside(pb) && inside(up) && up.r <= sc.r + 1 && pb.r <= sc.r + 1 && pb.l >= sc.l - 1,
+        aspectOk: sc.w / sc.h > 1.5 && sc.w / sc.h < 2.1,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      }
+    })
+    check(`landscape mobile ${w}x${h}: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping`, !m.gate && m.state === 'playing' && m.fits && m.aspectOk && m.slots.length === 6 && m.slots.every((s) => s.w >= 42 && s.h >= 26) && !m.overflow, m)
+    if (w === 844) await p.screenshot({ path: join(SHOTS, 'mobile-landscape-short.png') })
+    await c.close()
+  }
 }
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
