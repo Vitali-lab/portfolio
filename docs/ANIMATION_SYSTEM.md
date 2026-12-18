@@ -97,7 +97,8 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
   `PhonePutAway` → `Idle_Breathing`), then the short menu explanation.
 - **Head look-at is disabled whenever a clip/gesture/dialogue sequence is playing**
   (`aimWeight` eases to 0; only allowed in final calm `Idle_Breathing` when
-  `dlg.phase === 'done'`). `updateAim(dt)` uses a bounded time step (`min(dt, 1/40)`),
+  `dlg.phase === 'done'`, or during the menu explanation where each line carries a `look`
+  target). `updateAim(dt)` uses a bounded time step (`min(dt, 1/40)`),
   two exponential low-pass stages (mouse → smooth → yaw/pitch) and exponential
   weight easing in/out, so a 60–80 ms frame stall never produces a head snap. The aim offset
   (split 68% head / 32% neck, clamped ±24° yaw / ±15° pitch) rotates un-animated pivot groups
@@ -115,8 +116,18 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
   4. «Давай покажу подробнее.» (`Talk1`, hold 1.0 s) — after it finishes (or is clicked
      through) the phone intro starts instead of settling into idle.
   After the phone is stowed and the menu + contacts are visible, the mascot explains the UI:
-  6. «Сверху — меню: листай стрелками или свайпом.» (`Talk3`, hold 1.6 s)
-  7. «А слева — способы связи, выбирай удобный.» (`Talk1`, hold 1.8 s)
+  6. «Сверху — меню: листай стрелками или свайпом.» (`Talk3`, hold 1.6 s, `look: menu`)
+  7. Desktop: «А слева — способы связи, выбирай удобный.» (`Talk1`, hold 1.8 s, `look: contacts`);
+     mobile (`≤760 px`, contacts row at the bottom): «А снизу — способы связи, выбирай удобный.»
+  8. «А внизу справа — телефон: там игры и чат.» (`Talk2`, hold 2.0 s, `look: phone`)
+  While a line is being typed or held, `updateAim(dt)` turns the head toward the block it
+  describes: `explainLookAngles(look)` takes the block's live DOM rect centre
+  (`.portfolio-slab` / `.portfolio-socials` / `.mascot-dock`) relative to the mascot's head
+  screen point (`characterScreenPoint(0, 0.98, 0)`) and maps it to yaw (±0.48 rad, right +)
+  and pitch (±0.42 rad, down +). So the mascot looks up at the top menu, left at contacts on
+  desktop / down at them on mobile, and down-right at the phone launcher. When the line
+  ends the look target switches (smoothly panned) or returns to the idle cursor follow.
+  `stage.dataset.look` exposes the active target for QA.
 - **Red button / DevTools prank** — `red_button.glb` copied from `~/Downloads` to
   `viewer/red_button.glb`; normalized to bottom-center pivot, ~15 cm wide, follows the
   `palm.R` bone during `ButtonGag` (visible 0.60–2.76 s, cap squash around press at 1.90 s).
@@ -143,6 +154,104 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
 - Rapid dialogue skipping test (`?speed=4`, 24 clicks on the bubble in ~1 s): transitions
   `waving → talking Talk1 → Talk2 → Talk3 → idle Idle_Breathing`, no stale `finished` events
   hijack the mixer (`a === current` guard), arms return to the normal relaxed idle pose.
+
+### Phone cinema dive → iOS/iPadOS home screen → iOS app zoom
+
+- **Phone launcher:** `.mascot-orb--phone` (bottom-right) uses the authored vector icon
+  `hero-ui/src/assets/phone-dock.svg` (black iPhone body, glass display with two mini-app
+  tiles, soft translucent shadow; `generate_image` failed with "Invalid credential", so the
+  icon is SVG). Floating dock bubbles / chat toast / open state are gone; the single glass
+  button dispatches `portfolio:phone-request`.
+- **Dive in:** `requestPhoneMenu()` in `viewer/hero.html` plays `PhoneTake` in `dock_phone`
+  and sets `phoneMenuPending`; at `PHONE_MENU_TAKE_AT` (0.8 s, once the phone is out)
+  `startPhoneDive()` runs. `phoneDive.phase = 'in'` over `PHONE_ZOOM_DELAY` 0.06 +
+  `PHONE_ZOOM_TIME` 0.72 s: phone quaternion slerps from `PHONE_TILT` (back to camera) to
+  camera-facing upright (`local -Z` = screen, `Euler(pitch, yaw, roll, 'YXZ')`), lifts
+  toward the viewer; camera `easeInOutQuart` pushes to the phone screen normal with
+  endpoint distance `min(halfH/tan(fov/2), halfW/(tan·aspect))·0.88` (display overfills
+  viewport). `window.__heroSim.phoneDive()` returns `{ phase, t, screenVisible,
+  screenOverlay, face }`; `stage.dataset.phoneDive` = `in → inside` (→ `out → idle` on
+  exit), `stage.dataset.phoneFace` = `back → edge → front`.
+- **3D screen UI:** `initPhoneScreen()` draws a 512×1060 `CanvasTexture` sprite on the phone
+  front glass: iOS-style pastel wallpaper (no dots/name/portfolio text), status bar/island,
+  two glass widgets (live clock + date, calendar day/month; the top status-bar clock is also live local HH:MM and redrawn on dive start), 4-column app grid with «Багмен»
+  (hero sprite) and «Чат» (bubble), page dots and home indicator. `updatePhoneScreen()` fades
+  it in as `local -Z` faces the camera. The sprite uses `depthTest:false`, `renderOrder:10`
+  so it stays above the phone's baked dark wallpaper while the body rotates during pull-out
+  (fixes the dark blob/intersection bug in `pasted-image-1.png`).
+- **iOS/iPadOS home (`PhoneHome.tsx` / `.phone-menu-layer`):** at `phoneDive=inside` hero fires
+  `portfolio:phone-menu-open`; React mounts a full-viewport pastel wallpaper layer (z-index 6,
+  `phone-layer-in 150ms`) with `.phone-home`: status bar (live local HH:MM updating every 30s via `useClock`, Dynamic Island on phones;
+  left date and no island on ≥761px), glass «назад» pill, two live glass widgets (time +
+  calendar, real `Intl` date/time, matching the status-bar clock), 4-col app grid on phone / 5-col on iPadOS desktop, app
+  tiles with squircle radius (~22%) 62–72 px phone and 84–98 px desktop, page dots and home
+  indicator. **No owner name, no «портфолио» chip/badge.** Site menu/socials/dock/replay
+  stay hidden via `body.is-phone-diving`; panel inert. Chat no longer shows a toast.
+- **Seamless handoff (no last-frame jump):** `PortfolioMenu.requestPhone()` mounts the phone
+  menu layer early in `.phone-menu-layer.is-preload` (hidden/inert) during the 1.6 s dive so
+  fonts/images/layout are already painted; the `<GlassLayer>` WebGL lens was removed from
+  the phone back button (pure CSS `.lg-button`), eliminating the extra canvas and the ~300 ms
+  main-thread stall at mount. On `.is-open` the layer background is opaque immediately (no
+  ghosted cross-dissolve with the 3D canvas); a radial white glass flash
+  (`::after`, `phone-handoff-glow 560ms`) masks the 3D-screen → DOM-home swap while
+  `.phone-home` settles from `scale(1.045)/1.09` + low opacity over 520/600 ms
+  (`phone-home-settle-mobile/ipad`). Verified with CDP screencast: continuous frames across
+  the handoff (no 300 ms gap), smooth glow/settle, no double icons.
+- **iOS app opening:** `PhoneHome` passes the tapped `.phone-app__tile` rect to `openGame` /
+  `openChat`. Their layers get inline `clip-path: appClip(rect, w*0.24)` (frame 1) then
+  transition to `inset(0 0 0 0 round 0px)` (`clip-path 560ms cubic-bezier(0.32,0.72,0,1)` for
+  game, 520ms chat). `.phone-menu-layer.is-app-open .phone-home` scales to .93, opacity .62,
+  `filter: blur(6px)` — iOS home zoom behind the app. Closing the game (`frame back`/Escape)
+  or chat (`Домой`/Escape) transitions clip-path back to the origin tile (430ms/380ms
+  `cubic-bezier(0.32,0,0.67,0)`), removes `is-app-open`, and unmounts after
+  `GAME_LEAVE_MS=460` / `CHAT_LEAVE_MS=420`. Game layer z-index 7 > phone layer 6.
+- **Game full-screen app:** `.game-page` is now full-bleed (`inset:0`, radius 0, opaque milky
+  gradient, no glass bezel/keyframes) over the phone home; iframe `./game/?embed=1` fades in
+  (`game-app-content-in 300ms 90ms`); stage hidden after settle (`keepPhone`). Closing the
+  game returns to the still-open home screen inside the phone (camera unchanged).
+- **Chat app (`ChatApp` in PhoneHome.tsx + `chat-client.ts`):** full-screen
+  `.phone-app-sheet.phone-chat-app` inside the phone layer with status bar, iOS-style
+  «‹ Домой», centered «Чат» with a status line («в сети» green dot / «печатает…» blue
+  pulsing dot / «не в сети» grey), glass «Очистить» pill, scrollable `.chat-app__body`
+  (plain empty chat — no welcome screen or prompt chips; user blue bubbles on the right,
+  assistant white-glass bubbles on the left with a round `mascot-face.webp` avatar on
+  the side; `chat-msg-in 220ms`, auto-scroll, `role="log"` live region), and a glass
+  pill composer with auto-growing textarea (34–104 px) + blue 36 px send circle.
+  Assistant replies are typed out character by character (18 ms reveal loop, caret
+  `.chat-typing-caret`, typing dots before the first token; instant under reduced
+  motion). The persona prompt casts the model as Vitaly himself: human messenger tone,
+  honest with no exaggeration, occasional light jokes and one emoji; if asked what
+  model it is, it says it is a human (not a model). Real OpenAI-compatible streaming
+  via OpenRouter (free models, reachable without VPN; Groq as fallback with VPN):
+  `viewer/chat-config.js` (`proxyUrl` has priority; otherwise direct
+  `https://openrouter.ai/api/v1/chat/completions` with `Bearer apiKey`) is loaded by
+  a classic `<script>` before the hero module; `streamChatReply()` parses SSE `data:`
+  chunks or a JSON fallback, with 35 s request / 30 s idle timeouts, abort on close or
+  «Очистить», Russian error mapping (401/403 key, 404 model, 429 limit, network hint).
+  When the model fails to answer, the failed bubble is rolled back, the text returns
+  to the composer, the status flips to «не в сети» and an inline note «Пользователь не
+  в сети» (`chat-app__offline`) appears; the next successful retry returns «в сети».
+  With neither key nor proxy a setup notice shows and the composer is disabled.
+  `localStorage` history (`vitaly-phone-chat-v1`, last 30 messages). Input: `Enter`
+  sends, `Shift+Enter` newline. Reduced motion disables chat bubble/typing/button
+  transitions and the app still opens without a clip-path zoom. Proxy example:
+  `scripts/chat_proxy_worker.js`; docs: `docs/CHAT.md`.
+- **Snap out:** phone home «назад»/Escape calls `closePhoneMenu()` → `phone-layer-out 90ms`
+  + `portfolio:phone-exit`; `startPhoneExit()` resumes loop and over `PHONE_EXIT_TIME=0.42s`
+  with `p³` easing pulls camera/phone from stored inside pose to menu camera + back-facing
+  palm pose. `finishPhoneDive()` removes body classes and calls `abortDockPhone()` (idle +
+  `Idle_Breathing`, phone hidden), site menu/dock return. Reduced motion skips dive/app clips
+  and opens layers visible with `animation:none` (explicit `opacity:1` open states).
+- **QA:** `qa_hero.mjs --suite=dock` = 69 checks (launcher, dive states/front overlay, iOS
+  home content/no name/no portfolio text, widget/layout desktop vs mobile, chat zoom open/
+  close, unconfigured plain chat notice, mocked SSE direct-key chat with Bearer header /
+  persona prompt / typewriter + caret + «печатает…» / avatar side photo / persistence /
+  offline note + rollback + retry / clear, mobile proxyUrl chat with JSON fallback and
+  CORS/body checks, game zoom open/close, full-screen game, return to home, snap-out
+  timing/cleanup).
+  `--suite=menu,reduced` covers reduced phone home + chat without animation. Screenshots:
+  `docs/qa/v2/desktop-phone-*.png`, `mobile-phone-*.png`, `ios-home-*.png`, `ios-chat-*.png`,
+  `ios-game-*.png`.
 
 ## Stage 9 — DevTools picture prank, phone + sofa idle story, dialogue polish
 
@@ -307,7 +416,19 @@ Story & scene facts:
   `animation: none` and re-triggered on `#portfolio-ui.is-open` (`portfolio-social-in-left`,
   720 ms, delay 300 ms + `var(--i) * 120ms`, slide from x−46 px / blur 8 px with backing dots
   fading in), so they enter together with the menu instead of having already finished while
-  hidden. Explanation line 2 says «А слева — способы связи…».
+  hidden. Explanation line 2 says «А слева — способы связи…» on desktop and «А снизу —
+  способы связи…» on phones, while the mascot looks toward contacts (left / down).
+- Carousel slide transition (`PortfolioMenu.tsx` + `hero-ui/src/styles.css`): the track still
+  slides 580 ms, but each slide's `.portfolio-slide__content` is driven by its live
+  displacement `d = slot - pos + drag.x / panelWidth`: `opacity` is a smoothstep that reaches 1
+  at |d| ≤ 0.05 and 0 at |d| ≥ 0.46, while `transform: translate3d(-d * 94%)` holds the text
+  nearly in place (6% of panel travel) so large titles never run into or get clipped by the
+  glass border. `.portfolio-viewport` also carries a horizontal `mask-image` edge fade
+  (`clamp(18px, 2.8vw, 38px)`) as a second guard. During drag the content tracks the pointer
+  without transition; on release/arrow/dot navigation the outgoing text fades first (160 ms),
+  then the incoming text fades in after a 150 ms beat (220 ms) with the same 580 ms easing as
+  the track, so both never overlap in the centre. Reduced motion disables the content
+  transition together with the track.
 - Liquid-glass reveal (CSS animation on `#portfolio-ui.is-open`, 720 ms strong ease-out
   `cubic-bezier(0.23, 1, 0.32, 1)`): the panel blooms from `translateY(26px) scale(0.94)` with
   a soft overshoot to `scale(1.008)` and settles at 1; active slide title/body stagger in
@@ -449,6 +570,13 @@ Story & scene facts:
   `aspect < 0.9`: pulls the camera back along the desktop view direction (`needW = 3.8 m`
   to fit TV left edge to couch right edge with margin) and aims at `y = 1.82` so the scene
   sits in the free vertical band between the menu panel and the bottom contact row.
+- **Phone size:** on phone portrait (`w < 600`) `portraitDist = fitDist / PHONE_PORTRAIT_ZOOM`
+  with `PHONE_PORTRAIT_ZOOM = 2` (390×844: 7.67 m instead of 15.35 m) and the look target
+  moves toward the mascot: `portraitLookY = MASCOT_FOCUS_Y + (PORTRAIT_LOOK_Y - MASCOT_FOCUS_Y) / zoom`
+  (`MASCOT_FOCUS_Y = 0.555`, so ~1.19 instead of 1.82). That makes the mascot ~2× larger
+  (~210 `unitPixels` / ~218 px tall on 390×844) while keeping him centred in the free band
+  between the panel (`bottom ≈ 363`) and contacts (`top ≈ 772`), with ~85 px clearance.
+  Tablets (`w ≥ 600`, e.g. 768×1024) keep the original portrait fit for the TV + sofa scene.
   Horizontally it centres the **character**: `portraitLookTargetX()` returns `0` for
   idle/intro/armchair scenes (mascot exactly at screen centre) and `COUCH_SEAT_POS.x`
   (`≈ 0.828`) for `rest_tv`/`tv_stand` so the seated mascot is centred too while the TV
@@ -542,8 +670,10 @@ Story & scene facts:
   for the phone mascot (50% → 167 121 tris; the desktop copy keeps the full 247 405 tris) and smaller
   WebP textures for phone/portal/gun/button/couch. Both mascot files keep the original 2K WebP maps
   untouched (no recompression) plus `Material.001` + `JerseyOutfit`, rig and 32 clips; phones use
-  `viewer/mascot-mobile.glb` (2.95 MB / 2.16 MB gzip) plus a lighter GL profile (DPR capped 1.5, 1K
-  shadow map). Result: desktop mascot 3.68 MB, mobile mascot 2.95 MB, portal ~381 KB, phone ~97 KB,
+  `viewer/mascot-mobile.glb` (2.95 MB / 2.16 MB gzip) plus a lighter GL profile (DPR 2×, shadows off).
+  Note: the earlier 1.25× mobile DPR cap made the mascot visibly soft on 3× phones (487×1055 canvas
+  upscaled to 1170×2532), so mobile renders at 2× like desktop; adaptive quality may step down but
+  stops at 1.25×. Result: desktop mascot 3.68 MB, mobile mascot 2.95 MB, portal ~381 KB, phone ~97 KB,
   couch ~181 KB, chair ~119 KB, gun ~106 KB, button ~47 KB, TV ~13 KB (critical set ~2.5–3.2 MB gzip
   instead of ~36 MB).
 - **Code-side changes:** `GLTFLoader.setMeshoptDecoder(MeshoptDecoder)`; local `viewer/vendor/hero3d.js`
@@ -559,8 +689,8 @@ Story & scene facts:
   is requested. `portfolio.css` and `ui/portfolio.js` are inserted dynamically: on a first visit when the
   phone intro starts, on returning visits in parallel with the critical GLBs. `scripts/bundle_hero3d.sh`
   rebuilds the vendor bundle (use `--sourcemap=linked --sources-content=false`).
-- **Rendering profile:** desktop DPR cap 2 / PCFSoftShadowMap 2048; phones DPR cap 1.5 / PCFShadowMap
-  1024, shadow refresh every second frame, adaptive DPR step-down (min 0.8) when the smoothed frame time
-  stays above ~35 fps; canvas paused in hidden tabs. Mission quote position is clamped to the visual
+- **Rendering profile:** desktop DPR cap 2 / PCFSoftShadowMap 2048; phones DPR cap 2 (crisp mascot; was
+  1.25) / PCFShadowMap 1024 (shadows off on phones now), adaptive DPR step-down when smoothed frame time
+  stays above 22 ms (~<45 fps), floor 1.25 on phones / 0.85 on desktop; canvas paused in hidden tabs. Mission quote position is clamped to the visual
   viewport (it used to widen the mobile layout viewport to 506 px on a 390 px phone).
 

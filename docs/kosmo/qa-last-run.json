@@ -1,0 +1,1184 @@
+{
+  "when": "2026-12-18T10:22:08.999Z",
+  "total": 80,
+  "failed": 0,
+  "results": [
+    {
+      "name": "initial video splash plays the preview clip with a big Skip button",
+      "ok": true,
+      "detail": {
+        "introCt0": 0.02,
+        "introState": {
+          "active": true,
+          "hidden": false,
+          "on": true,
+          "src": "http://localhost:8765/kosmo/assets/intro.mp4",
+          "duration": 5.041667,
+          "vw": 1280,
+          "vh": 720,
+          "muted": true,
+          "paused": false,
+          "ct": 0.324819,
+          "ready": 4,
+          "skipVisible": true,
+          "poster": "assets/intro-poster.jpg"
+        }
+      }
+    },
+    {
+      "name": "skipping the splash reveals the main menu",
+      "ok": true,
+      "detail": {
+        "active": false,
+        "hidden": true,
+        "menuOpen": true
+      }
+    },
+    {
+      "name": "loads into the menu with the Космобаг title and ship hero (no VITO lore, no owner name, no extra chips/hints)",
+      "ok": true,
+      "detail": "КОСМОБАГ\n\nЛЕГЕНДАРНЫЙ ШУТЕР В НОВОМ ИСПОЛНЕНИИ\n\nСадись за штурвал: впереди пять уровней, четыре неоновые сцены и три босса. Сбивай баги, собирай капсулы и прокачивай оружие как в G"
+    },
+    {
+      "name": "5 levels, 4 distinct scenes, 3 bosses are defined",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "title": "ДАТА-ВУЛКАН",
+          "scene": "volcano",
+          "boss": "core",
+          "reverse": false
+        },
+        {
+          "id": 2,
+          "title": "МЕГАЛИТЫ НАСЛЕДИЯ",
+          "scene": "megalith",
+          "boss": null,
+          "reverse": false
+        },
+        {
+          "id": 3,
+          "title": "ОКЕАН УТЕЧЕК",
+          "scene": "ocean",
+          "boss": "hydra",
+          "reverse": false
+        },
+        {
+          "id": 4,
+          "title": "ОБРАТНЫЙ ПОТОК",
+          "scene": "volcano",
+          "boss": null,
+          "reverse": true
+        },
+        {
+          "id": 5,
+          "title": "ПРОД-ЯДРО",
+          "scene": "core",
+          "boss": "nullbrain",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "name": "level 4 is the reverse-flow stage, level 5 is the final core",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "scene": "volcano",
+          "boss": "core",
+          "reverse": false
+        },
+        {
+          "id": 2,
+          "scene": "megalith",
+          "boss": null,
+          "reverse": false
+        },
+        {
+          "id": 3,
+          "scene": "ocean",
+          "boss": "hydra",
+          "reverse": false
+        },
+        {
+          "id": 4,
+          "scene": "volcano",
+          "boss": null,
+          "reverse": true
+        },
+        {
+          "id": 5,
+          "scene": "core",
+          "boss": "nullbrain",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "name": "desktop uses the wide 1280×720 world in a large 16:9 canvas",
+      "ok": true,
+      "detail": {
+        "W": 1280,
+        "screen": [
+          1348,
+          758
+        ]
+      }
+    },
+    {
+      "name": "6 power-meter slots are present (Speed, Missile, Double, Laser, Option, Shield)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "all 10 sprite resources load",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "all 4 scene backgrounds load",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "pause disabled in menu, sound enabled, upgrade button hidden on desktop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "start enters level 1 Дата-вулкан with overlay hidden and banner shown",
+      "ok": true,
+      "detail": {
+        "index": 1,
+        "id": 1,
+        "title": "ДАТА-ВУЛКАН",
+        "scene": "volcano",
+        "reverse": false,
+        "boss": "core"
+      }
+    },
+    {
+      "name": "start resets lives/score/power",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ArrowRight flies forward (x increases)",
+      "ok": true,
+      "detail": {
+        "p0": {
+          "x": 170,
+          "y": 360
+        },
+        "p1": {
+          "x": 249.98,
+          "y": 360
+        }
+      }
+    },
+    {
+      "name": "ArrowDown flies down (y increases)",
+      "ok": true,
+      "detail": {
+        "p1": {
+          "x": 249.98,
+          "y": 360
+        },
+        "p2": {
+          "x": 249.98,
+          "y": 435
+        }
+      }
+    },
+    {
+      "name": "WASD W flies up (y decreases)",
+      "ok": true,
+      "detail": {
+        "p2": {
+          "x": 249.98,
+          "y": 435
+        },
+        "p3": {
+          "x": 249.98,
+          "y": 364.9800000000001
+        }
+      }
+    },
+    {
+      "name": "WASD A flies back (x decreases)",
+      "ok": true,
+      "detail": {
+        "p3": {
+          "x": 249.98,
+          "y": 364.9800000000001
+        },
+        "p4": {
+          "x": 175.0100000000002,
+          "y": 364.9800000000001
+        }
+      }
+    },
+    {
+      "name": "ship stays inside the playfield bounds on the left and top",
+      "ok": true,
+      "detail": {
+        "pL": {
+          "x": 24,
+          "y": 364.9800000000001
+        },
+        "pU": {
+          "x": 24,
+          "y": 94.98000000000002
+        }
+      }
+    },
+    {
+      "name": "Space fires plasma shots",
+      "ok": true,
+      "detail": [
+        "plasma",
+        "plasma"
+      ]
+    },
+    {
+      "name": "player shots intercept enemy bullets (both disappear, +5 score)",
+      "ok": true,
+      "detail": {
+        "intBefore": {
+          "score": 0,
+          "eb": 1
+        },
+        "intAfter": {
+          "score": 5,
+          "eb": 0
+        }
+      }
+    },
+    {
+      "name": "held fire destroys an enemy and increases score",
+      "ok": true,
+      "detail": {
+        "before": 5,
+        "score": 255,
+        "types": [
+          "plasma",
+          "plasma",
+          "plasma",
+          "plasma"
+        ]
+      }
+    },
+    {
+      "name": "destroying a carrier drops a capsule that drifts toward the ship",
+      "ok": true,
+      "detail": {
+        "enemies": 3,
+        "shots": 4,
+        "ebullets": 0,
+        "capsules": 1,
+        "fx": 37,
+        "options": 0
+      }
+    },
+    {
+      "name": "picked-up capsule advances the power meter to slot 0 (SPEED UP)",
+      "ok": true,
+      "detail": {
+        "power": 1
+      }
+    },
+    {
+      "name": "E buys highlighted Speed Up: speed 1 and meter resets",
+      "ok": true,
+      "detail": {
+        "speed": 1,
+        "missile": false,
+        "double": false,
+        "laser": false,
+        "options": 0,
+        "shield": 0
+      }
+    },
+    {
+      "name": "Speed Up stacks to level 2",
+      "ok": true,
+      "detail": {
+        "speed": 2,
+        "missile": false,
+        "double": false,
+        "laser": false,
+        "options": 0,
+        "shield": 0
+      }
+    },
+    {
+      "name": "Speed Up stacks to level 3",
+      "ok": true,
+      "detail": {
+        "speed": 3,
+        "missile": false,
+        "double": false,
+        "laser": false,
+        "options": 0,
+        "shield": 0
+      }
+    },
+    {
+      "name": "Speed Up stacks to level 4",
+      "ok": true,
+      "detail": {
+        "speed": 4,
+        "missile": false,
+        "double": false,
+        "laser": false,
+        "options": 0,
+        "shield": 0
+      }
+    },
+    {
+      "name": "Speed Up stacks to level 5",
+      "ok": true,
+      "detail": {
+        "speed": 5,
+        "missile": false,
+        "double": false,
+        "laser": false,
+        "options": 0,
+        "shield": 0
+      }
+    },
+    {
+      "name": "Speed Up at max grants bonus points instead",
+      "ok": true,
+      "detail": {
+        "before": 1310,
+        "after": 1910
+      }
+    },
+    {
+      "name": "Missile upgrade launches falling missiles alongside shots",
+      "ok": true,
+      "detail": [
+        "missile"
+      ]
+    },
+    {
+      "name": "Double upgrade fires a 3-way fan of yellow bolts",
+      "ok": true,
+      "detail": [
+        "missile",
+        "double",
+        "double",
+        "double",
+        "double",
+        "double",
+        "double"
+      ]
+    },
+    {
+      "name": "Laser replaces Double and fires piercing beams",
+      "ok": true,
+      "detail": {
+        "up": {
+          "speed": 5,
+          "missile": true,
+          "double": false,
+          "laser": true,
+          "options": 0,
+          "shield": 0
+        },
+        "shots": [
+          "missile",
+          "double",
+          "double",
+          "double",
+          "double",
+          "double",
+          "double",
+          "laser"
+        ]
+      }
+    },
+    {
+      "name": "Option upgrades create 4 wing drones following the ship",
+      "ok": true,
+      "detail": [
+        {
+          "x": 300,
+          "y": 300
+        },
+        {
+          "x": 300,
+          "y": 300
+        },
+        {
+          "x": 300,
+          "y": 300
+        },
+        {
+          "x": 300,
+          "y": 300
+        }
+      ]
+    },
+    {
+      "name": "each Option drone fires its own laser volley",
+      "ok": true,
+      "detail": [
+        "double",
+        "double",
+        "double",
+        "laser",
+        "laser",
+        "laser",
+        "laser",
+        "laser",
+        "missile",
+        "laser",
+        "laser",
+        "laser",
+        "laser",
+        "laser"
+      ]
+    },
+    {
+      "name": "Shield upgrade adds a shield charge",
+      "ok": true,
+      "detail": {
+        "speed": 5,
+        "missile": true,
+        "double": false,
+        "laser": true,
+        "options": 4,
+        "shield": 1
+      }
+    },
+    {
+      "name": "shield absorbs one hit and breaks without losing a life",
+      "ok": true,
+      "detail": {
+        "state": "playing",
+        "levelIndex": 0,
+        "level": {
+          "index": 1,
+          "id": 1,
+          "title": "ДАТА-ВУЛКАН",
+          "scene": "volcano",
+          "reverse": false,
+          "boss": "core"
+        },
+        "levelsMeta": [
+          {
+            "id": 1,
+            "title": "ДАТА-ВУЛКАН",
+            "scene": "volcano",
+            "boss": "core",
+            "reverse": false
+          },
+          {
+            "id": 2,
+            "title": "МЕГАЛИТЫ НАСЛЕДИЯ",
+            "scene": "megalith",
+            "boss": null,
+            "reverse": false
+          },
+          {
+            "id": 3,
+            "title": "ОКЕАН УТЕЧЕК",
+            "scene": "ocean",
+            "boss": "hydra",
+            "reverse": false
+          },
+          {
+            "id": 4,
+            "title": "ОБРАТНЫЙ ПОТОК",
+            "scene": "volcano",
+            "boss": null,
+            "reverse": true
+          },
+          {
+            "id": 5,
+            "title": "ПРОД-ЯДРО",
+            "scene": "core",
+            "boss": "nullbrain",
+            "reverse": false
+          }
+        ],
+        "score": 3040,
+        "best": 0,
+        "lives": 3,
+        "power": 0,
+        "upgrades": {
+          "speed": 5,
+          "missile": true,
+          "double": false,
+          "laser": true,
+          "options": 4,
+          "shield": 0
+        },
+        "player": {
+          "x": 300,
+          "y": 300,
+          "alive": true,
+          "invuln": 1.0001000000000018,
+          "respawnT": 0,
+          "trail": 47
+        },
+        "boss": null,
+        "stagePhase": "scroll",
+        "elapsed": 11.398699999999984,
+        "counts": {
+          "enemies": 2,
+          "shots": 1,
+          "ebullets": 0,
+          "capsules": 1,
+          "fx": 89,
+          "options": 4
+        },
+        "shotTypes": [
+          "missile"
+        ],
+        "bannerTitle": "ДАТА-ВУЛКАН",
+        "W": 1280,
+        "compact": false,
+        "music": "volcano",
+        "audioEnabled": true,
+        "hitsTaken": 0
+      }
+    },
+    {
+      "name": "death costs a life, drops options and shield, keeps speed/weapon upgrades (soft classic)",
+      "ok": true,
+      "detail": {
+        "lives": 2,
+        "up": {
+          "speed": 5,
+          "missile": true,
+          "double": false,
+          "laser": true,
+          "options": 0,
+          "shield": 0
+        },
+        "player": {
+          "x": 300,
+          "y": 300,
+          "alive": false,
+          "invuln": 0,
+          "respawnT": 1.1499999999999997,
+          "trail": 47
+        }
+      }
+    },
+    {
+      "name": "HUD lives icon count follows remaining lives",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ship respawns after death with temporary invulnerability",
+      "ok": true,
+      "detail": {
+        "x": 170,
+        "y": 360,
+        "alive": true,
+        "invuln": 2.2500999999999998,
+        "respawnT": 0,
+        "trail": 11
+      }
+    },
+    {
+      "name": "losing the last life opens the game-over overlay",
+      "ok": true,
+      "detail": {
+        "state": "gameover",
+        "lives": 0
+      }
+    },
+    {
+      "name": "best score is saved to localStorage and shown in game over",
+      "ok": true,
+      "detail": {
+        "best": 3040,
+        "score": 3040
+      }
+    },
+    {
+      "name": "«Ещё раз» restarts a fresh run at level 1",
+      "ok": true,
+      "detail": {
+        "speed": 0,
+        "missile": false,
+        "double": false,
+        "laser": false,
+        "options": 0,
+        "shield": 0
+      }
+    },
+    {
+      "name": "P pauses and shows the pause overlay",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "game is frozen while paused (elapsed and position unchanged)",
+      "ok": true,
+      "detail": {
+        "elapsedBefore": 0.4995999999999985,
+        "now": 0.4995999999999985,
+        "pBefore": {
+          "x": 170,
+          "y": 360
+        },
+        "pPaused": {
+          "x": 170,
+          "y": 360
+        }
+      }
+    },
+    {
+      "name": "P resumes play and hides the overlay",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pause button pauses the game",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "resume button continues the game",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M toggles sound and updates the sound button state",
+      "ok": true,
+      "detail": {
+        "soundBefore": "true",
+        "soundAfter": "false",
+        "audioEnabled": false
+      }
+    },
+    {
+      "name": "M turns sound back on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "level 1 timer triggers WARNING before the boss",
+      "ok": true,
+      "detail": {
+        "phase": "warning"
+      }
+    },
+    {
+      "name": "boss 1 «Ядро» enters with armour and a blue core",
+      "ok": true,
+      "detail": {
+        "boss": {
+          "type": "core",
+          "name": "ЯДРО",
+          "state": "active",
+          "phase": 0,
+          "x": 1085,
+          "y": 345,
+          "w": 331.2,
+          "h": 259.2,
+          "hp": 62,
+          "armor": 34,
+          "coreHp": 62,
+          "orbs": null
+        }
+      }
+    },
+    {
+      "name": "real player shots damage the Core armour (no invisible body shield)",
+      "ok": true,
+      "detail": {
+        "type": "core",
+        "name": "ЯДРО",
+        "state": "active",
+        "phase": 0,
+        "x": 1085,
+        "y": 413.1107697588881,
+        "w": 331.2,
+        "h": 259.2,
+        "hp": 62,
+        "armor": 26,
+        "coreHp": 62,
+        "orbs": null
+      }
+    },
+    {
+      "name": "Core is killable in real combat: armour breaks and core explodes",
+      "ok": true,
+      "detail": {
+        "state": "dying",
+        "armor": 0,
+        "coreHp": 0
+      }
+    },
+    {
+      "name": "defeating Core advances to level 2 Мегалиты наследия",
+      "ok": true,
+      "detail": {
+        "index": 2,
+        "id": 2,
+        "title": "МЕГАЛИТЫ НАСЛЕДИЯ",
+        "scene": "megalith",
+        "reverse": false,
+        "boss": null
+      }
+    },
+    {
+      "name": "level 2 has no boss and clears into level 3 Океан утечек",
+      "ok": true,
+      "detail": {
+        "index": 3,
+        "id": 3,
+        "title": "ОКЕАН УТЕЧЕК",
+        "scene": "ocean",
+        "reverse": false,
+        "boss": "hydra"
+      }
+    },
+    {
+      "name": "boss 2 «Гидра конфликтов» enters phase 1 with two shootable heads",
+      "ok": true,
+      "detail": {
+        "type": "hydra",
+        "phase": 1,
+        "headL": {
+          "hp": 40,
+          "maxHp": 40,
+          "alive": true,
+          "fireCd": 1.2
+        },
+        "headR": {
+          "hp": 40,
+          "maxHp": 40,
+          "alive": true,
+          "fireCd": 2
+        }
+      }
+    },
+    {
+      "name": "real player shots damage Hydra heads",
+      "ok": true,
+      "detail": {
+        "phase": 1,
+        "headL": {
+          "hp": 38,
+          "maxHp": 40,
+          "alive": true,
+          "fireCd": 1.2334000000000012
+        }
+      }
+    },
+    {
+      "name": "destroying both heads opens Hydra phase 2 (exposed chest core)",
+      "ok": true,
+      "detail": {
+        "phase": 2,
+        "chest": {
+          "hp": 90,
+          "maxHp": 90,
+          "alive": true
+        },
+        "headL": {
+          "hp": 0,
+          "maxHp": 40,
+          "alive": false,
+          "fireCd": 1.083400000000001
+        }
+      }
+    },
+    {
+      "name": "Hydra defeat opens level 4 Обратный поток (reverse scroll)",
+      "ok": true,
+      "detail": {
+        "index": 4,
+        "id": 4,
+        "title": "ОБРАТНЫЙ ПОТОК",
+        "scene": "volcano",
+        "reverse": true,
+        "boss": null
+      }
+    },
+    {
+      "name": "reverse level spawns enemies from the left flying right",
+      "ok": true,
+      "detail": {
+        "type": "bug",
+        "x": 49.984500000000224,
+        "y": 311.44291360095497,
+        "carrier": false
+      }
+    },
+    {
+      "name": "level 4 clears into the final Прод-ядро stage",
+      "ok": true,
+      "detail": {
+        "index": 5,
+        "id": 5,
+        "title": "ПРОД-ЯДРО",
+        "scene": "core",
+        "reverse": false,
+        "boss": "nullbrain"
+      }
+    },
+    {
+      "name": "final boss Null Brain starts in phase 1 with 185 HP",
+      "ok": true,
+      "detail": {
+        "type": "nullbrain",
+        "phase": 1,
+        "hp": 185
+      }
+    },
+    {
+      "name": "real player shots damage Null Brain weak point",
+      "ok": true,
+      "detail": {
+        "hp": 184
+      }
+    },
+    {
+      "name": "Null Brain enters phase 2 with 4 orbiting shield orbs",
+      "ok": true,
+      "detail": {
+        "phase": 2,
+        "hp": 122,
+        "orbs": [
+          {
+            "angle": 0.06326999999999171,
+            "hp": 12,
+            "maxHp": 12,
+            "alive": true
+          },
+          {
+            "angle": 1.634066326794888,
+            "hp": 12,
+            "maxHp": 12,
+            "alive": true
+          },
+          {
+            "angle": 3.204862653589785,
+            "hp": 12,
+            "maxHp": 12,
+            "alive": true
+          },
+          {
+            "angle": 4.775658980384682,
+            "hp": 12,
+            "maxHp": 12,
+            "alive": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Null Brain enters phase 3 below one third HP",
+      "ok": true,
+      "detail": {
+        "phase": 3,
+        "hp": 57
+      }
+    },
+    {
+      "name": "defeating Null Brain shows the victory overlay «Прод очищен!»",
+      "ok": true,
+      "detail": {
+        "state": "victory"
+      }
+    },
+    {
+      "name": "victory updates the saved best score",
+      "ok": true,
+      "detail": {
+        "best": 20410,
+        "bestNow": 20410
+      }
+    },
+    {
+      "name": "«В меню» returns to the start menu and restores the upgrade bar",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop run has zero console/page/network errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "embed mode marks html.is-embed and loads the game menu",
+      "ok": true,
+      "detail": {
+        "embedClass": true,
+        "backLabel": "Вернуться в меню",
+        "state": "menu",
+        "W": 1280,
+        "title": "Космобаг"
+      }
+    },
+    {
+      "name": "embed back button posts { type: \"vitaly-game:close\" } to the parent page",
+      "ok": true,
+      "detail": [
+        {
+          "type": "vitaly-game:close"
+        }
+      ]
+    },
+    {
+      "name": "portrait mobile shows a rotate-screen warning instead of portrait gameplay",
+      "ok": true,
+      "detail": {
+        "visible": true,
+        "cls": "rotate-gate is-on",
+        "blocked": true,
+        "gateVisible": true,
+        "title": "Поверни телефон горизонтально",
+        "text": "Игра создана для широкого экрана. Переверни устройство, чтобы продолжить.",
+        "btn": {
+          "w": 155,
+          "h": 44
+        },
+        "overflow": false,
+        "state": "menu"
+      }
+    },
+    {
+      "name": "rotating to landscape hides the warning and switches to a compact 16:9 mobile layout",
+      "ok": true,
+      "detail": {
+        "gateHidden": true,
+        "blocked": false,
+        "W": 1280,
+        "compact": false,
+        "screen": {
+          "x": 148.21875,
+          "y": 58,
+          "w": 548,
+          "h": 308,
+          "right": 695.765625,
+          "bottom": 365.984375
+        },
+        "screenFits": true,
+        "overflow": false,
+        "top": [
+          {
+            "x": 8,
+            "y": 4,
+            "width": 189.984375,
+            "height": 30,
+            "top": 4,
+            "right": 197.984375,
+            "bottom": 34,
+            "left": 8
+          },
+          {
+            "x": 523.375,
+            "y": 3.59375,
+            "width": 232.625,
+            "height": 30.796875,
+            "top": 3.59375,
+            "right": 756,
+            "bottom": 34.390625,
+            "left": 523.375
+          },
+          {
+            "x": 764,
+            "y": 3,
+            "width": 72,
+            "height": 32,
+            "top": 3,
+            "right": 836,
+            "bottom": 35,
+            "left": 764
+          }
+        ],
+        "topBar": {
+          "x": 8,
+          "y": 3,
+          "width": 828,
+          "height": 32,
+          "top": 3,
+          "right": 836,
+          "bottom": 35,
+          "left": 8
+        },
+        "upgradeDisplay": "none",
+        "menuStartVisible": true
+      }
+    },
+    {
+      "name": "landscape mobile gameplay fills the screen with HUD, 6 power slots and АПГРЕЙД",
+      "ok": true,
+      "detail": {
+        "state": "playing",
+        "touch": true,
+        "upgradeDisplay": "flex",
+        "upRect": {
+          "w": 111,
+          "h": 42,
+          "right": 689,
+          "bottom": 338
+        },
+        "slots": [
+          {
+            "w": 88,
+            "h": 34
+          },
+          {
+            "w": 88,
+            "h": 34
+          },
+          {
+            "w": 88,
+            "h": 34
+          },
+          {
+            "w": 88,
+            "h": 34
+          },
+          {
+            "w": 88,
+            "h": 34
+          },
+          {
+            "w": 88,
+            "h": 34
+          }
+        ],
+        "screen": {
+          "w": 548,
+          "h": 307
+        },
+        "top": [
+          {
+            "x": 8,
+            "y": 4,
+            "width": 189.984375,
+            "height": 30,
+            "top": 4,
+            "right": 197.984375,
+            "bottom": 34,
+            "left": 8
+          },
+          {
+            "x": 523.375,
+            "y": 3.59375,
+            "width": 232.625,
+            "height": 30.796875,
+            "top": 3.59375,
+            "right": 756,
+            "bottom": 34.390625,
+            "left": 523.375
+          },
+          {
+            "x": 764,
+            "y": 3,
+            "width": 72,
+            "height": 32,
+            "top": 3,
+            "right": 836,
+            "bottom": 35,
+            "left": 764
+          }
+        ],
+        "powerbar": {
+          "w": 548,
+          "h": 38,
+          "bottom": 386
+        }
+      }
+    },
+    {
+      "name": "touch drag in landscape flies the ship up-right and shows the live joystick",
+      "ok": true,
+      "detail": {
+        "p0": {
+          "x": 170,
+          "y": 360
+        },
+        "now": {
+          "x": 298,
+          "y": 248
+        }
+      }
+    },
+    {
+      "name": "touch joystick hides after finger lift",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile auto-fire shoots without keyboard input",
+      "ok": true,
+      "detail": {
+        "enemies": 2,
+        "shots": 7,
+        "ebullets": 0,
+        "capsules": 0,
+        "fx": 0,
+        "options": 0
+      }
+    },
+    {
+      "name": "tap on АПГРЕЙД buys highlighted SPEED UP in landscape",
+      "ok": true,
+      "detail": {
+        "upBefore": {
+          "disabled": false,
+          "ready": true,
+          "active": "0",
+          "display": "flex"
+        },
+        "upAfter": {
+          "up": {
+            "speed": 1,
+            "missile": false,
+            "double": false,
+            "laser": false,
+            "options": 0,
+            "shield": 0
+          },
+          "power": 0
+        }
+      }
+    },
+    {
+      "name": "mobile pause button and resume work in landscape",
+      "ok": true,
+      "detail": {
+        "state": "paused",
+        "title": "Передышка"
+      }
+    },
+    {
+      "name": "rotating back to portrait during play shows the warning and freezes the game",
+      "ok": true,
+      "detail": {
+        "gateBack": {
+          "gateOn": true,
+          "needs": true,
+          "elapsed": 2.2985999999999995
+        },
+        "gateBack2": {
+          "elapsed": 2.2985999999999995,
+          "gateOn": true,
+          "state": "playing"
+        }
+      }
+    },
+    {
+      "name": "mobile run has zero console/page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

@@ -136,6 +136,7 @@
   #stage { transition: opacity 220ms ease; }
   #stage.is-page-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
   #quoteAnchor.is-page-hidden { visibility: hidden; }
+  body.is-game-open .replay { opacity: 0; visibility: hidden; pointer-events: none; }
   /* On phones the rope mission stays behind the opaque page sheet: the full-width
      list has no free margin for the mascot/rope, so nothing overlaps the content. */
   #quoteAnchor.is-narrow-mission { display: none; }
@@ -436,6 +437,8 @@
 <div class="quote-anchor" id="quoteAnchor"><div class="quote" id="quote" role="status" aria-live="polite"><span id="quoteText"></span><span class="cursor" id="quoteCursor">▍</span></div></div>
 <button class="replay" id="replay">ещё раз</button>
 
+<!-- Runtime chat config: OpenRouter/Groq key or Cloudflare Worker proxy URL (see comments inside). -->
+<script src="./chat-config.js"></script>
 <script type="module">
 
 const stage = document.getElementById('stage');
@@ -528,12 +531,15 @@ const THREE = await import('./vendor/hero3d.js');
 const { GLTFLoader, RoomEnvironment, MeshoptDecoder } = THREE;
 
 // ---------------------------------------------------------------- renderer / scene
-// Phones get a lighter GL profile: capped pixel ratio, cheaper shadow filter, 1K shadow map.
+// Phones get a lighter GL profile: mobile GLB, cheaper shadow filter, no shadows.
+// Keep the full 2x render DPR on phones too: 1.25x looked visibly soft on 3x screens
+// (the whole 3D canvas was upscaled ~2.4x next to crisp DOM UI). Adaptive quality may
+// still step down, but never below the old 1.25x phone baseline (no 0.7x mush).
 const COARSE_POINTER = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
 const PHONE_UA = /Mobi|Android|iPhone|iPod|Windows Phone/i.test(navigator.userAgent || '');
 const MOBILE_PROFILE = COARSE_POINTER || (PHONE_UA && Math.min(screen.width || 999, screen.height || 999) < 760);
-const MAX_RENDER_DPR = MOBILE_PROFILE ? 1.25 : 2;
-const MIN_RENDER_DPR = MOBILE_PROFILE ? 0.7 : 0.85;
+const MAX_RENDER_DPR = 2;
+const MIN_RENDER_DPR = MOBILE_PROFILE ? 1.25 : 0.85;
 const SHADOWS_ON = !MOBILE_PROFILE;
 let renderDpr = Math.min(devicePixelRatio || 1, MAX_RENDER_DPR);
 
@@ -777,6 +783,16 @@ function dampAngle(current, target, k) {
 const PHONE_SCALE_H = 0.145;
 const PHONE_OFFSET = new THREE.Vector3(0.020, 0.038, 0.018);
 const PHONE_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.95, 0.10, -0.10, 'XYZ'));
+// Cinema dive: the mascot turns the phone screen toward the viewer and the camera
+// pushes straight into it until the display fills the viewport. Fast pull-back on exit.
+const PHONE_FRONT_Z = -0.00655;      // local z of the front glass (after loadPhone centering)
+const PHONE_SCREEN_HALF_W = 0.0384;  // local x half-size of the visible display
+const PHONE_SCREEN_HALF_H = 0.0798;  // local y half-size of the visible display
+const PHONE_PRESENT_TIME = 0.36;     // flip the phone front-to-camera
+const PHONE_ZOOM_TIME = 0.72;        // cinematic push-in into the screen
+const PHONE_ZOOM_DELAY = 0.06;
+const PHONE_EXIT_TIME = 0.42;        // snappy return to the menu
+const PHONE_MENU_TAKE_AT = 0.8;      // start the dive once the phone is out of the pocket
 
 // Portal entrance (second appearance): vertical green portal facing the camera behind him.
 const PORTAL_DIAMETER = 1.34; // slightly taller than the 1.0 m mascot
@@ -797,11 +813,24 @@ const DIALOGUE = [
   { text: 'Люблю живое движение, чистый код и скорость.', gesture: 'Talk3', hold: 1.35 },
   { text: 'Давай покажу подробнее.', gesture: 'Talk1', hold: 1.0 },
 ];
-// After the menu blooms in, the mascot explains what's on screen.
-const MENU_EXPLANATION = [
-  { text: 'Сверху — меню: листай стрелками или свайпом.', gesture: 'Talk3', hold: 1.6 },
-  { text: 'А слева — способы связи, выбирай удобный.', gesture: 'Talk1', hold: 1.8 },
+// After the menu blooms in, the mascot explains what's on screen and looks
+// toward the block he is talking about. On phones the contact panel sits below
+// (not to the left like on desktop), so the second line changes with layout.
+const MENU_EXPLANATION_DESKTOP = [
+  { text: 'Сверху — меню: листай стрелками или свайпом.', gesture: 'Talk3', hold: 1.6, look: 'menu' },
+  { text: 'А слева — способы связи, выбирай удобный.', gesture: 'Talk1', hold: 1.8, look: 'contacts' },
+  { text: 'А внизу справа — телефон: там игры и чат.', gesture: 'Talk2', hold: 2.0, look: 'phone' },
 ];
+const MENU_EXPLANATION_MOBILE = [
+  { text: 'Сверху — меню: листай стрелками или свайпом.', gesture: 'Talk3', hold: 1.6, look: 'menu' },
+  { text: 'А снизу — способы связи, выбирай удобный.', gesture: 'Talk1', hold: 1.8, look: 'contacts' },
+  { text: 'А внизу справа — телефон: там игры и чат.', gesture: 'Talk2', hold: 2.0, look: 'phone' },
+];
+function menuExplanationScript() {
+  return window.matchMedia && window.matchMedia('(max-width: 760px)').matches
+    ? MENU_EXPLANATION_MOBILE
+    : MENU_EXPLANATION_DESKTOP;
+}
 const WAKE_LINE = 'Я думал, ты уже ушёл.';
 const QUOTE_IDLE_HIDE = 3.0;
 
@@ -879,6 +908,44 @@ const _phoneOffsetTmp = new THREE.Vector3();
 // ---------------------------------------------------------------- phone / sofa props
 let phoneRoot = null;
 let phoneLoaded = false;
+let phoneScreenSprite = null;
+let phoneScreenTexture = null;
+let phoneScreenCanvas = null;
+let phoneScreenActive = 'home';
+let phoneScreenGameIcon = null;
+let phoneScreenKosmoIcon = null;
+let phoneScreenAssetsLoaded = false;
+const phoneDive = {
+  phase: 'idle', // idle | in | inside | out
+  t: 0,
+  fired: false,
+  fromPhonePos: new THREE.Vector3(),
+  fromPhoneQuat: new THREE.Quaternion(),
+  fromCamPos: new THREE.Vector3(),
+  fromCamLook: new THREE.Vector3(),
+  insidePhonePos: new THREE.Vector3(),
+  insidePhoneQuat: new THREE.Quaternion(),
+  insideCamPos: new THREE.Vector3(),
+  insideCamLook: new THREE.Vector3(),
+  exitFromPhonePos: new THREE.Vector3(),
+  exitFromPhoneQuat: new THREE.Quaternion(),
+  exitFromCamPos: new THREE.Vector3(),
+  exitFromCamLook: new THREE.Vector3(),
+};
+const _diveUp = new THREE.Vector3(0, 1, 0);
+const _diveDir = new THREE.Vector3();
+const _diveFaceQuat = new THREE.Quaternion();
+const _diveTiltQuat = new THREE.Quaternion();
+const _diveEuler = new THREE.Euler();
+const _diveHeldPos = new THREE.Vector3();
+const _diveHeldQuat = new THREE.Quaternion();
+const _divePresentPos = new THREE.Vector3();
+const _diveQuat = new THREE.Quaternion();
+const _diveScreenCenter = new THREE.Vector3();
+const _diveNormal = new THREE.Vector3();
+const _diveEndCam = new THREE.Vector3();
+const _diveLook = new THREE.Vector3();
+const _diveTmp = new THREE.Vector3();
 let sofaRoot = null; // old armchair (idle phone story)
 let sofaLoaded = false;
 let sofaPhase = 'hidden'; // hidden | entering | rest | sliding | gone
@@ -1177,6 +1244,7 @@ function loadPhone() {
   wrap.visible = false;
   phoneRoot = wrap;
   scene.add(phoneRoot);
+  initPhoneScreen();
   });
 }
 
@@ -1497,6 +1565,13 @@ function positionQuote() {
 let portraitCamera = false;
 let portraitDist = 8;
 const PORTRAIT_LOOK_Y = 1.82;
+// Phone portrait has a free vertical band between the menu panel and the dock,
+// so zoom the camera ~2x closer than the TV/sofa portrait fit. MASCOT_FOCUS_Y is
+// the mascot's visual centre (world Y); the look target moves toward it when
+// zooming so he stays centred in that band instead of sinking into the dock.
+const PHONE_PORTRAIT_ZOOM = 2;
+const MASCOT_FOCUS_Y = 0.555;
+let portraitLookY = PORTRAIT_LOOK_Y;
 let camLookX = 0;
 
 function portraitLookTargetX() {
@@ -1509,7 +1584,7 @@ function syncCamera(dt = 0, snap = false) {
   if (portraitCamera) {
     const target = portraitLookTargetX();
     camLookX = snap ? target : camLookX + (target - camLookX) * (1 - Math.exp(-dt * 4));
-    camLook.set(camLookX, PORTRAIT_LOOK_Y, 0);
+    camLook.set(camLookX, portraitLookY, 0);
     camHome.copy(camLook).addScaledVector(CAM_DIR, portraitDist);
   } else {
     camLook.copy(LOOK);
@@ -1527,7 +1602,12 @@ function fitCameraToAspect() {
     // centred mascot; aim above the scene so it sits between menu and contacts.
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
     const needW = 3.8;
-    portraitDist = Math.max(7.4, needW / (2 * tanHalf * aspect));
+    const fitDist = Math.max(7.4, needW / (2 * tanHalf * aspect));
+    const phoneZoom = w < 600 ? PHONE_PORTRAIT_ZOOM : 1;
+    portraitDist = fitDist / phoneZoom;
+    portraitLookY = MASCOT_FOCUS_Y + (PORTRAIT_LOOK_Y - MASCOT_FOCUS_Y) / phoneZoom;
+  } else {
+    portraitLookY = PORTRAIT_LOOK_Y;
   }
   syncCamera(0, true);
   camera.position.copy(camHome);
@@ -1727,7 +1807,7 @@ function nextLine() {
 
 function startMenuExplanation() {
   if (!model) return;
-  startScript(MENU_EXPLANATION, () => {
+  startScript(menuExplanationScript(), () => {
     setState('idle');
     playClip('Idle_Breathing', { loop: true, fade: 0.5 });
   });
@@ -1988,19 +2068,47 @@ addEventListener('portfolio:dock', (event) => {
   }
 });
 
-// The game button in the dock: while he holds the phone from the open dock,
-// he taps the phone's button first, then the game pops out of that phone.
-addEventListener('portfolio:game-request', () => {
-  const openGame = () => window.dispatchEvent(new CustomEvent('portfolio:game-open'));
-  if (!appLaunched || !model) { openGame(); return; }
-  if (state === 'dock_phone' && phoneLoaded && actions['PhoneButtonTap']) {
-    dockTapFired = false;
-    setState('dock_tap');
-    playClip('PhoneButtonTap', { loop: false, fade: 0.16 });
-    lastActivity = performance.now();
-  } else {
-    openGame();
+// The bottom-right phone button: mascot takes the phone out, turns it screen-to-viewer
+// and the camera dives into it, revealing the interactive phone menu (games / chat).
+let phoneMenuPending = false;
+
+function requestPhoneMenu() {
+  const openMenu = () => window.dispatchEvent(new CustomEvent('portfolio:phone-menu-open'));
+  if (!appLaunched || !model || !phoneLoaded) { openMenu(); return; }
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { openMenu(); return; }
+  if (isPageCoverOpen() || phoneDive.phase !== 'idle') return;
+  if (state === 'dock_phone') { phoneMenuPending = false; startPhoneDive(); return; }
+  const menuOpenHost = portfolioUi.classList.contains('is-open');
+  const talkingInMenu = state === 'talking' && menuOpenHost;
+  if (state !== 'idle' && !talkingInMenu) return;
+  if (state === 'idle' && dlg.phase !== 'done') return;
+  if (talkingInMenu) {
+    dlg.onDone = null;
+    dlg.phase = 'done';
+    dlg.index = -1;
   }
+  gestureActive = false;
+  pendingPrank = false;
+  hideButton();
+  quote.classList.remove('show', 'done');
+  bubbleIdle = 0;
+  aimWeight = 0;
+  aimYaw = 0;
+  aimPitch = 0;
+  phoneMenuPending = true;
+  setState('dock_phone');
+  playClip('PhoneTake', { loop: false, fade: 0.18 });
+  lastActivity = performance.now();
+}
+
+addEventListener('portfolio:phone-request', () => {
+  requestPhoneMenu();
+});
+
+// Leaving the phone menu: fly back out fast while the DOM screen fades, then stow the phone.
+addEventListener('portfolio:phone-exit', () => {
+  startPhoneExit();
 });
 
 function updatePhoneProp() {
@@ -2012,6 +2120,446 @@ function updatePhoneProp() {
   // flip + tilt with the character so the phone stays natural in his hands at any facing angle
   phoneRoot.quaternion.copy(characterRoot.quaternion).multiply(PHONE_TILT);
   phoneRoot.visible = true;
+}
+
+
+// ---------------------------------------------------------------- phone cinema + in-phone UI
+function rrPath(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function statusClockLabel() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function drawPhoneScreen(active) {
+  phoneScreenActive = active || 'home';
+  if (!phoneScreenCanvas) {
+    phoneScreenCanvas = document.createElement('canvas');
+    phoneScreenCanvas.width = 512;
+    phoneScreenCanvas.height = 1060;
+  }
+  const g = phoneScreenCanvas.getContext('2d');
+  const W = 512, H = 1060;
+  g.clearRect(0, 0, W, H);
+  g.save();
+  rrPath(g, 0, 0, W, H, 62);
+  g.clip();
+
+  // iOS-style pastel wallpaper (no portfolio text, no dots)
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#f9fcff');
+  bg.addColorStop(0.38, '#e9f2fb');
+  bg.addColorStop(0.72, '#f2f7fc');
+  bg.addColorStop(1, '#fdfbff');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+  let rg = g.createRadialGradient(70, 130, 0, 70, 130, 430);
+  rg.addColorStop(0, 'rgba(176, 210, 255, 0.78)');
+  rg.addColorStop(1, 'rgba(176, 210, 255, 0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, W, H);
+  rg = g.createRadialGradient(470, 210, 0, 470, 210, 400);
+  rg.addColorStop(0, 'rgba(255, 207, 228, 0.62)');
+  rg.addColorStop(1, 'rgba(255, 207, 228, 0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, W, H);
+  rg = g.createRadialGradient(90, 920, 0, 90, 920, 430);
+  rg.addColorStop(0, 'rgba(190, 226, 255, 0.62)');
+  rg.addColorStop(1, 'rgba(190, 226, 255, 0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, W, H);
+  rg = g.createRadialGradient(450, 880, 0, 450, 880, 380);
+  rg.addColorStop(0, 'rgba(224, 214, 255, 0.55)');
+  rg.addColorStop(1, 'rgba(224, 214, 255, 0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, W, H);
+
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const statusTime = hh + ':' + mm;
+
+  // status bar (live local time)
+  g.fillStyle = 'rgba(12, 14, 16, 0.86)';
+  g.font = "600 23px Onest, ui-sans-serif, system-ui, sans-serif";
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  g.fillText(statusTime, 42, 49);
+  g.fillStyle = '#0c0e10';
+  rrPath(g, W / 2 - 75, 25, 150, 42, 21);
+  g.fill();
+  for (let i = 0; i < 4; i++) {
+    g.fillStyle = 'rgba(12, 14, 16, 0.86)';
+    const bh = 6 + i * 4;
+    rrPath(g, 378 + i * 8, 58 - bh, 5, bh, 2);
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(12, 14, 16, 0.58)';
+  g.lineWidth = 2.4;
+  rrPath(g, 432, 38, 36, 20, 6);
+  g.stroke();
+  g.fillStyle = 'rgba(12, 14, 16, 0.86)';
+  rrPath(g, 436, 42, 24, 12, 3);
+  g.fill();
+  rrPath(g, 470, 44, 3, 8, 1.5);
+  g.fill();
+
+  let weekday = 'пятница', day = '18', month = 'декабря', monthUp = 'ДЕКАБРЬ';
+  try {
+    weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'long' }).format(now);
+    day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric' }).format(now);
+    month = new Intl.DateTimeFormat('ru-RU', { month: 'long' }).format(now);
+    monthUp = month.toLocaleUpperCase('ru-RU');
+  } catch (e) {}
+
+  // iOS widgets: clock + calendar
+  const widget = (x, y, w, h, r) => {
+    g.save();
+    g.shadowColor = 'rgba(15, 18, 22, 0.12)';
+    g.shadowBlur = 26;
+    g.shadowOffsetY = 10;
+    g.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    rrPath(g, x, y, w, h, r);
+    g.fill();
+    g.restore();
+    g.save();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    g.lineWidth = 2;
+    rrPath(g, x, y, w, h, r);
+    g.stroke();
+    g.restore();
+  };
+  widget(38, 112, 204, 204, 46);
+  widget(270, 112, 204, 204, 46);
+  g.textAlign = 'left';
+  g.fillStyle = 'rgba(12, 14, 16, 0.5)';
+  g.font = "600 15px Onest, ui-sans-serif, system-ui, sans-serif";
+  g.fillText('ВРЕМЯ', 64, 142);
+  g.fillStyle = '#0c0e10';
+  g.font = "600 58px Onest, ui-sans-serif, system-ui, sans-serif";
+  g.fillText(hh + ':' + mm, 62, 214);
+  g.fillStyle = 'rgba(12, 14, 16, 0.55)';
+  g.font = "500 17px Onest, ui-sans-serif, system-ui, sans-serif";
+  g.fillText(weekday + ', ' + day + ' ' + month, 64, 270);
+
+  g.textAlign = 'center';
+  g.fillStyle = 'rgba(12, 14, 16, 0.5)';
+  g.font = "600 15px Onest, ui-sans-serif, system-ui, sans-serif";
+  g.fillText(monthUp, 372, 144);
+  g.fillStyle = '#0c0e10';
+  g.font = "600 92px Onest, ui-sans-serif, system-ui, sans-serif";
+  g.fillText(day, 372, 232);
+  g.fillStyle = 'rgba(12, 14, 16, 0.55)';
+  g.font = "500 16px Onest, ui-sans-serif, system-ui, sans-serif";
+  g.fillText(weekday, 372, 286);
+
+  // apps grid (3 apps: Багмен, Космобаг, Чат)
+  const tile = 76;
+  const apps = [
+    { id: 'game', x: 106, label: 'Багмен' },
+    { id: 'kosmo', x: 218, label: 'Космобаг' },
+    { id: 'chat', x: 330, label: 'Чат' },
+  ];
+  const top = 398;
+  for (const app of apps) {
+    const half = tile / 2;
+    const cx = app.x + half;
+    g.save();
+    g.shadowColor = 'rgba(15, 18, 22, 0.16)';
+    g.shadowBlur = 18;
+    g.shadowOffsetY = 8;
+    g.fillStyle = '#ffffff';
+    rrPath(g, app.x, top, tile, tile, 19);
+    g.fill();
+    g.restore();
+    g.save();
+    const tg = g.createLinearGradient(app.x, top, app.x + tile, top + tile);
+    tg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+    tg.addColorStop(0.55, 'rgba(248, 251, 254, 0.88)');
+    tg.addColorStop(1, 'rgba(231, 240, 248, 0.82)');
+    g.fillStyle = tg;
+    rrPath(g, app.x, top, tile, tile, 19);
+    g.fill();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    g.lineWidth = 1.5;
+    g.stroke();
+    if (app.id === 'game') {
+      if (phoneScreenGameIcon && phoneScreenGameIcon.complete && phoneScreenGameIcon.naturalWidth) {
+        g.drawImage(phoneScreenGameIcon, cx - 30, top + tile / 2 - 31, 60, 60);
+      } else {
+        g.fillStyle = '#f7d64a';
+        g.beginPath();
+        g.arc(cx, top + tile / 2, 25, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else if (app.id === 'kosmo') {
+      if (phoneScreenKosmoIcon && phoneScreenKosmoIcon.complete && phoneScreenKosmoIcon.naturalWidth) {
+        g.drawImage(phoneScreenKosmoIcon, cx - 32, top + tile / 2 - 20, 64, 39);
+      } else {
+        g.fillStyle = '#ffd23f';
+        g.beginPath();
+        g.ellipse(cx, top + tile / 2, 26, 14, -0.2, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else {
+      g.strokeStyle = '#0c0e10';
+      g.lineWidth = 4;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      rrPath(g, cx - 23, top + 19, 46, 34, 13);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(cx - 7, top + 50);
+      g.lineTo(cx - 14, top + 60);
+      g.lineTo(cx + 3, top + 51);
+      g.stroke();
+      g.fillStyle = '#0c0e10';
+      for (let i = -1; i <= 1; i++) {
+        g.beginPath();
+        g.arc(cx + i * 11, top + 36, 2.3, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.restore();
+    g.textAlign = 'center';
+    g.fillStyle = '#0c0e10';
+    g.font = "500 18px Onest, ui-sans-serif, system-ui, sans-serif";
+    g.fillText(app.label, cx, top + tile + 27);
+  }
+
+  // page dots + home indicator
+  const dotsY = 824;
+  const dots = [-18, 0, 18];
+  for (let i = 0; i < dots.length; i++) {
+    g.fillStyle = i === 0 ? 'rgba(12, 14, 16, 0.62)' : 'rgba(12, 14, 16, 0.2)';
+    g.beginPath();
+    g.arc(W / 2 + dots[i], dotsY, 4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = 'rgba(12, 14, 16, 0.3)';
+  rrPath(g, W / 2 - 88, H - 28, 176, 8, 4);
+  g.fill();
+
+  g.restore();
+  g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  g.lineWidth = 2;
+  rrPath(g, 1, 1, W - 2, H - 2, 61);
+  g.stroke();
+  if (phoneScreenTexture) phoneScreenTexture.needsUpdate = true;
+}
+
+function initPhoneScreen() {
+  if (phoneScreenSprite) return;
+  drawPhoneScreen(phoneScreenActive);
+  phoneScreenTexture = new THREE.CanvasTexture(phoneScreenCanvas);
+  phoneScreenTexture.colorSpace = THREE.SRGBColorSpace;
+  phoneScreenTexture.anisotropy = MAX_ANISO;
+  const mat = new THREE.SpriteMaterial({
+    map: phoneScreenTexture,
+    transparent: true,
+    depthWrite: false,
+    // Always sit in front of the phone's own baked screen texture: when the phone
+    // starts rotating during the pull-out a depth-tested billboard can intersect the
+    // curved 3D glass and reveal the old dark wallpaper (the "dark blob" bug).
+    depthTest: false,
+    toneMapped: false,
+  });
+  phoneScreenSprite = new THREE.Sprite(mat);
+  phoneScreenSprite.renderOrder = 10;
+  phoneScreenSprite.visible = false;
+  scene.add(phoneScreenSprite);
+  phoneScreenGameIcon = new Image();
+  phoneScreenGameIcon.onload = () => { if (phoneScreenActive === 'home' || phoneScreenActive === 'game') drawPhoneScreen(phoneScreenActive); };
+  phoneScreenGameIcon.src = './game/assets/vitaly/closed.webp';
+  phoneScreenKosmoIcon = new Image();
+  phoneScreenKosmoIcon.onload = () => { if (phoneScreenActive === 'home') drawPhoneScreen(phoneScreenActive); };
+  phoneScreenKosmoIcon.src = './kosmo/assets/sprites/ship.png';
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { if (!phoneScreenAssetsLoaded) { phoneScreenAssetsLoaded = true; drawPhoneScreen(phoneScreenActive); } });
+  }
+}
+
+function updatePhoneScreen() {
+  if (!phoneScreenSprite) return;
+  if (!phoneRoot || !phoneRoot.visible) {
+    phoneScreenSprite.visible = false;
+    stage.dataset.phoneFace = 'hidden';
+    return;
+  }
+  phoneRoot.updateMatrixWorld(true);
+  _diveScreenCenter.set(0, 0, PHONE_FRONT_Z).applyMatrix4(phoneRoot.matrixWorld);
+  _diveNormal.set(0, 0, -1).transformDirection(phoneRoot.matrixWorld).normalize();
+  _diveTmp.copy(camera.position).sub(_diveScreenCenter).normalize();
+  const facing = _diveNormal.dot(_diveTmp);
+  stage.dataset.phoneFace = facing > 0.35 ? 'front' : facing < -0.35 ? 'back' : 'edge';
+  const show = THREE.MathUtils.clamp((facing - 0.04) / 0.6, 0, 1);
+  if (show <= 0.01) {
+    phoneScreenSprite.visible = false;
+    return;
+  }
+  const worldScale = phoneRoot.scale.x;
+  phoneScreenSprite.visible = true;
+  phoneScreenSprite.position.copy(_diveScreenCenter).addScaledVector(_diveNormal, 0.0012);
+  phoneScreenSprite.scale.set(PHONE_SCREEN_HALF_W * 2 * worldScale, PHONE_SCREEN_HALF_H * 2 * worldScale, 1);
+  phoneScreenSprite.material.opacity = Math.min(1, show * 1.22);
+}
+
+function startPhoneDive() {
+  if (phoneDive.phase !== 'idle') return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !phoneRoot || !phoneLoaded) {
+    window.dispatchEvent(new CustomEvent('portfolio:phone-menu-open'));
+    return;
+  }
+  phoneDive.phase = 'in';
+  phoneDive.t = 0;
+  phoneDive.fired = false;
+  phoneRoot.updateWorldMatrix(true, false);
+  phoneRoot.getWorldPosition(phoneDive.fromPhonePos);
+  phoneRoot.getWorldQuaternion(phoneDive.fromPhoneQuat);
+  phoneDive.fromCamPos.copy(camera.position);
+  phoneDive.fromCamLook.copy(camLook);
+  document.body.classList.add('is-phone-diving');
+  stage.dataset.phoneDive = 'in';
+  drawPhoneScreen('game');
+  stage.dataset.phoneClock = statusClockLabel();
+}
+
+function startPhoneExit() {
+  if (!phoneRoot || !phoneLoaded) return;
+  if (phoneDive.phase === 'in') {
+    // Closed before the sheet ever opened: cancel cleanly.
+    finishPhoneDive();
+    return;
+  }
+  if (phoneDive.phase !== 'inside') {
+    if (state === 'dock_tap' || state === 'dock_phone' || state === 'dock_put') abortDockPhone();
+    return;
+  }
+  phoneDive.phase = 'out';
+  phoneDive.t = 0;
+  phoneDive.exitFromPhonePos.copy(phoneDive.insidePhonePos);
+  phoneDive.exitFromPhoneQuat.copy(phoneDive.insidePhoneQuat);
+  phoneDive.exitFromCamPos.copy(phoneDive.insideCamPos);
+  phoneDive.exitFromCamLook.copy(phoneDive.insideCamLook);
+  document.body.classList.add('is-phone-exiting');
+  stage.dataset.phoneDive = 'out';
+  drawPhoneScreen('home');
+  setStageCovered(false);
+}
+
+function finishPhoneDive() {
+  phoneDive.phase = 'idle';
+  phoneDive.t = 0;
+  phoneDive.fired = false;
+  document.body.classList.remove('is-phone-diving', 'is-phone-exiting', 'is-game-open');
+  stage.dataset.phoneDive = 'idle';
+  if (phoneScreenSprite) phoneScreenSprite.visible = false;
+  if (state === 'dock_tap' || state === 'dock_phone' || state === 'dock_put') {
+    abortDockPhone();
+  } else if (phoneRoot) {
+    phoneRoot.visible = false;
+  }
+  drawPhoneScreen('home');
+  lastActivity = performance.now();
+}
+
+function updatePhoneCinema(dt) {
+  if (phoneDive.phase === 'idle') return;
+  if (!phoneRoot || !phoneLoaded) return;
+  // updatePhoneProp() just set the normal palm-held transform; keep it as the
+  // transition endpoint (used while flipping to the front and on the way back).
+  _diveHeldPos.copy(phoneRoot.position);
+  _diveHeldQuat.copy(phoneRoot.quaternion);
+
+  if (phoneDive.phase === 'in') {
+    phoneDive.t += dt;
+    const t = phoneDive.t;
+    const pp = THREE.MathUtils.clamp(t / PHONE_PRESENT_TIME, 0, 1);
+    const ep = pp * pp * (3 - 2 * pp);
+    _diveDir.copy(phoneDive.fromCamPos).sub(_diveHeldPos).normalize();
+    _divePresentPos.copy(_diveHeldPos)
+      .addScaledVector(_diveDir, 0.05 * ep)
+      .addScaledVector(_diveUp, 0.032 * ep);
+    // Yaw/pitch the phone so its screen (local -Z) faces the camera upright,
+    // with a tiny handheld roll so it feels physical instead of rigid.
+    _diveDir.copy(camera.position).sub(_divePresentPos).normalize();
+    const yawToCam = Math.atan2(-_diveDir.x, -_diveDir.z);
+    const pitchToCam = Math.asin(THREE.MathUtils.clamp(_diveDir.y, -1, 1));
+    _diveFaceQuat.setFromEuler(_diveEuler.set(pitchToCam + 0.025, yawToCam, -0.035, 'YXZ'));
+    _diveQuat.copy(_diveHeldQuat).slerp(_diveFaceQuat, ep);
+    phoneRoot.position.copy(_divePresentPos);
+    phoneRoot.quaternion.copy(_diveQuat);
+    phoneRoot.updateMatrixWorld(true);
+
+    _diveScreenCenter.set(0, 0, PHONE_FRONT_Z).applyMatrix4(phoneRoot.matrixWorld);
+    _diveNormal.set(0, 0, -1).transformDirection(phoneRoot.matrixWorld).normalize();
+    const zp = THREE.MathUtils.clamp((t - PHONE_ZOOM_DELAY) / PHONE_ZOOM_TIME, 0, 1);
+    const ez = zp < 0.5 ? 8 * zp * zp * zp * zp : 1 - Math.pow(-2 * zp + 2, 4) / 2;
+    const worldScale = phoneRoot.scale.x;
+    const sw = PHONE_SCREEN_HALF_W * 2 * worldScale;
+    const sh = PHONE_SCREEN_HALF_H * 2 * worldScale;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+    const aspect = Math.max(0.2, stage.clientWidth / Math.max(1, stage.clientHeight));
+    const dCover = Math.min(sh * 0.5 / tanHalf, sw * 0.5 / (tanHalf * aspect)) * 0.88;
+    _diveEndCam.copy(_diveScreenCenter).addScaledVector(_diveNormal, Math.max(0.056, dCover));
+    camera.position.lerpVectors(phoneDive.fromCamPos, _diveEndCam, ez);
+    _diveLook.lerpVectors(phoneDive.fromCamLook, _diveScreenCenter, ez);
+    camera.lookAt(_diveLook);
+    camera.updateMatrixWorld(true);
+
+    if (t >= PHONE_ZOOM_DELAY + PHONE_ZOOM_TIME) {
+      // Snap to the exact screen-filling endpoint and hand over to the arcade sheet.
+      camera.position.copy(_diveEndCam);
+      camera.lookAt(_diveScreenCenter);
+      camera.updateMatrixWorld(true);
+      phoneDive.insidePhonePos.copy(phoneRoot.position);
+      phoneDive.insidePhoneQuat.copy(phoneRoot.quaternion);
+      phoneDive.insideCamPos.copy(camera.position);
+      phoneDive.insideCamLook.copy(_diveScreenCenter);
+      if (!phoneDive.fired) {
+        phoneDive.fired = true;
+        phoneDive.phase = 'inside';
+        stage.dataset.phoneDive = 'inside';
+        // Keep .is-phone-diving while the phone menu is up so site chrome stays hidden.
+        window.dispatchEvent(new CustomEvent('portfolio:phone-menu-open'));
+      }
+    }
+  } else if (phoneDive.phase === 'inside') {
+    phoneRoot.position.copy(phoneDive.insidePhonePos);
+    phoneRoot.quaternion.copy(phoneDive.insidePhoneQuat);
+    phoneRoot.updateMatrixWorld(true);
+    camera.position.copy(phoneDive.insideCamPos);
+    camera.lookAt(phoneDive.insideCamLook);
+    camera.updateMatrixWorld(true);
+  } else if (phoneDive.phase === 'out') {
+    phoneDive.t += dt;
+    const p = THREE.MathUtils.clamp(phoneDive.t / PHONE_EXIT_TIME, 0, 1);
+    // Slow beat on the phone screen for a breath, then snap back out to the menu.
+    const e = p * p * p;
+    camera.position.lerpVectors(phoneDive.exitFromCamPos, camHome, e);
+    _diveLook.lerpVectors(phoneDive.exitFromCamLook, camLook, e);
+    camera.lookAt(_diveLook);
+    camera.updateMatrixWorld(true);
+    phoneRoot.position.lerpVectors(phoneDive.exitFromPhonePos, _diveHeldPos, e);
+    phoneRoot.quaternion.copy(phoneDive.exitFromPhoneQuat).slerp(_diveHeldQuat, e);
+    phoneRoot.updateMatrixWorld(true);
+    if (p >= 1) {
+      setStageCovered(false);
+      document.body.classList.remove('is-phone-exiting');
+      finishPhoneDive();
+    }
+  }
+  updatePhoneScreen();
 }
 
 function gunShouldShow() {
@@ -2763,7 +3311,13 @@ function updateIntroStory(simDt) {
     const a = actions['PhoneButtonTap'];
     if (a && a.time >= MENU_TAP_TIME) {
       dockTapFired = true;
-      window.dispatchEvent(new CustomEvent('portfolio:game-open'));
+      startPhoneDive();
+    }
+  } else if (state === 'dock_phone' && phoneMenuPending) {
+    const a = actions['PhoneTake'];
+    if ((current === actions['PhoneTake'] && a && a.time >= PHONE_MENU_TAKE_AT) || current === actions['PhoneHold'] || current === actions['PhoneButtonTap']) {
+      phoneMenuPending = false;
+      startPhoneDive();
     }
   }
 }
@@ -2985,12 +3539,12 @@ function isMissionPageOpen() {
 // The page sheet is an opaque milky glass layer above the stage: hide the canvas
 // (and skip rendering) while it is in front, except for the projects rope mission.
 function isPageCoverOpen() {
-  const layer = document.querySelector('.portfolio-page-layer.is-open');
+  const layer = document.querySelector('.portfolio-page-layer.is-open, .phone-menu-layer.is-open');
   return !!layer && !layer.classList.contains('is-closing');
 }
 
-function setStageCovered(covered) {
-  if (covered) abortDockPhone();
+function setStageCovered(covered, opts) {
+  if (covered && !(opts && opts.keepPhone)) abortDockPhone();
   if (stage) stage.classList.toggle('is-page-hidden', !!covered);
   if (quoteAnchor) quoteAnchor.classList.toggle('is-page-hidden', !!covered);
   if (covered) quote.classList.remove('show');
@@ -2999,8 +3553,19 @@ function setStageCovered(covered) {
 addEventListener('portfolio:page', (e) => {
   const id = e && e.detail ? e.detail.id : null;
   const settled = !!(e && e.detail && e.detail.settled);
+  document.body.classList.toggle('is-game-open', id === 'game');
   if (!id) {
     if (!missionMode) setStageCovered(false);
+    return;
+  }
+  // The camera dives into the mascot's phone while he holds it; once the arcade
+  // sheet has settled over the viewport hide the stage but keep the phone state so
+  // the fast exit can fly straight back out to the same pose.
+  if (id === 'game') {
+    if (settled) {
+      const diving = phoneDive.phase === 'in' || phoneDive.phase === 'inside' || phoneDive.phase === 'out';
+      setStageCovered(true, { keepPhone: diving });
+    }
     return;
   }
   // On projects the mission used to reveal the stage once settled; while the mission
@@ -3690,6 +4255,7 @@ function maybeStart() {
     },
     headQuat: () => headBone ? headBone.getWorldQuaternion(new THREE.Quaternion()).toArray() : null,
     phoneVisible: () => !!(phoneRoot && phoneRoot.visible),
+    phoneDive: () => ({ phase: phoneDive.phase, t: +phoneDive.t.toFixed(3), screenVisible: !!(phoneScreenSprite && phoneScreenSprite.visible), screenOverlay: !!(phoneScreenSprite && phoneScreenSprite.material && phoneScreenSprite.material.depthTest === false), face: stage.dataset.phoneFace || '' }),
   };
   requestAnimationFrame(() => {
     warmUpScene(() => {
@@ -3808,8 +4374,13 @@ function loadModel() {
       playClip('Idle_Breathing', { loop: true, fade: 0.45 });
       lastActivity = performance.now();
     } else if (a === actions['PhoneTake'] && state === 'dock_phone') {
-      // dock orb stays open: hold the phone and look at it
+      // hold the phone and look at it; if the phone button just started the
+      // cinema dive, begin it now that the phone is out.
       playClip('PhoneHold', { loop: true, fade: 0.18 });
+      if (phoneMenuPending) {
+        phoneMenuPending = false;
+        startPhoneDive();
+      }
       lastActivity = performance.now();
     } else if (a === actions['PhonePutAway'] && state === 'dock_put') {
       // dock closed: phone stowed, back to calm idle menu
@@ -3824,7 +4395,7 @@ function loadModel() {
     } else if (a === actions['PhoneButtonTap'] && state === 'dock_tap') {
       if (!dockTapFired) {
         dockTapFired = true;
-        window.dispatchEvent(new CustomEvent('portfolio:game-open'));
+        startPhoneDive();
       }
     } else if (a === actions['PhoneButtonTap'] && state === 'intro_tap') {
       setState('intro_put');
@@ -3897,11 +4468,43 @@ const _qTmp = new THREE.Quaternion();
 const _qHead = new THREE.Quaternion();
 const _qNeck = new THREE.Quaternion();
 
+// Screen-space gaze target for the menu explanation: project the block's centre
+// relative to the mascot's head and turn it into head yaw (right +) / pitch (down +).
+function explainLookAngles(look) {
+  const selector = look === 'menu' ? '.portfolio-slab'
+    : look === 'contacts' ? '.portfolio-socials'
+    : look === 'phone' ? '.mascot-dock'
+    : null;
+  if (!selector) return null;
+  const el = document.querySelector(selector);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  const head = characterScreenPoint(0, 0.98, 0);
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const nx = (cx - head.x) / Math.max(1, stage.clientWidth * 0.5);
+  const ny = (cy - head.y) / Math.max(1, stage.clientHeight * 0.5);
+  return {
+    yaw: THREE.MathUtils.clamp(nx * 0.52, -0.48, 0.48),
+    pitch: THREE.MathUtils.clamp(ny * 0.55, -0.42, 0.42),
+  };
+}
+
+function activeExplainLook() {
+  if (dlg.mode !== 'dialogue' || dlg.index < 0 || !dlg.script) return null;
+  if (dlg.phase !== 'typing' && dlg.phase !== 'holding') return null;
+  return dlg.script[dlg.index]?.look || null;
+}
+
 function updateAim(dt) {
   // Never let a stalled frame turn into a big head snap: track on a bounded time
   // step and run the pointer through two gentle low-pass stages (mouse -> smooth -> aim).
   const adt = Math.min(dt, 1 / 40);
-  const allowed = state === 'idle' && !gestureActive && dlg.phase === 'done';
+  const look = activeExplainLook();
+  const lookAngles = look ? explainLookAngles(look) : null;
+  const lookActive = !!lookAngles;
+  const allowed = lookActive || (state === 'idle' && !gestureActive && dlg.phase === 'done');
 
   const sK = 1 - Math.exp(-adt * 9);
   smooth.x += (mouse.x - smooth.x) * sK;
@@ -3911,11 +4514,12 @@ function updateAim(dt) {
   aimWeight += (wTarget - aimWeight) * (1 - Math.exp(-adt * (allowed ? 7 : 10)));
   if (aimWeight < 0.001) aimWeight = 0;
 
-  const targetYaw = THREE.MathUtils.clamp(smooth.x * 0.34, -0.36, 0.36);
-  const targetPitch = THREE.MathUtils.clamp(-smooth.y * 0.20, -0.22, 0.22);
+  const targetYaw = lookActive ? lookAngles.yaw : THREE.MathUtils.clamp(smooth.x * 0.34, -0.36, 0.36);
+  const targetPitch = lookActive ? lookAngles.pitch : THREE.MathUtils.clamp(-smooth.y * 0.20, -0.22, 0.22);
   const aK = 1 - Math.exp(-adt * 8);
   aimYaw += (targetYaw - aimYaw) * aK;
   aimPitch += (targetPitch - aimPitch) * aK;
+  if (stage.dataset.look !== (look || '')) stage.dataset.look = look || '';
 
   if (aimWeight <= 0.001) {
     setAimPivots(null, null);
@@ -4054,6 +4658,7 @@ function animate() {
     model.updateMatrixWorld(true);
     updateButtonGag();
     updatePhoneProp();
+    updatePhoneCinema(dt);
     updateGunProp();
     updateSofa(charDt);
     updateEmojis(charDt);
@@ -4097,10 +4702,13 @@ function animate() {
 
   const t = performance.now() / 1000;
   syncCamera(dt, false);
-  camera.position.x = camHome.x + Math.sin(t * 0.22) * 0.035;
-  camera.position.y = camHome.y + Math.sin(t * 0.17) * 0.012;
-  camera.position.z = camHome.z;
-  camera.lookAt(camLook);
+  if (phoneDive.phase === 'idle') {
+    camera.position.x = camHome.x + Math.sin(t * 0.22) * 0.035;
+    camera.position.y = camHome.y + Math.sin(t * 0.17) * 0.012;
+    camera.position.z = camHome.z;
+    camera.lookAt(camLook);
+    updatePhoneScreen();
+  }
   if (shadowDue) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
 }

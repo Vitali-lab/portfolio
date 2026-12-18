@@ -87,6 +87,7 @@
   var stateTimer = 0, hitStop = 0, flash = 0;
   var clock = 0, lastTime = 0;
   var lastLivesRendered = -1;
+  var orientationBlocked = false, orientationResume = false, rotateCtrl = null;
 
   /* ── storage & helpers ─────────────────────────────────────────────────── */
 
@@ -854,6 +855,7 @@
   /* ── update dispatcher ─────────────────────────────────────────────────── */
 
   function update(dt) {
+    if (orientationBlocked) return;
     if (state === 'loading' || state === 'paused' || state === 'gameover') {
       if (state === 'gameover') updateEffects(dt);
       return;
@@ -1390,6 +1392,7 @@
   function bindInput() {
     window.addEventListener('keydown', function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (orientationBlocked) return;
       var dir = DIRECTION_KEYS[e.code];
       if (dir) {
         e.preventDefault();
@@ -1586,6 +1589,8 @@
     if (!TEST) return;
     window.__vitalyGame = {
       get state() { return state; },
+      get needsRotate() { return orientationBlocked; },
+      get rotateGateVisible() { var g = document.getElementById('rotateGate'); return !!g && g.classList.contains('is-on'); },
       get score() { return score; },
       get lives() { return lives; },
       get level() { return level; },
@@ -1707,6 +1712,22 @@
     sfx.setMuted(readFlag(STORAGE.muted) === '1');
     syncSoundButton();
     bindInput();
+    if (window.initRotateGate) {
+      rotateCtrl = window.initRotateGate({
+        onChange: function (blocked) {
+          orientationBlocked = blocked;
+          if (blocked) {
+            if (state === 'playing' || state === 'ready') {
+              orientationResume = true;
+              togglePause();
+            }
+          } else if (orientationResume) {
+            orientationResume = false;
+            if (state === 'paused') togglePause();
+          }
+        }
+      });
+    }
     exposeTestApi();
     state = 'loading';
     showOverlay(loadingMarkup());

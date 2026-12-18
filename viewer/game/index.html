@@ -10,57 +10,80 @@
   <link rel="preload" href="../fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../shared/rotate-gate.css">
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <a class="back" href="../hero.html" aria-label="Вернуться на сайт" title="На сайт">
-        <span class="back__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-        </span>
-        <span class="back__label">назад</span>
-      </a>
+      <div class="topbar__brand">
+        <a class="back" href="../hero.html" aria-label="Вернуться на сайт" title="На сайт">
+          <span class="back__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          </span>
+          <span class="back__label">назад</span>
+        </a>
 
-      <div class="brand">
-        <img class="brand__face" src="assets/vitaly/closed.webp" alt="" width="44" height="44" draggable="false">
-        <div class="brand__text">
-          <b>Багмен</b>
-          <small>классическая аркада</small>
+        <div class="brand">
+          <img class="brand__face" src="assets/vitaly/closed.webp" alt="" width="44" height="44" draggable="false">
+          <div class="brand__text">
+            <b>Багмен</b>
+            <small>классическая аркада</small>
+          </div>
         </div>
       </div>
 
-      <div class="stats" role="group" aria-label="Счёт и жизни">
-        <div class="stat">
-          <span class="stat__label">Очки</span>
-          <b class="stat__value" id="score">0</b>
+      <div class="topbar__hud">
+        <div class="stats" role="group" aria-label="Счёт и жизни">
+          <div class="stat">
+            <span class="stat__label">Очки</span>
+            <b class="stat__value" id="score">0</b>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Рекорд</span>
+            <b class="stat__value" id="best">0</b>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Уровень</span>
+            <b class="stat__value" id="level">1</b>
+          </div>
+          <div class="stat stat--lives">
+            <span class="stat__label">Жизни</span>
+            <div class="lives" id="lives" role="img" aria-label="Жизни: 3"></div>
+          </div>
         </div>
-        <div class="stat">
-          <span class="stat__label">Рекорд</span>
-          <b class="stat__value" id="best">0</b>
-        </div>
-        <div class="stat">
-          <span class="stat__label">Уровень</span>
-          <b class="stat__value" id="level">1</b>
-        </div>
-        <div class="stat stat--lives">
-          <span class="stat__label">Жизни</span>
-          <div class="lives" id="lives" role="img" aria-label="Жизни: 3"></div>
-        </div>
-      </div>
 
-      <div class="actions">
-        <button class="icon-btn" id="sound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Звук">
-          <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
-          <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
-        </button>
-        <button class="icon-btn" id="pause" type="button" aria-label="Пауза" title="Пауза (P)" disabled>
-          <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>
-          <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z"/></svg>
-        </button>
+        <div class="actions">
+          <button class="icon-btn" id="sound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Звук">
+            <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+            <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
+          </button>
+          <button class="icon-btn" id="pause" type="button" aria-label="Пауза" title="Пауза (P)" disabled>
+            <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>
+            <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
     <div class="game-layout">
+      <aside class="side-panel side-panel--left" aria-label="О игре">
+        <div class="side-hero">
+          <span class="side-kicker"><i></i>классическая аркада</span>
+          <h1 class="side-title">Баг<em>мен</em></h1>
+          <p class="side-lead">Виталий ест логотипы и багов. Собери весь код на поле и не попадись призракам.</p>
+        </div>
+        <div class="side-mascot" aria-hidden="true">
+          <img src="assets/vitaly/open.webp" alt="" width="220" height="220" draggable="false">
+        </div>
+        <div class="side-card side-keys-card">
+          <span class="side-card__label">управление</span>
+          <div class="side-keys">
+            <span><kbd>WASD</kbd><kbd>←↑↓→</kbd> движение</span>
+            <span><kbd>P</kbd> пауза</span>
+            <span><kbd>M</kbd> звук</span>
+          </div>
+        </div>
+      </aside>
 
       <main class="stage" id="stage">
         <div class="screen" id="screen">
@@ -68,6 +91,32 @@
           <div class="overlay" id="overlay" aria-live="polite"></div>
         </div>
       </main>
+
+      <aside class="side-panel side-panel--right" aria-label="Правила и бонусы">
+        <div class="side-card side-enemies">
+          <span class="side-card__label">баги на поле</span>
+          <ul class="side-enemies__list">
+            <li><img src="assets/enemies/bug.webp" alt="" width="40" height="40" draggable="false"><span><b>Bug</b><small>гонится напрямую</small></span></li>
+            <li><img src="assets/enemies/merge-conflict.webp" alt="" width="40" height="40" draggable="false"><span><b>Merge Conflict</b><small>режет путь вперёд</small></span></li>
+            <li><img src="assets/enemies/memory-leak.webp" alt="" width="40" height="40" draggable="false"><span><b>Memory Leak</b><small>обходит с фланга</small></span></li>
+            <li><img src="assets/enemies/null.webp" alt="" width="40" height="40" draggable="false"><span><b>Null</b><small>трусит и убегает</small></span></li>
+          </ul>
+        </div>
+        <div class="side-card side-bonuses">
+          <span class="side-card__label">бонусы</span>
+          <div class="side-fx">
+            <span class="side-fx__item side-fx__item--energy"><i></i><b>Энергия</b><small>ешь призраков</small></span>
+            <span class="side-fx__item side-fx__item--turbo"><i></i><b>Турбо</b><small>+38% скорости</small></span>
+            <span class="side-fx__item side-fx__item--shield"><i></i><b>Щит</b><small>держит один удар</small></span>
+            <span class="side-fx__item side-fx__item--double"><i></i><b>×2 очки</b><small>удваивает счёт</small></span>
+            <span class="side-fx__item side-fx__item--debug"><i></i><b>Дебаг</b><small>замедляет багов</small></span>
+          </div>
+        </div>
+        <div class="side-card side-goal">
+          <span class="side-card__label">цель</span>
+          <p>Съешь все логотипы на карте — откроется следующий уровень. Карты меняются случайно.</p>
+        </div>
+      </aside>
     </div>
 
     <div class="touch" id="touch" aria-label="Сенсорное управление">
@@ -92,6 +141,7 @@
 
   <script src="levels.js"></script>
   <script src="audio.js"></script>
+  <script src="../shared/rotate-gate.js"></script>
   <script src="game.js"></script>
   <script>
   (() => {

@@ -1,0 +1,117 @@
+{
+  "when": "2026-12-18T10:01:46.749Z",
+  "ok": true,
+  "outcome": "victory",
+  "seconds": 179,
+  "levelsSeen": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "visitedBosses": {
+    "core": true,
+    "hydra": true,
+    "nullbrain": true
+  },
+  "bossPhaseMax": {
+    "core": 1,
+    "hydra": 2,
+    "nullbrain": 3
+  },
+  "final": {
+    "state": "victory",
+    "levelIndex": 4,
+    "score": 76585,
+    "best": 76585,
+    "lives": 3,
+    "upgrades": {
+      "speed": 5,
+      "missile": false,
+      "double": false,
+      "laser": false,
+      "options": 0,
+      "shield": 0
+    },
+    "victoryTitle": "Прод очищен!"
+  },
+  "phaseLog": [
+    {
+      "t": 1982,
+      "phase": "scroll",
+      "stage": 1
+    },
+    {
+      "t": 12570,
+      "phase": "warning",
+      "stage": 1
+    },
+    {
+      "t": 13813,
+      "phase": "boss",
+      "stage": 1
+    },
+    {
+      "t": 29106,
+      "phase": "clear",
+      "stage": 1
+    },
+    {
+      "t": 30491,
+      "phase": "scroll",
+      "stage": 2
+    },
+    {
+      "t": 42148,
+      "phase": "clear",
+      "stage": 2
+    },
+    {
+      "t": 43761,
+      "phase": "scroll",
+      "stage": 3
+    },
+    {
+      "t": 55557,
+      "phase": "warning",
+      "stage": 3
+    },
+    {
+      "t": 56798,
+      "phase": "boss",
+      "stage": 3
+    },
+    {
+      "t": 97944,
+      "phase": "clear",
+      "stage": 3
+    },
+    {
+      "t": 99315,
+      "phase": "scroll",
+      "stage": 4
+    },
+    {
+      "t": 111038,
+      "phase": "clear",
+      "stage": 4
+    },
+    {
+      "t": 112893,
+      "phase": "scroll",
+      "stage": 5
+    },
+    {
+      "t": 125668,
+      "phase": "warning",
+      "stage": 5
+    },
+    {
+      "t": 126879,
+      "phase": "boss",
+      "stage": 5
+    }
+  ],
+  "errors": []
+}

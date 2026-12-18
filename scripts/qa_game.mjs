@@ -335,41 +335,68 @@ async function mobileSuite(browser) {
   watch(page, 'mobile')
   await openGame(page)
   await page.waitForTimeout(250)
-  await page.screenshot({ path: join(SHOTS, 'mobile-menu.png') })
+
+  // ── Portrait: предупреждение «поверни телефон горизонтально» ─────────────
+  await page.screenshot({ path: join(SHOTS, 'mobile-portrait-warning.png') })
+  const gate = await page.evaluate(() => {
+    const g = document.getElementById('rotateGate')
+    const r = g ? g.getBoundingClientRect() : null
+    const btn = document.getElementById('rotateGateBtn')
+    const br = btn ? btn.getBoundingClientRect() : null
+    return {
+      visible: !!g && getComputedStyle(g).display !== 'none' && r.width >= 380 && r.height >= 840,
+      blocked: !!window.__vitalyGame?.needsRotate, gateVisible: !!window.__vitalyGame?.rotateGateVisible,
+      title: g?.querySelector('.rotate-gate__title')?.textContent || '',
+      text: g?.querySelector('.rotate-gate__text')?.textContent || '',
+      btn: br ? { w: Math.round(br.width), h: Math.round(br.height) } : null,
+      state: window.__vitalyGame?.state,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }
+  })
+  check('mobile portrait: rotate-screen warning blocks portrait play', gate.visible && gate.blocked && gate.gateVisible && /Поверни телефон горизонтально/.test(gate.title) && /широкого экрана/.test(gate.text) && gate.btn && gate.btn.h >= 40 && gate.btn.w >= 120 && gate.state === 'menu' && !gate.overflow, gate)
+
+  // ── Rotate to landscape: warning hides, board + dpad fit side by side ────
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForFunction(() => !window.__vitalyGame.needsRotate, null, { timeout: 3000 })
+  await page.waitForTimeout(380)
+  await page.screenshot({ path: join(SHOTS, 'mobile-landscape-menu.png') })
   const layout = await page.evaluate(() => {
     const screen = document.getElementById('screen').getBoundingClientRect()
     const board = document.getElementById('board').getBoundingClientRect()
     const touch = document.getElementById('touch').getBoundingClientRect()
     const overlay = document.querySelector('.ov-card').getBoundingClientRect()
     const L = window.GameLevels
+    const gateEl = document.getElementById('rotateGate')
     return {
       vw: innerWidth, vh: innerHeight,
       scrollW: document.documentElement.scrollWidth,
+      gateHidden: getComputedStyle(gateEl).display === 'none',
       screen: { top: screen.top, bottom: screen.bottom, left: screen.left, right: screen.right, w: screen.width, h: screen.height },
-      touch: { top: touch.top, bottom: touch.bottom, h: touch.height, display: getComputedStyle(document.getElementById('touch')).display },
+      board: { w: board.width, h: board.height },
+      touch: { top: touch.top, bottom: touch.bottom, left: touch.left, right: touch.right, h: touch.height, w: touch.width, display: getComputedStyle(document.getElementById('touch')).display },
+      overlap: !(touch.left >= screen.right - 1 || screen.left >= touch.right - 1),
       overlayFits: overlay.top >= screen.top - 1 && overlay.bottom <= screen.bottom + 1,
       tileCss: board.width / (L.COLS + 0.5),
-      cols: L.COLS,
-      rows: L.ROWS,
-      hintDisplay: document.getElementById('hint') ? getComputedStyle(document.getElementById('hint')).display : 'none',
       dpadBtn: document.querySelector('.dpad__btn').getBoundingClientRect().width,
       dpad: document.getElementById('dpad').getBoundingClientRect().toJSON(),
+      iconBtn: document.querySelector('.icon-btn').getBoundingClientRect().width,
+      playBtnH: document.querySelector('[data-action="start"]').getBoundingClientRect().height,
     }
   })
-  check('mobile: no horizontal overflow', layout.scrollW <= layout.vw, layout)
-  check('mobile: board fits viewport above controls', layout.screen.left >= 0 && layout.screen.right <= layout.vw && layout.screen.top >= 0 && layout.screen.bottom <= layout.touch.top + 1, layout)
-  check('mobile: tile is at least 15.5px CSS (compact 23-col maps)', layout.tileCss >= 15.5, { tileCss: layout.tileCss, screen: layout.screen })
-  check('mobile: dpad visible, big touch targets and inside viewport', layout.touch.display === 'flex' && layout.touch.bottom <= layout.vh + 1 && layout.touch.h > 150 && layout.dpadBtn >= 56 && layout.dpadBtn <= 72 && layout.dpad.left >= 0 && layout.dpad.right <= layout.vw, { touch: layout.touch, btn: layout.dpadBtn, dpad: layout.dpad })
-  check('mobile: overlay content fits the board', layout.overlayFits, layout)
+  check('mobile landscape: rotate warning hides and nothing overflows', layout.gateHidden && layout.scrollW <= layout.vw, layout)
+  check('mobile landscape: board fits the screen and sits beside the dpad', layout.screen.left >= 0 && layout.screen.right <= layout.vw && layout.screen.top >= 0 && layout.screen.bottom <= layout.vh && layout.screen.w >= 250 && layout.screen.h >= 300 && layout.screen.h > layout.screen.w, layout.screen)
+  check('mobile landscape: dpad is visible, right of the board and thumb-sized', layout.touch.display === 'flex' && !layout.overlap && layout.touch.left >= layout.screen.right - 1 && layout.touch.right <= layout.vw && layout.touch.bottom <= layout.vh && layout.touch.h > 120 && layout.dpadBtn >= 40 && layout.dpadBtn <= 62, { touch: layout.touch, dpadBtn: layout.dpadBtn })
+  check('mobile landscape: game tile stays readable and menu overlay fits', layout.tileCss >= 11 && layout.overlayFits, { tile: layout.tileCss, overlayFits: layout.overlayFits })
+  check('mobile landscape: HUD buttons and CTA are touch-sized', layout.iconBtn >= 32 && layout.playBtnH >= 40, { iconBtn: layout.iconBtn, playBtnH: layout.playBtnH })
 
   await page.locator('[data-action="start"]').tap()
   await page.waitForFunction(() => window.__vitalyGame.state === 'playing', null, { timeout: 6000 })
   await page.evaluate(() => window.__vitalyGame.parkGhosts())
-  await sleep(450)
+  await page.waitForTimeout(450)
   await page.locator('.dpad__btn--right').tap()
   await page.waitForFunction(() => window.__vitalyGame.pac && window.__vitalyGame.pac.dir === 'right', null, { timeout: 2000 })
   let s = await snap(page)
-  check('mobile: tapping the right dpad button steers right and flips facing', s.pac.dir === 'right' && s.pac.facing === 1, s.pac)
+  check('mobile landscape: tapping the right dpad button steers right and flips facing', s.pac.dir === 'right' && s.pac.facing === 1, s.pac)
 
   // Whole-pad pointer handling: press down, slide thumb to left without lifting.
   const padCenters = await page.evaluate(() => {
@@ -391,42 +418,56 @@ async function mobileSuite(browser) {
     document.getElementById('dpad').dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 7, bubbles: true }))
   })
   const slideReleased = await page.evaluate(() => document.querySelectorAll('.dpad__btn.is-pressed').length === 0)
-  check('mobile: dpad captures the press, slides between directions and releases cleanly', slideHeld.dir === 'left' && slideHeld.leftPressed && !slideHeld.downPressed && slideReleased, { slideHeld, slideReleased })
+  check('mobile landscape: dpad captures the press, slides between directions and releases cleanly', slideHeld.dir === 'left' && slideHeld.leftPressed && !slideHeld.downPressed && slideReleased, { slideHeld, slideReleased })
 
   // Swipe left on the canvas -> hero reverses to the left.
   const box = await page.locator('#board').boundingBox()
   await page.evaluate(({ x, y }) => {
     const c = document.getElementById('board')
     c.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', clientX: x, clientY: y, bubbles: true }))
-    c.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', clientX: x - 90, clientY: y + 4, bubbles: true }))
+    c.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', clientX: x - 80, clientY: y + 4, bubbles: true }))
   }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
   await page.waitForFunction(() => window.__vitalyGame.pac && window.__vitalyGame.pac.dir === 'left', null, { timeout: 2000 })
   s = await snap(page)
-  check('mobile: swipe steers left and flips facing', s.pac.dir === 'left' && s.pac.facing === -1, s.pac)
+  check('mobile landscape: swipe steers left and flips facing', s.pac.dir === 'left' && s.pac.facing === -1, s.pac)
   await page.screenshot({ path: join(SHOTS, 'mobile-play.png') })
+
+  // Rotating back to portrait during play pauses and shows the warning; rotating back resumes.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForFunction(() => window.__vitalyGame.needsRotate, null, { timeout: 3000 })
+  await page.waitForTimeout(220)
+  const gateBack = await page.evaluate(() => ({ state: window.__vitalyGame.state, gate: window.__vitalyGame.rotateGateVisible, needs: window.__vitalyGame.needsRotate }))
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForFunction(() => !window.__vitalyGame.needsRotate, null, { timeout: 3000 })
+  await page.waitForTimeout(320)
+  const resumed = await page.evaluate(() => ({ state: window.__vitalyGame.state, gate: window.__vitalyGame.rotateGateVisible }))
+  check('mobile: rotating to portrait pauses with warning, rotating back to landscape auto-resumes', gateBack.gate && gateBack.state === 'paused' && !resumed.gate && resumed.state === 'playing', { gateBack, resumed })
   await ctx.close()
 
-  // Smaller phones keep everything on screen with a readable tile.
-  for (const [w, h] of [[360, 740], [375, 667]]) {
+  // Smaller phones in landscape keep everything on screen with a readable tile.
+  for (const [w, h] of [[740, 360], [667, 375]]) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
     const p = await c.newPage()
     watch(p, `mobile-${w}x${h}`)
     await openGame(p)
-    await p.waitForTimeout(150)
+    await p.waitForTimeout(220)
     const m = await p.evaluate(() => {
       const screen = document.getElementById('screen').getBoundingClientRect()
       const board = document.getElementById('board').getBoundingClientRect()
       const touch = document.getElementById('touch').getBoundingClientRect()
       const card = document.querySelector('.ov-card').getBoundingClientRect()
       const L = window.GameLevels
+      const gateEl = document.getElementById('rotateGate')
       return {
         tile: board.width / (L.COLS + 0.5),
-        fits: screen.left >= 0 && screen.right <= innerWidth + 1 && screen.top >= 0 && screen.bottom <= touch.top + 1 && touch.bottom <= innerHeight + 1,
+        fits: screen.left >= 0 && screen.right <= innerWidth + 1 && screen.top >= 0 && screen.bottom <= innerHeight + 1,
+        touchFits: touch.right <= innerWidth + 1 && touch.bottom <= innerHeight + 1 && !(touch.left >= screen.right ? false : screen.left <= touch.right),
         overlayFits: card.top >= screen.top - 1 && card.bottom <= screen.bottom + 1,
         overflow: document.documentElement.scrollWidth > innerWidth,
+        gateHidden: getComputedStyle(gateEl).display === 'none',
       }
     })
-    check(`mobile ${w}x${h}: board fits and tile stays readable`, m.fits && m.overlayFits && !m.overflow && m.tile >= 13, m)
+    check(`mobile ${w}x${h} landscape: board fits beside dpad and tile stays readable`, m.gateHidden && m.fits && m.touchFits && m.overlayFits && !m.overflow && m.tile >= 10.5, m)
     await c.close()
   }
 }

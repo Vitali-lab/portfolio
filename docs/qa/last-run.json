@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-17T12:53:31.586Z",
+  "startedAt": "2026-12-18T11:33:53.511Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,139 +15,157 @@
     "perf"
   ],
   "summary": {
-    "total": 291,
-    "passed": 291,
+    "total": 330,
+    "passed": 330,
     "failed": 0,
-    "durationMs": 204925
+    "durationMs": 237391
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 372,
+      "fcp": 496,
       "lt": [
         {
-          "s": 93,
-          "d": 101
+          "s": 177,
+          "d": 86
         },
         {
-          "s": 350,
-          "d": 57
+          "s": 415,
+          "d": 140
         },
         {
-          "s": 411,
-          "d": 90
+          "s": 574,
+          "d": 136
         },
         {
-          "s": 1219,
+          "s": 869,
           "d": 53
         },
         {
-          "s": 1272,
-          "d": 392
+          "s": 1009,
+          "d": 52
         },
         {
-          "s": 1668,
-          "d": 242
+          "s": 1195,
+          "d": 72
+        },
+        {
+          "s": 1267,
+          "d": 514
+        },
+        {
+          "s": 1785,
+          "d": 389
         }
       ],
       "nav": {
-        "dcl": 194,
-        "load": 201
+        "dcl": 262,
+        "load": 271
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 17
+          "duration": 16
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 25
+          "duration": 26
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 25
-        },
-        {
-          "name": "closed.webp",
-          "size": 14344,
-          "duration": 33
+          "duration": 34
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 26
+          "duration": 34
         },
         {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 40
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 37
         },
         {
           "name": "half.webp",
           "size": 15508,
-          "duration": 40
+          "duration": 37
+        },
+        {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 43
         },
         {
           "name": "js.webp",
           "size": 3608,
-          "duration": 35
+          "duration": 45
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 37
+          "duration": 46
         },
         {
           "name": "react.webp",
           "size": 4948,
-          "duration": 52
+          "duration": 74
         },
         {
           "name": "figma.webp",
           "size": 3352,
-          "duration": 51
+          "duration": 75
         },
         {
           "name": "node.webp",
           "size": 3252,
-          "duration": 43
+          "duration": 78
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 44
+          "duration": 83
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1285,
+          "duration": 69
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 78
+          "duration": 43
         },
         {
           "name": "mascot.glb",
           "size": 2685831,
-          "duration": 507
+          "duration": 235
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 35
+          "duration": 14
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 8
+          "duration": 11
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 83
+          "duration": 47
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 39
+          "duration": 21
+        },
+        {
+          "name": "ship.png",
+          "size": 88685,
+          "duration": 4
         }
       ],
       "canvas": [
@@ -155,41 +173,53 @@
         900
       ],
       "dpr": 1,
-      "loaderMs": 2042
+      "loaderMs": 2317
     },
     "load-mobile": {
-      "fcp": 164,
+      "fcp": 296,
       "lt": [
         {
-          "s": 48,
-          "d": 53
-        },
-        {
-          "s": 278,
+          "s": 133,
           "d": 85
         },
         {
-          "s": 868,
-          "d": 50
+          "s": 330,
+          "d": 63
         },
         {
-          "s": 971,
-          "d": 352
+          "s": 395,
+          "d": 121
         },
         {
-          "s": 1327,
-          "d": 207
+          "s": 688,
+          "d": 63
+        },
+        {
+          "s": 822,
+          "d": 55
+        },
+        {
+          "s": 974,
+          "d": 51
+        },
+        {
+          "s": 1026,
+          "d": 414
+        },
+        {
+          "s": 1445,
+          "d": 242
         }
       ],
       "nav": {
-        "dcl": 101,
-        "load": 107
+        "dcl": 217,
+        "load": 217
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 8
+          "duration": 7
         },
         {
           "name": "unbounded-latin.woff2",
@@ -197,101 +227,111 @@
           "duration": 13
         },
         {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 15
-        },
-        {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 15
+          "duration": 21
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 18
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 18
+          "duration": 25
         },
         {
           "name": "half.webp",
           "size": 15508,
-          "duration": 20
+          "duration": 26
         },
         {
           "name": "open.webp",
           "size": 15830,
-          "duration": 21
+          "duration": 29
         },
         {
           "name": "js.webp",
           "size": 3608,
-          "duration": 21
-        },
-        {
-          "name": "ts.webp",
-          "size": 3602,
-          "duration": 22
+          "duration": 44
         },
         {
           "name": "react.webp",
           "size": 4948,
-          "duration": 23
+          "duration": 53
         },
         {
-          "name": "figma.webp",
-          "size": 3352,
-          "duration": 24
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 44
         },
         {
           "name": "node.webp",
           "size": 3252,
-          "duration": 26
+          "duration": 53
+        },
+        {
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 57
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 26
+          "duration": 61
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1285,
+          "duration": 47
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 41
+          "duration": 37
         },
         {
           "name": "mascot-mobile.glb",
           "size": 2159766,
-          "duration": 367
+          "duration": 246
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 30
+          "duration": 16
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 16
+          "duration": 10
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 86
+          "duration": 37
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 29
+          "duration": 20
+        },
+        {
+          "name": "ship.png",
+          "size": 88685,
+          "duration": 6
         }
       ],
       "canvas": [
-        487,
-        1055
+        780,
+        1688
       ],
       "dpr": 3,
-      "loaderMs": 1582
+      "loaderMs": 1754
     },
-    "suite-load-ms": 5375,
+    "suite-load-ms": 6335,
     "intro-portal": {
-      "elapsedMs": 14737,
+      "elapsedMs": 16847,
       "states": [
         "ready",
         "portal_opening",
@@ -312,15 +352,16 @@
         "Люблю живое движение, чистый код и скорость.",
         "Давай покажу подробнее.",
         "Сверху — меню: листай стрелками или свайпом.",
-        "А слева — способы связи, выбирай удобный."
+        "А слева — способы связи, выбирай удобный.",
+        "А внизу справа — телефон: там игры и чат."
       ]
     },
     "head-tracking": {
-      "samples": 24,
-      "maxStepRad": 0.0269
+      "samples": 85,
+      "maxStepRad": 0.0089
     },
     "intro-replay": {
-      "elapsedMs": 14093,
+      "elapsedMs": 7947,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -335,113 +376,151 @@
         "idle"
       ]
     },
-    "suite-intro-ms": 35196,
-    "suite-menu-ms": 21618,
-    "suite-dock-ms": 40489,
-    "suite-pages-ms": 29420,
-    "suite-tv-ms": 2826,
+    "intro-portal-mobile": {
+      "elapsedMs": 8243,
+      "quotes": [
+        "Привет, я Виталий.",
+        "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
+        "Люблю живое движение, чистый код и скорость.",
+        "Давай покажу подробнее.",
+        "Сверху — меню: листай стрелками или свайпом.",
+        "А снизу — способы связи, выбирай удобный.",
+        "А внизу справа — телефон: там игры и чат."
+      ],
+      "gaze": {
+        "menu": {
+          "yaw": 0,
+          "pitch": -0.325
+        },
+        "contacts": {
+          "yaw": 0,
+          "pitch": 0.42
+        },
+        "phone": {
+          "yaw": 0.389,
+          "pitch": 0.42
+        }
+      }
+    },
+    "suite-intro-ms": 39061,
+    "suite-menu-ms": 16417,
+    "suite-dock-ms": 51743,
+    "suite-pages-ms": 34328,
+    "suite-tv-ms": 4837,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 4306,
-    "suite-prank-ms": 2689,
-    "suite-responsive-ms": 31721,
-    "suite-reduced-ms": 11082,
+    "suite-sofa-ms": 6638,
+    "suite-prank-ms": 4823,
+    "suite-responsive-ms": 39579,
+    "suite-reduced-ms": 11109,
     "perf-mobile": {
-      "loaderMs": 2061,
-      "fcp": 264,
+      "loaderMs": 3343,
+      "fcp": 552,
       "longTasks": [
         {
-          "s": 109,
-          "d": 110
+          "s": 685,
+          "d": 161
         },
         {
-          "s": 353,
-          "d": 92
+          "s": 852,
+          "d": 230
         },
         {
-          "s": 452,
-          "d": 143
+          "s": 1087,
+          "d": 51
         },
         {
-          "s": 748,
+          "s": 1260,
+          "d": 79
+        },
+        {
+          "s": 1359,
+          "d": 52
+        },
+        {
+          "s": 1427,
           "d": 68
         },
         {
-          "s": 895,
+          "s": 1495,
+          "d": 98
+        },
+        {
+          "s": 1653,
+          "d": 95
+        },
+        {
+          "s": 1748,
+          "d": 266
+        },
+        {
+          "s": 2018,
+          "d": 121
+        },
+        {
+          "s": 2285,
+          "d": 127
+        },
+        {
+          "s": 2412,
+          "d": 467
+        },
+        {
+          "s": 2881,
+          "d": 408
+        },
+        {
+          "s": 4357,
+          "d": 120
+        },
+        {
+          "s": 4478,
           "d": 78
-        },
-        {
-          "s": 1032,
-          "d": 62
-        },
-        {
-          "s": 1095,
-          "d": 178
-        },
-        {
-          "s": 1391,
-          "d": 69
-        },
-        {
-          "s": 1461,
-          "d": 181
-        },
-        {
-          "s": 1643,
-          "d": 283
-        },
-        {
-          "s": 2913,
-          "d": 94
-        },
-        {
-          "s": 3009,
-          "d": 82
         }
       ],
       "idle": {
-        "frames": 31,
-        "avg": 74.7,
+        "frames": 32,
+        "avg": 72.9,
         "p95": 116.7,
-        "max": 200
+        "max": 116.7
       },
       "projectsPage": {
-        "frames": 38,
-        "avg": 64,
-        "p95": 100,
-        "max": 100
+        "frames": 30,
+        "avg": 77.8,
+        "p95": 116.7,
+        "max": 116.7
       },
       "canvas": [
-        273,
-        590
+        487,
+        1055
       ],
-      "totalTransfer": 3396534,
+      "totalTransfer": 3486707,
       "host": {
-        "baselineAvgFrameMs": 75.8,
+        "baselineAvgFrameMs": 62.8,
         "hostBusy": true,
-        "idleLimitMs": 136.4,
-        "workLimitMs": 181.9,
-        "taskLimitMs": 1589,
-        "taskCountLimit": 46
+        "idleLimitMs": 113,
+        "workLimitMs": 150.7,
+        "taskLimitMs": 1316,
+        "taskCountLimit": 38
       }
     },
     "perf-desktop": {
       "hover": {
-        "frames": 34,
-        "avg": 68.6,
-        "p95": 116.8,
-        "max": 283.3
+        "frames": 42,
+        "avg": 56.3,
+        "p95": 150,
+        "max": 166.7
       },
       "host": {
-        "baselineAvgFrameMs": 109.5,
+        "baselineAvgFrameMs": 78.3,
         "hostBusy": true,
-        "hoverLimitMs": 240.9
+        "hoverLimitMs": 172.3
       }
     },
-    "suite-perf-ms": 20203
+    "suite-perf-ms": 22521
   },
   "failures": [],
   "results": [
@@ -669,7 +748,7 @@
     },
     {
       "suite": "load",
-      "name": "mobile: canvas is capped at 1.25x DPR",
+      "name": "mobile: canvas renders at 2x DPR (crisp mascot on a 3x screen)",
       "ok": true,
       "details": ""
     },
@@ -790,6 +869,30 @@
     {
       "suite": "intro",
       "name": "intro line \"Давай покажу подробнее.…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro line \"Сверху — меню: листай стрелк…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro line \"А слева — способы связи, выб…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "intro line \"А внизу справа — телефон: та…\" is shown",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "desktop explanation: head looks up at menu, left at contacts, down-right at phone",
       "ok": true,
       "details": ""
     },
@@ -944,6 +1047,48 @@
       "details": ""
     },
     {
+      "suite": "intro",
+      "name": "mobile explanation says contacts are below, not left",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "mobile explanation mentions the phone",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "mobile explanation: head looks up at menu, down at contacts, down-right at phone",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "mobile explanation menu: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "mobile explanation menu: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "mobile intro has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "intro",
+      "name": "mobile intro has zero failed requests",
+      "ok": true,
+      "details": ""
+    },
+    {
       "suite": "menu",
       "name": "desktop: liquid-glass layer renders on the slab and every menu control",
       "ok": true,
@@ -1012,6 +1157,12 @@
     {
       "suite": "menu",
       "name": "ArrowLeft goes to the previous slide (wrap-around)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "menu",
+      "name": "mid-swipe: slide text fades in place and never crosses the panel borders",
       "ok": true,
       "details": ""
     },
@@ -1089,6 +1240,12 @@
     },
     {
       "suite": "menu",
+      "name": "mobile: mascot is ~2x larger and centred between the menu panel and contacts",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "menu",
       "name": "menu mobile: layout width stays 390px",
       "ok": true,
       "details": ""
@@ -1096,6 +1253,12 @@
     {
       "suite": "menu",
       "name": "menu mobile: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "menu",
+      "name": "mobile mid-swipe: slide text fades in place and stays inside the panel borders",
       "ok": true,
       "details": ""
     },
@@ -1125,97 +1288,55 @@
     },
     {
       "suite": "dock",
-      "name": "desktop: face orb sits in the bottom-right corner with the mascot face",
+      "name": "desktop: bottom-right launcher is a single phone-icon orb (no face, no floating bubbles)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: dock starts closed with Игра and Чат in the accessible list",
+      "name": "desktop: pressing the phone icon flips the phone screen to us and dives the camera in",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: bubble labels read Игра and Чат",
+      "name": "desktop: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: orb opens the action list upward",
+      "name": "desktop: Чат icon zooms into a full-screen iOS-style chat app from the tapped tile",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: two round glass bubbles stack above the orb",
+      "name": "desktop: chat app fills the phone with a plain chat (no welcome block or prompts) blurred over the home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: game bubble sits above chat bubble",
+      "name": "desktop: closing the chat app shrinks it back into its icon and restores the home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: labels are visible beside the bubbles",
+      "name": "desktop: chat app unmounts back on the home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: action order is game then chat",
+      "name": "desktop: Багмен icon expands into the full-screen game app with an iOS zoom",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: opening the dock makes the mascot take the phone and look at it",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: choosing Чат closes the stack and shows a toast",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: closing the dock makes the mascot put the phone away",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: toast fades away by itself",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: Escape closes the dock",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: clicking outside closes the dock",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: choosing Игра makes the mascot press the phone button before the game opens",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "desktop: choosing Игра opens the game in an in-app sheet without leaving the site",
+      "name": "desktop: choosing Багмен opens the arcade full-screen over the phone menu without leaving the site",
       "ok": true,
       "details": ""
     },
@@ -1227,133 +1348,163 @@
     },
     {
       "suite": "dock",
-      "name": "desktop: arcade renders in embed mode with «назад», bare page chrome, inline controls hint and fits the sheet",
+      "name": "desktop: arcade renders in embed mode with back label, transparent body and fits its sheet",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: game unfolds as the same full-viewport liquid-glass sheet as sections (no nested pop-up)",
+      "name": "desktop: full-screen game app covers the viewport over the phone home and hidden stage",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop: «назад» in the game folds the glass sheet back to the menu",
+      "name": "desktop: closing the game zooms it back down into its icon on the home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop dock: layout width stays 1440px",
+      "name": "desktop: closing the game quickly returns to the phone home screen inside the phone",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "desktop dock: no horizontal overflow",
+      "name": "desktop: Космобаг icon expands into the full-screen game app with an iOS zoom",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "dock desktop has zero console errors",
+      "name": "desktop: Космобаг iframe loads ./kosmo/?embed=1",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: face orb sits in the bottom-right corner with the mascot face",
+      "name": "desktop: Космобаг starts with the preview video splash and Skip button inside the site",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: dock starts closed with Игра and Чат in the accessible list",
+      "name": "desktop: Космобаг renders its menu in embed mode (light site style, no VITO assistant, no owner name)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: bubble labels read Игра and Чат",
+      "name": "desktop: Космобаг starts playing inside the site overlay",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: orb opens the action list upward",
+      "name": "desktop: closing Космобаг zooms back to the phone home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: two round glass bubbles stack above the orb",
+      "name": "desktop: leaving the phone menu snaps the camera back with the clean 3D phone screen on top",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: game bubble sits above chat bubble",
+      "name": "desktop: leaving the phone menu snaps back to the site menu and stows the phone",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: labels are visible beside the bubbles",
+      "name": "desktop phone menu: layout width stays 1440px",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: action order is game then chat",
+      "name": "desktop phone menu: no horizontal overflow",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: opening the dock makes the mascot take the phone and look at it",
+      "name": "phone desktop has zero console errors",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: choosing Чат closes the stack and shows a toast",
+      "name": "mobile: phone orb does not overlap the contact icons",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: closing the dock makes the mascot put the phone away",
+      "name": "mobile phone launcher: layout width stays 390px",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: toast fades away by itself",
+      "name": "mobile phone launcher: no horizontal overflow",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: Escape closes the dock",
+      "name": "mobile: bottom-right launcher is a single phone-icon orb (no face, no floating bubbles)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: clicking outside closes the dock",
+      "name": "mobile: pressing the phone icon flips the phone screen to us and dives the camera in",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: choosing Игра makes the mascot press the phone button before the game opens",
+      "name": "mobile: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: choosing Игра opens the game in an in-app sheet without leaving the site",
+      "name": "mobile: Чат icon zooms into a full-screen iOS-style chat app from the tapped tile",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: chat app fills the phone with a plain chat (no welcome block or prompts) blurred over the home screen",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: closing the chat app shrinks it back into its icon and restores the home screen",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: chat app unmounts back on the home screen",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: Багмен icon expands into the full-screen game app with an iOS zoom",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: choosing Багмен opens the arcade full-screen over the phone menu without leaving the site",
       "ok": true,
       "details": ""
     },
@@ -1365,43 +1516,187 @@
     },
     {
       "suite": "dock",
-      "name": "mobile: arcade renders in embed mode with «назад», bare page chrome, inline controls hint and fits the sheet",
+      "name": "mobile: arcade renders in embed mode with back label, transparent body and fits its sheet",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: game unfolds as the same full-viewport liquid-glass sheet as sections (no nested pop-up)",
+      "name": "mobile: full-screen game app covers the viewport over the phone home and hidden stage",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: «назад» in the game folds the glass sheet back to the menu",
+      "name": "mobile: closing the game zooms it back down into its icon on the home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile: dock orb does not overlap the contact icons",
+      "name": "mobile: closing the game quickly returns to the phone home screen inside the phone",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile dock: layout width stays 390px",
+      "name": "mobile: Космобаг icon expands into the full-screen game app with an iOS zoom",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "mobile dock: no horizontal overflow",
+      "name": "mobile: Космобаг iframe loads ./kosmo/?embed=1",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "dock mobile has zero console errors",
+      "name": "mobile: Космобаг starts with the preview video splash and Skip button inside the site",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: Космобаг renders its menu in embed mode (light site style, no VITO assistant, no owner name)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: on a portrait phone Космобаг asks to rotate the screen before playing",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: closing Космобаг zooms back to the phone home screen",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: leaving the phone menu snaps the camera back with the clean 3D phone screen on top",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile: leaving the phone menu snaps back to the site menu and stows the phone",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile phone menu has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: configured key opens a plain empty chat marked «в сети» (no welcome block, hero or prompt chips)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: typing enables send while clear stays disabled until a message exists",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: reply is typed out character by character with a caret, avatars beside the assistant and «печатает…» status",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: typed reply lands in user/assistant bubbles with the character photo on the side, scrolls and persists history",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: direct mode posts an OpenAI-compatible streaming request with Bearer key, human persona prompt and user message",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: closing and reopening the app restores the conversation and avatar from localStorage",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: failed reply marks «Пользователь не в сети», rolls back the failed bubble, keeps history and restores the text",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: pressing send again after going offline recovers, returns «в сети» and finishes the reply",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat: Очистить deletes the conversation and storage, leaving the plain empty chat",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop chat: layout width stays 1440px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "desktop chat: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "chat direct-key test has zero unexpected console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile chat: proxy config opens a plain chat in «в сети» with the composer inside the phone viewport",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile chat: sending through the proxy types out the reply beside the character photo inside the phone",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile chat: proxy mode sends no Authorization header and passes the configured model/messages to proxyUrl",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile chat: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile chat: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mobile chat has zero console errors",
       "ok": true,
       "details": ""
     },
@@ -2097,7 +2392,7 @@
     },
     {
       "suite": "reduced",
-      "name": "reduced motion: dock bubble transition is disabled",
+      "name": "reduced motion: phone orb transition is disabled",
       "ok": true,
       "details": ""
     },
@@ -2139,13 +2434,31 @@
     },
     {
       "suite": "reduced",
+      "name": "reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "reduced",
+      "name": "reduced motion: chat app opens instantly without zoom clip",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "reduced",
+      "name": "reduced motion: leaving the phone menu returns straight to the site menu",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "reduced",
       "name": "reduced motion suite has zero console errors",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 75.8ms/frame; limit scaled to 136ms)",
+      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 62.8ms/frame; limit scaled to 113ms)",
       "ok": true,
       "details": ""
     },
@@ -2157,13 +2470,13 @@
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): no long task over 1589ms",
+      "name": "perf mobile (4x CPU): no long task over 1316ms",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): fewer than 46 long tasks during load",
+      "name": "perf mobile (4x CPU): fewer than 38 long tasks during load",
       "ok": true,
       "details": ""
     },

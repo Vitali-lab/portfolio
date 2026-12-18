@@ -13,6 +13,7 @@ import {
 import { GlassLayer } from '@/components/liquid-glass'
 import { PANEL_OPTICS, SOFT_OPTICS } from './glass-optics'
 import { MascotDock } from './MascotDock'
+import { ChatApp, PhoneHome, type GameId } from './PhoneHome'
 import { PortfolioPage } from './PortfolioPage'
 import { COUNT, SECTIONS, type SectionId } from './portfolio-data'
 
@@ -96,9 +97,18 @@ const nextIcon = (
 
 const DURATION = 580
 const SWIPE_THRESHOLD = 56
+/** Slide text fades out and drifts (percent of slide width) before its slide
+ *  reaches the panel edge, so large titles never look cut off at the border. */
+const CONTENT_FADE_START = 0.05
+const CONTENT_FADE_END = 0.46
+const CONTENT_PARALLAX = 94
 const AUTOPLAY_MS = 5200
 const PAGE_OPEN_MS = 700
 const PAGE_LEAVE_MS = 720
+const GAME_LEAVE_MS = 460
+const PHONE_OPEN_MS = 680
+const PHONE_LEAVE_MS = 320
+const CHAT_LEAVE_MS = 420
 const MORPH_OPEN_MS = 720
 const MORPH_CLOSE_MS = 680
 
@@ -143,6 +153,15 @@ function pointOf(el: Element | null) {
   return { x: rect.left, y: rect.top }
 }
 
+/** iOS app-open/close zoom: clip the full-screen app down to the tapped icon tile. */
+function appClip(rect: DOMRect, radius: number) {
+  const top = Math.max(0, rect.top)
+  const left = Math.max(0, rect.left)
+  const right = Math.max(0, window.innerWidth - rect.right)
+  const bottom = Math.max(0, window.innerHeight - rect.bottom)
+  return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${Math.max(0, Math.round(radius))}px)`
+}
+
 /** The page sheet starts as the exact menu slab and unfolds to the full viewport. */
 function slabClip(panel: HTMLElement | null) {
   if (!panel) return 'inset(0 0 0 0 round 0px)'
@@ -181,6 +200,14 @@ export function PortfolioMenu() {
   const [gameOpen, setGameOpen] = useState(false)
   const [gameShown, setGameShown] = useState(false)
   const [gameSettled, setGameSettled] = useState(false)
+  const [gameId, setGameId] = useState<GameId>('bagmen')
+  // In-phone menu (after the camera dives into the mascot's phone): games + chat live here.
+  const [phoneOpen, setPhoneOpen] = useState(false)
+  const [phoneShown, setPhoneShown] = useState(false)
+  const [phoneSettled, setPhoneSettled] = useState(false)
+  const [phonePreload, setPhonePreload] = useState(false)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatShown, setChatShown] = useState(false)
 
   const animating = useRef(false)
   const suppressClick = useRef(false)
@@ -201,10 +228,17 @@ export function PortfolioMenu() {
   const initialLayerMount = useRef(!!initialPage.current)
   const layerAnimated = useRef(false)
   const gameLayerRef = useRef<HTMLDivElement>(null)
+  const chatLayerRef = useRef<HTMLDivElement>(null)
   const gameFrameRef = useRef<HTMLIFrameElement>(null)
-  const gameRaf = useRef<number | null>(null)
+  const gameOriginRef = useRef<DOMRect | null>(null)
+  const chatOriginRef = useRef<DOMRect | null>(null)
+  const gameClipRaf = useRef<number | null>(null)
+  const chatClipRaf = useRef<number | null>(null)
   const gameOpenTimer = useRef<number | null>(null)
   const gameLeaveTimer = useRef<number | null>(null)
+  const phoneOpenTimer = useRef<number | null>(null)
+  const phoneLeaveTimer = useRef<number | null>(null)
+  const chatLeaveTimer = useRef<number | null>(null)
 
   const clearTimers = () => {
     if (settleTimer.current) { window.clearTimeout(settleTimer.current); settleTimer.current = null }
@@ -216,6 +250,12 @@ export function PortfolioMenu() {
   const clearGameTimers = () => {
     if (gameOpenTimer.current) { window.clearTimeout(gameOpenTimer.current); gameOpenTimer.current = null }
     if (gameLeaveTimer.current) { window.clearTimeout(gameLeaveTimer.current); gameLeaveTimer.current = null }
+  }
+
+  const clearPhoneTimers = () => {
+    if (phoneOpenTimer.current) { window.clearTimeout(phoneOpenTimer.current); phoneOpenTimer.current = null }
+    if (phoneLeaveTimer.current) { window.clearTimeout(phoneLeaveTimer.current); phoneLeaveTimer.current = null }
+    if (chatLeaveTimer.current) { window.clearTimeout(chatLeaveTimer.current); chatLeaveTimer.current = null }
   }
 
   useEffect(() => {
@@ -230,7 +270,11 @@ export function PortfolioMenu() {
       if (switchTimer.current) window.clearTimeout(switchTimer.current)
       if (gameOpenTimer.current) window.clearTimeout(gameOpenTimer.current)
       if (gameLeaveTimer.current) window.clearTimeout(gameLeaveTimer.current)
-      if (gameRaf.current) window.cancelAnimationFrame(gameRaf.current)
+      if (phoneOpenTimer.current) window.clearTimeout(phoneOpenTimer.current)
+      if (phoneLeaveTimer.current) window.clearTimeout(phoneLeaveTimer.current)
+      if (chatLeaveTimer.current) window.clearTimeout(chatLeaveTimer.current)
+      if (gameClipRaf.current) window.cancelAnimationFrame(gameClipRaf.current)
+      if (chatClipRaf.current) window.cancelAnimationFrame(chatClipRaf.current)
       if (raf.current) window.cancelAnimationFrame(raf.current)
     }
   }, [])
@@ -277,34 +321,6 @@ export function PortfolioMenu() {
       layer.style.clipPath = slabClip(panelRef.current)
     }
   }, [page, pageShown])
-
-  // The arcade page reuses the exact section-sheet motion: unfold from the slab
-  // rect on open, fold back into it on close (same clip-path + sheen as pages).
-  useLayoutEffect(() => {
-    const layer = gameLayerRef.current
-    if (!layer) return
-    if (gameRaf.current) { window.cancelAnimationFrame(gameRaf.current); gameRaf.current = null }
-    const reduce = prefersReducedMotion()
-    if (gameOpen && gameShown) {
-      if (reduce) { layer.style.clipPath = ''; return }
-      layer.style.transition = 'none'
-      layer.style.clipPath = slabClip(panelRef.current)
-      void layer.offsetWidth
-      gameRaf.current = window.requestAnimationFrame(() => {
-        gameRaf.current = null
-        layer.style.transition = ''
-        layer.style.clipPath = ''
-      })
-      return () => {
-        if (gameRaf.current) { window.cancelAnimationFrame(gameRaf.current); gameRaf.current = null }
-      }
-    }
-    if (!gameOpen && gameShown) {
-      layer.style.transition = ''
-      if (reduce) return
-      layer.style.clipPath = slabClip(panelRef.current)
-    }
-  }, [gameOpen, gameShown])
 
   // Morph one title across the transition (menu slide ↔ page heading).
   useLayoutEffect(() => {
@@ -554,10 +570,12 @@ export function PortfolioMenu() {
     }, reduce ? 60 : PAGE_LEAVE_MS)
   }, [page])
 
-  const openGame = useCallback(() => {
+  const openGame = useCallback((id: GameId = 'bagmen', origin?: DOMRect) => {
     if (page || pageShown || gameOpen) return
     clearGameTimers()
     const reduce = prefersReducedMotion()
+    setGameId(id)
+    gameOriginRef.current = origin ?? null
     setGameSettled(false)
     setGameShown(true)
     setGameOpen(true)
@@ -575,26 +593,140 @@ export function PortfolioMenu() {
     if (!gameOpen) return
     if (gameOpenTimer.current) { window.clearTimeout(gameOpenTimer.current); gameOpenTimer.current = null }
     setGameOpen(false)
+    // With the phone menu behind it, closing the game returns there (fast sheet fade);
+    // the camera only snaps out when the phone menu itself is closed.
     if (gameLeaveTimer.current) window.clearTimeout(gameLeaveTimer.current)
     gameLeaveTimer.current = window.setTimeout(() => {
       gameLeaveTimer.current = null
       setGameShown(false)
       setGameSettled(false)
-    }, prefersReducedMotion() ? 60 : PAGE_LEAVE_MS)
+    }, prefersReducedMotion() ? 60 : GAME_LEAVE_MS)
   }, [gameOpen])
 
-  // The dock's game button first asks the hero to tap the phone; the hero fires
-  // portfolio:game-open at the tap moment and the arcade unfolds as a full sheet.
-  const requestGame = useCallback(() => {
-    if (page || pageShown || gameOpen || gameShown) return
-    window.dispatchEvent(new CustomEvent('portfolio:game-request'))
-  }, [page, pageShown, gameOpen, gameShown])
+  const openChat = useCallback((origin?: DOMRect) => {
+    if (!phoneOpen || gameOpen || chatOpen) return
+    const reduce = prefersReducedMotion()
+    chatOriginRef.current = origin ?? null
+    setChatShown(true)
+    setChatOpen(true)
+    if (chatLeaveTimer.current) { window.clearTimeout(chatLeaveTimer.current); chatLeaveTimer.current = null }
+    if (reduce) setChatShown(true)
+  }, [phoneOpen, gameOpen, chatOpen])
+
+  const closeChat = useCallback(() => {
+    if (!chatOpen) return
+    setChatOpen(false)
+    if (chatLeaveTimer.current) window.clearTimeout(chatLeaveTimer.current)
+    chatLeaveTimer.current = window.setTimeout(() => {
+      chatLeaveTimer.current = null
+      setChatShown(false)
+    }, prefersReducedMotion() ? 40 : CHAT_LEAVE_MS)
+  }, [chatOpen])
+
+  const closePhoneMenu = useCallback(() => {
+    if (!phoneOpen) return
+    clearPhoneTimers()
+    if (chatOpen) { setChatOpen(false); setChatShown(false) }
+    setPhoneOpen(false)
+    // Hero pulls the camera straight back out of the phone; the DOM home screen fades
+    // quickly so the 3D phone screen dives back to the mascot.
+    window.dispatchEvent(new CustomEvent('portfolio:phone-exit'))
+    phoneLeaveTimer.current = window.setTimeout(() => {
+      phoneLeaveTimer.current = null
+      setPhoneShown(false)
+      setPhoneSettled(false)
+      setPhonePreload(false)
+    }, prefersReducedMotion() ? 60 : PHONE_LEAVE_MS)
+  }, [phoneOpen, chatOpen])
+
+  const openPhoneMenu = useCallback(() => {
+    if (page || pageShown || gameOpen || gameShown || phoneOpen) return
+    clearPhoneTimers()
+    setChatOpen(false)
+    setChatShown(false)
+    setPhoneSettled(false)
+    setPhonePreload(false)
+    setPhoneShown(true)
+    setPhoneOpen(true)
+    phoneOpenTimer.current = window.setTimeout(() => {
+      phoneOpenTimer.current = null
+      setPhoneSettled(true)
+    }, prefersReducedMotion() ? 0 : PHONE_OPEN_MS)
+  }, [page, pageShown, gameOpen, gameShown, phoneOpen])
+
+  // The dock phone button asks the hero to turn the phone screen to us and dive in.
+  const requestPhone = useCallback(() => {
+    if (page || pageShown || gameOpen || gameShown || phoneOpen) return
+    // Mount the phone home hidden during the 3D dive so its first paint is already
+    // warmed up when the camera lands (no handoff hitch/skip in the last frame).
+    setPhonePreload(true)
+    window.dispatchEvent(new CustomEvent('portfolio:phone-request'))
+  }, [page, pageShown, gameOpen, gameShown, phoneOpen])
 
   useEffect(() => {
-    const onGameOpen = () => openGame()
-    window.addEventListener('portfolio:game-open', onGameOpen)
-    return () => window.removeEventListener('portfolio:game-open', onGameOpen)
-  }, [openGame])
+    const onPhoneOpen = () => openPhoneMenu()
+    window.addEventListener('portfolio:phone-menu-open', onPhoneOpen)
+    return () => window.removeEventListener('portfolio:phone-menu-open', onPhoneOpen)
+  }, [openPhoneMenu])
+
+  // iOS-style app opening: game zooms out of its home-screen icon to full screen and
+  // shrinks back into the icon on close (clip-path from the measured tile rect).
+  useLayoutEffect(() => {
+    const layer = gameLayerRef.current
+    if (!layer) return
+    if (gameClipRaf.current) { window.cancelAnimationFrame(gameClipRaf.current); gameClipRaf.current = null }
+    const reduce = prefersReducedMotion()
+    const origin = gameOriginRef.current
+    if (gameOpen && gameShown) {
+      if (reduce || !origin) {
+        layer.style.transition = ''
+        layer.style.clipPath = ''
+        return
+      }
+      layer.style.transition = 'none'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+      void layer.offsetWidth
+      gameClipRaf.current = window.requestAnimationFrame(() => {
+        gameClipRaf.current = null
+        layer.style.transition = 'clip-path 560ms cubic-bezier(0.32, 0.72, 0, 1)'
+        layer.style.clipPath = 'inset(0px 0px 0px 0px round 0px)'
+      })
+      return
+    }
+    if (!gameOpen && gameShown && origin && !reduce) {
+      layer.style.transition = 'clip-path 430ms cubic-bezier(0.32, 0, 0.67, 0)'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+    }
+  }, [gameOpen, gameShown])
+
+  // Chat app uses the same icon-to-full-screen zoom inside the phone menu.
+  useLayoutEffect(() => {
+    const layer = chatLayerRef.current
+    if (!layer) return
+    if (chatClipRaf.current) { window.cancelAnimationFrame(chatClipRaf.current); chatClipRaf.current = null }
+    const reduce = prefersReducedMotion()
+    const origin = chatOriginRef.current
+    if (chatOpen && chatShown) {
+      if (reduce || !origin) {
+        layer.style.transition = ''
+        layer.style.clipPath = ''
+        return
+      }
+      layer.style.transition = 'none'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+      void layer.offsetWidth
+      chatClipRaf.current = window.requestAnimationFrame(() => {
+        chatClipRaf.current = null
+        layer.style.transition = 'clip-path 520ms cubic-bezier(0.32, 0.72, 0, 1)'
+        layer.style.clipPath = 'inset(0px 0px 0px 0px round 0px)'
+      })
+      return
+    }
+    if (!chatOpen && chatShown && origin && !reduce) {
+      layer.style.transition = 'clip-path 380ms cubic-bezier(0.32, 0, 0.67, 0)'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+    }
+  }, [chatOpen, chatShown])
 
   useEffect(() => {
     if (!gameOpen) return
@@ -616,7 +748,21 @@ export function PortfolioMenu() {
         }
         return
       }
-      if (gameShown) return
+      if (chatOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          closeChat()
+        }
+        return
+      }
+      if (phoneOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          closePhoneMenu()
+        }
+        return
+      }
+      if (gameShown || phoneShown) return
       if (event.key === 'Escape' && page) {
         event.preventDefault()
         closeSection()
@@ -633,11 +779,11 @@ export function PortfolioMenu() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [closeGame, closeSection, gameOpen, gameShown, goNext, goPrev, page])
+  }, [chatOpen, closeChat, closeGame, closePhoneMenu, closeSection, gameOpen, gameShown, goNext, goPrev, page, phoneOpen, phoneShown])
 
   // Auto-advance the carousel while the menu is open; pause while dragging, on a hidden tab or with reduced motion.
   useEffect(() => {
-    if (page || gameShown || !menuOpen || !pageVisible || drag.active) return
+    if (page || gameShown || phoneShown || !menuOpen || !pageVisible || drag.active) return
     if (prefersReducedMotion()) return
     const autoplay = window.setTimeout(() => {
       if (document.visibilityState !== 'visible') return
@@ -645,7 +791,7 @@ export function PortfolioMenu() {
       goNext()
     }, AUTOPLAY_MS)
     return () => window.clearTimeout(autoplay)
-  }, [page, gameShown, menuOpen, pageVisible, drag.active, goNext, index, pos])
+  }, [page, gameShown, phoneShown, menuOpen, pageVisible, drag.active, goNext, index, pos])
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (page || pageShown) return
@@ -684,6 +830,22 @@ export function PortfolioMenu() {
   const slots = [SECTIONS[COUNT - 1], ...SECTIONS, SECTIONS[0]]
   const step = 100 / slots.length
   const trackTransform = `translate3d(calc(${-pos * step}% + ${drag.active ? drag.x : 0}px), 0, 0)`
+  // Live slide displacement in slide-widths (0 = centred, ±1 = neighbour) so
+  // each slide's text can fade and drift before it reaches the glass border.
+  const dragRatio = drag.active && panelRef.current ? drag.x / Math.max(1, panelRef.current.clientWidth) : 0
+  const contentStyle = (slot: number): { style: CSSProperties; show: boolean } => {
+    const d = slot - pos + dragRatio
+    const dist = Math.abs(d)
+    const t = Math.min(1, Math.max(0, (CONTENT_FADE_END - dist) / (CONTENT_FADE_END - CONTENT_FADE_START)))
+    const opacity = t * t * (3 - 2 * t)
+    return {
+      style: {
+        opacity,
+        transform: `translate3d(${(-d * CONTENT_PARALLAX).toFixed(2)}%, 0, 0)`,
+      },
+      show: opacity > 0.5,
+    }
+  }
 
   const onPanelClick = (event: ReactMouseEvent<HTMLElement>) => {
     if (page || pageShown) return
@@ -707,10 +869,10 @@ export function PortfolioMenu() {
   const pageShownIndex = pageShown ? SECTIONS.findIndex((section) => section.id === pageShown) : 0
   const isPage = page !== null
   const isClosing = !isPage && pageShown !== null
-  const overlayCovering = isPage || isClosing || gameShown
+  const overlayCovering = isPage || isClosing || gameShown || phoneShown
 
   return (
-    <div className={`portfolio-ui${morphText ? ' is-morphing' : ''}${overlayCovering ? ' is-page-mode' : ''}`}>
+    <div className={`portfolio-ui${morphText ? ' is-morphing' : ''}${overlayCovering ? ' is-page-mode' : ''}${gameShown ? ' is-game-mode' : ''}${phoneShown ? ' is-phone-menu-mode' : ''}`}>
       <div aria-hidden="true" className="portfolio-backdrop">
         <span className="portfolio-dots" />
         <span className="portfolio-social-dots" />
@@ -763,6 +925,7 @@ export function PortfolioMenu() {
                   const offset = ringOffset(slideIndex, index)
                   const clone = slot === 0 || slot === COUNT + 1
                   const hidden = clone || offset !== 0
+                  const content = contentStyle(slot)
                   return (
                     <article
                       key={`${section.id}-${slot}`}
@@ -772,7 +935,7 @@ export function PortfolioMenu() {
                       aria-label={clone ? undefined : `${section.label}, ${slideIndex + 1} из ${COUNT}`}
                       style={{ '--offset': offset } as CSSProperties}
                     >
-                      <div className="portfolio-slide__content">
+                      <div className="portfolio-slide__content" data-show={content.show ? 'true' : 'false'} style={content.style}>
                         <h2 className="portfolio-slide__title">{section.label}</h2>
                         <p className="portfolio-slide__body">{section.body}</p>
                       </div>
@@ -856,28 +1019,59 @@ export function PortfolioMenu() {
         </div>
       )}
 
+      {(phoneShown || phonePreload) && (
+        <div
+          className={`phone-menu-layer${phoneOpen ? ' is-open' : phoneShown ? ' is-closing' : ' is-preload'}${phoneSettled ? ' is-settled' : ''}${gameOpen || chatOpen ? ' is-app-open' : ''}`}
+          role={phoneOpen ? 'dialog' : undefined}
+          aria-modal={phoneOpen ? 'true' : undefined}
+          aria-label="Телефон"
+          aria-hidden={!phoneOpen && !phoneShown ? 'true' : undefined}
+          inert={!phoneOpen && !phoneShown ? true : undefined}
+        >
+          <PhoneHome
+            onBack={closePhoneMenu}
+            onGame={openGame}
+            onChat={openChat}
+          />
+          {chatShown && (
+            <div
+              ref={chatLayerRef}
+              className={`phone-app-sheet phone-chat-app${chatOpen ? ' is-open' : ' is-closing'}`}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Чат"
+            >
+              <ChatApp onBack={closeChat} />
+            </div>
+          )}
+        </div>
+      )}
+
       {gameShown && (
         <div
           ref={gameLayerRef}
           className={`portfolio-page-layer game-page-layer${gameOpen ? ' is-open' : ' is-closing'}${gameSettled ? ' is-settled' : ''}`}
           role="dialog"
           aria-modal="true"
-          aria-label="Игра «Багмен»"
+          aria-label={gameId === 'kosmo' ? 'Игра «Космобаг»' : 'Игра «Багмен»'}
         >
-          <iframe
-            ref={gameFrameRef}
-            className="game-page__frame"
-            src="./game/?embed=1"
-            title="Багмен — классическая аркада"
-            allow="autoplay; fullscreen"
-            onLoad={() => { try { gameFrameRef.current?.contentWindow?.focus() } catch (e) {} }}
-          />
+          <div className={`game-page game-page--${gameId}`}>
+            <iframe
+              ref={gameFrameRef}
+              key={gameId}
+              className="game-page__frame"
+              src={gameId === 'kosmo' ? './kosmo/?embed=1' : './game/?embed=1'}
+              title={gameId === 'kosmo' ? 'Космобаг — неоновая космобитва' : 'Багмен — классическая аркада'}
+              allow="autoplay; fullscreen"
+              onLoad={() => { try { gameFrameRef.current?.contentWindow?.focus() } catch (e) {} }}
+            />
+          </div>
         </div>
       )}
 
       <h2 ref={morphRef} className="portfolio-morph-title" aria-hidden="true">{morphText}</h2>
 
-      <MascotDock glass={!coarsePointer} onGame={requestGame} />
+      <MascotDock glass={!coarsePointer} onPhone={requestPhone} />
     </div>
   )
 }

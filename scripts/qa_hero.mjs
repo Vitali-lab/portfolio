@@ -74,6 +74,16 @@ function record(name, ok, details = '') {
   const mark = ok ? '✓' : '✗'
   console.log(`${mark} [${currentSuite}] ${name}${details && !ok ? ` — ${typeof details === 'string' ? details : JSON.stringify(details)}` : ''}`)
 }
+/** Phone clock is minute-granular; tolerate the minute rolling over mid-check. */
+function clockNear(shown, expected) {
+  if (shown === expected) return true
+  const toM = (v) => { const [h, m] = String(v || '').split(':').map(Number); return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN }
+  const a = toM(shown), b = toM(expected)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false
+  const diff = Math.abs(a - b)
+  return diff === 1 || diff === 1439
+}
+
 const expect = (name, cond, details = '') => {
   record(name, !!cond, cond ? '' : details || 'condition failed')
 }
@@ -166,6 +176,7 @@ async function sampleStates(page, maxMs, stopFn, interval = 30) {
   const seq = []
   const rootYs = []
   const quotes = []
+  const gaze = {}
   const t0 = Date.now()
   let last
   while (Date.now() - t0 < maxMs) {
@@ -174,11 +185,16 @@ async function sampleStates(page, maxMs, stopFn, interval = 30) {
       if (seq[seq.length - 1] !== last.state) seq.push(last.state)
       if (last.rootY !== undefined) rootYs.push(parseFloat(last.rootY))
       if (last.quoteDone && last.quoteText && quotes[quotes.length - 1] !== last.quoteText) quotes.push(last.quoteText)
+      if (last.look && parseFloat(last.aim) > 0.5) {
+        const yaw = parseFloat(last.yaw)
+        const pitch = parseFloat(last.pitch)
+        if (Number.isFinite(yaw) && Number.isFinite(pitch)) gaze[last.look] = { yaw, pitch }
+      }
     }
     if (await stopFn(last)) break
     await sleep(interval)
   }
-  return { seq, rootYs, quotes, last, elapsed: Date.now() - t0 }
+  return { seq, rootYs, quotes, gaze, last, elapsed: Date.now() - t0 }
 }
 async function openHero(page, query) {
   await page.goto(`${BASE}${query}`, { waitUntil: 'domcontentloaded' })
@@ -256,7 +272,7 @@ suites.load = async () => {
       const foreign = requests.filter((r) => r.url.startsWith('http') && !r.url.startsWith(URL_ORIGIN) && !r.url.startsWith('data:') && !r.url.startsWith('blob:'))
       expect(`${profile.label}: all requests stay same-origin`, foreign.length === 0, foreign)
       if (profile.mobile) {
-        expect('mobile: canvas is capped at 1.25x DPR', timing.canvas && timing.canvas[0] <= Math.ceil(profile.width * 1.25) + 1 && timing.canvas[1] <= Math.ceil(profile.height * 1.25) + 1, timing.canvas)
+        expect('mobile: canvas renders at 2x DPR (crisp mascot on a 3x screen)', timing.canvas && timing.canvas[0] === profile.width * 2 && timing.canvas[1] === profile.height * 2, timing.canvas)
       } else {
         expect('desktop: canvas renders at device DPR', timing.canvas && timing.canvas[0] === profile.width && timing.canvas[1] === profile.height, timing.canvas)
       }
@@ -292,9 +308,14 @@ suites.intro = async () => {
       'Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.',
       'Люблю живое движение, чистый код и скорость.',
       'Давай покажу подробнее.',
+      'Сверху — меню: листай стрелками или свайпом.',
+      'А слева — способы связи, выбирай удобный.',
+      'А внизу справа — телефон: там игры и чат.',
     ]) {
       expect(`intro line "${line.slice(0, 28)}…" is shown`, run.quotes.includes(line), run.quotes)
     }
+    const g = run.gaze
+    expect('desktop explanation: head looks up at menu, left at contacts, down-right at phone', !!(g.menu && g.menu.pitch < -0.2 && g.contacts && g.contacts.yaw < -0.18 && Math.abs(g.contacts.pitch) < 0.15 && g.phone && g.phone.yaw > 0.2 && g.phone.pitch > 0.15), g)
     const afterMenu = await page.evaluate(() => ({
       menuOpen: document.getElementById('portfolio-ui')?.classList.contains('is-open'),
       dots: document.querySelectorAll('.portfolio-dot').length,
@@ -380,6 +401,25 @@ suites.intro = async () => {
     expect('intro flow has zero console errors', errors.length === 0, errors)
     expect('intro flow has zero failed requests', failedRequests.length === 0, failedRequests)
   })
+
+  // Mobile intro: the explanation says contacts are below (not left) and the
+  // mascot looks up at the top menu, down at contacts and down-right at the phone.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors, failedRequests }) => {
+    await openHero(page, '?nodevtools=1&intro=1&speed=4')
+    await waitLoaderDone(page)
+    const run = await sampleStates(page, 45000, async (d) => {
+      const menuOpen = await page.evaluate(() => document.getElementById('portfolio-ui')?.classList.contains('is-open') && document.querySelectorAll('.portfolio-dot').length === 4)
+      return menuOpen && d?.state === 'idle'
+    }, 25)
+    metrics['intro-portal-mobile'] = { elapsedMs: run.elapsed, quotes: run.quotes, gaze: run.gaze }
+    expect('mobile explanation says contacts are below, not left', run.quotes.includes('Сверху — меню: листай стрелками или свайпом.') && run.quotes.includes('А снизу — способы связи, выбирай удобный.') && !run.quotes.includes('А слева — способы связи, выбирай удобный.'), run.quotes)
+    expect('mobile explanation mentions the phone', run.quotes.includes('А внизу справа — телефон: там игры и чат.'), run.quotes)
+    const g = run.gaze
+    expect('mobile explanation: head looks up at menu, down at contacts, down-right at phone', !!(g.menu && g.menu.pitch < -0.15 && g.contacts && g.contacts.pitch > 0.18 && Math.abs(g.contacts.yaw) < 0.12 && g.phone && g.phone.yaw > 0.2 && g.phone.pitch > 0.25), g)
+    await expectNoOverflow(page, 'mobile explanation menu', 390)
+    expect('mobile intro has zero console errors', errors.length === 0, errors)
+    expect('mobile intro has zero failed requests', failedRequests.length === 0, failedRequests)
+  })
 }
 
 // ------------------------------------------------------------------ menu (carousel, links, autoplay, swipe)
@@ -398,7 +438,7 @@ suites.menu = async () => {
       lite: document.querySelector('.portfolio-ui').classList.contains('is-lite-glass'),
       panelReady: document.querySelector('.portfolio-panel').hasAttribute('data-glass-ready'),
     }))
-    expect('desktop: liquid-glass layer renders on the slab and every menu control', glassDesk.panelReady && glassDesk.canvases === glassDesk.hosts && glassDesk.ready === glassDesk.hosts && glassDesk.hosts >= 9 && glassDesk.lite === false, glassDesk)
+    expect('desktop: liquid-glass layer renders on the slab and every menu control', glassDesk.panelReady && glassDesk.canvases === glassDesk.hosts && glassDesk.ready === glassDesk.hosts && glassDesk.hosts >= 7 && glassDesk.lite === false, glassDesk)
     expectEq('menu starts on the first slide', await currentTitle(page), 'о себе')
     const counter = await page.locator('.portfolio-counter__value').innerText()
     expectEq('menu counter starts at 01', counter, '01')
@@ -440,6 +480,24 @@ suites.menu = async () => {
     await page.mouse.move(sx, sy)
     await page.mouse.down()
     await page.mouse.move(sx - 170, sy, { steps: 10 })
+    const midDrag = await page.evaluate(() => {
+      const panel = document.querySelector('.portfolio-panel').getBoundingClientRect()
+      const vp = getComputedStyle(document.querySelector('.portfolio-viewport'))
+      const content = document.querySelector('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__content')
+      const slides = [...document.querySelectorAll('.portfolio-slide')].map((slide) => {
+        const c = slide.querySelector('.portfolio-slide__content')
+        const t = c.querySelector('.portfolio-slide__title').getBoundingClientRect()
+        return { opacity: +getComputedStyle(c).opacity, left: Math.round(t.left), right: Math.round(t.right) }
+      })
+      return {
+        mask: vp.maskImage || vp.webkitMaskImage,
+        panelLeft: Math.round(panel.left),
+        panelRight: Math.round(panel.right),
+        activeOpacity: +getComputedStyle(content).opacity,
+        visible: slides.filter((s) => s.opacity > 0.04),
+      }
+    })
+    expect('mid-swipe: slide text fades in place and never crosses the panel borders', /linear-gradient/.test(midDrag.mask) && midDrag.activeOpacity < 0.95 && midDrag.visible.length >= 1 && midDrag.visible.every((s) => s.left >= midDrag.panelLeft + 8 && s.right <= midDrag.panelRight - 8), midDrag)
     await page.mouse.up()
     await page.waitForTimeout(850)
     const afterSwipe = await currentTitle(page)
@@ -481,11 +539,20 @@ suites.menu = async () => {
       panelReady: document.querySelector('.portfolio-panel').hasAttribute('data-glass-ready'),
       panelBg: getComputedStyle(document.querySelector('.portfolio-panel')).backgroundImage,
     }))
-    expect('mobile: one WebGL glass layer on the slab, CSS glass on small controls (lighter boot)', glassMob.panelReady && glassMob.canvases === 1 && glassMob.ready === 1 && glassMob.hosts >= 9 && glassMob.lite === false && glassMob.panelBg === 'none', glassMob)
+    expect('mobile: one WebGL glass layer on the slab, CSS glass on small controls (lighter boot)', glassMob.panelReady && glassMob.canvases === 1 && glassMob.ready === 1 && glassMob.hosts >= 7 && glassMob.lite === false && glassMob.panelBg === 'none', glassMob)
     expect('mobile: 4 dots, 3 contact icons and 2 arrows are shown', mob.dots === 4 && mob.socials.length === 3 && mob.arrows.length === 2, mob)
     expect('mobile: contacts sit at the bottom inside the viewport', mob.socials.every((r) => r.left >= 0 && r.right <= 390 && r.bottom <= 844 && r.top > 500), mob.socials)
     expect('mobile: arrows stay inside the panel', mob.arrows.every((r) => r.left >= mob.panel.left && r.right <= mob.panel.right && r.top >= mob.panel.top && r.bottom <= mob.panel.bottom), { arrows: mob.arrows, panel: mob.panel })
     expect('mobile: slide title fits inside the panel', mob.title.left >= mob.panel.left && mob.title.right <= mob.panel.right, { title: mob.title, panel: mob.panel })
+    const mascotMob = await page.evaluate(() => {
+      const unit = window.__heroSim.unitPixels()
+      const pt = window.__heroSim.characterPoint()
+      const panel = document.querySelector('.portfolio-panel').getBoundingClientRect()
+      const socials = document.querySelector('.portfolio-socials').getBoundingClientRect()
+      const h = unit * 1.045 // model bbox height in world units
+      return { unit: +unit.toFixed(1), cx: +pt.x.toFixed(1), cy: +pt.y.toFixed(1), h: +h.toFixed(0), top: +(pt.y - h / 2).toFixed(0), bottom: +(pt.y + h / 2).toFixed(0), panelBottom: Math.round(panel.bottom), socialsTop: Math.round(socials.top) }
+    })
+    expect('mobile: mascot is ~2x larger and centred between the menu panel and contacts', mascotMob.unit >= 190 && mascotMob.unit <= 230 && mascotMob.cx === 195 && mascotMob.top > mascotMob.panelBottom + 12 && mascotMob.bottom < mascotMob.socialsTop - 12, mascotMob)
     await expectNoOverflow(page, 'menu mobile', 390)
 
     // Touch/pointer swipe on the panel
@@ -495,6 +562,24 @@ suites.menu = async () => {
     await page.mouse.move(sx, sy)
     await page.mouse.down()
     await page.mouse.move(sx - 120, sy, { steps: 8 })
+    const midDragMob = await page.evaluate(() => {
+      const panel = document.querySelector('.portfolio-panel').getBoundingClientRect()
+      const vp = getComputedStyle(document.querySelector('.portfolio-viewport'))
+      const slides = [...document.querySelectorAll('.portfolio-slide')].map((slide) => {
+        const c = slide.querySelector('.portfolio-slide__content')
+        const t = c.querySelector('.portfolio-slide__title').getBoundingClientRect()
+        return { opacity: +getComputedStyle(c).opacity, left: Math.round(t.left), right: Math.round(t.right) }
+      })
+      const active = document.querySelector('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__content')
+      return {
+        mask: vp.maskImage || vp.webkitMaskImage,
+        panelLeft: Math.round(panel.left),
+        panelRight: Math.round(panel.right),
+        activeOpacity: +getComputedStyle(active).opacity,
+        visible: slides.filter((s) => s.opacity > 0.04),
+      }
+    })
+    expect('mobile mid-swipe: slide text fades in place and stays inside the panel borders', /linear-gradient/.test(midDragMob.mask) && midDragMob.activeOpacity < 0.8 && midDragMob.visible.every((s) => s.left >= midDragMob.panelLeft + 8 && s.right <= midDragMob.panelRight - 8), midDragMob)
     await page.mouse.up()
     await page.waitForTimeout(850)
     const after = await currentTitle(page)
@@ -504,116 +589,194 @@ suites.menu = async () => {
   })
 }
 
-// ------------------------------------------------------------------ mascot dock (game / chat)
+// ------------------------------------------------------------------ phone launcher → in-phone menu → game
 suites.dock = async () => {
   currentSuite = 'dock'
-  const expectDock = async (page, label, mobile) => {
+  const expectPhoneFlow = async (page, label, mobile) => {
     const width = mobile ? 390 : 1440
     const height = mobile ? 844 : 900
+    const press = async (selector) => {
+      if (mobile) await page.locator(selector).tap()
+      else await page.locator(selector).click()
+    }
     await page.waitForSelector('.mascot-orb', { timeout: 8000 })
-    const closed = await page.evaluate(() => {
+    const launcher = await page.evaluate(() => {
       const orb = document.querySelector('.mascot-orb')
-      const img = document.querySelector('.mascot-orb__face')
+      const img = document.querySelector('.mascot-orb__icon')
       const r = orb.getBoundingClientRect()
-      const actions = document.querySelector('.mascot-dock__actions')
+      const ir = img?.getBoundingClientRect()
       return {
-        rect: r.toJSON(), expanded: orb.getAttribute('aria-expanded'), controls: orb.getAttribute('aria-controls'),
-        actionsInert: actions.hasAttribute('inert'), actionsHidden: actions.getAttribute('aria-hidden'),
-        imgOk: !!img && img.complete && img.naturalWidth > 0, imgSrc: img?.getAttribute('src') || '',
-        bubbles: [...document.querySelectorAll('.mascot-bubble')].map((b) => b.getAttribute('aria-label')),
-        labels: [...document.querySelectorAll('.mascot-bubble__label')].map((l) => l.textContent),
+        rect: r.toJSON(), imgOk: !!img && img.complete && img.naturalWidth > 0,
+        imgSrc: img?.getAttribute('src') || '', imgRect: ir ? ir.toJSON() : null,
+        label: orb.getAttribute('aria-label') || '', title: orb.getAttribute('title') || '',
+        legacyFace: !!document.querySelector('.mascot-orb__face'),
+        bubbles: document.querySelectorAll('.mascot-bubble').length,
+        actions: !!document.querySelector('.mascot-dock__actions'),
+        oldToast: !!document.querySelector('.mascot-dock__toast'),
       }
     })
-    expect(`${label}: face orb sits in the bottom-right corner with the mascot face`, closed.rect.width >= 56 && closed.rect.right <= width - 8 && closed.rect.bottom <= height - 8 && closed.rect.left > width * 0.72 && closed.rect.top > height * 0.7 && closed.imgOk && /mascot-face/.test(closed.imgSrc), closed)
-    expect(`${label}: dock starts closed with Игра and Чат in the accessible list`, closed.expanded === 'false' && closed.controls === 'mascot-dock-actions' && closed.actionsInert && closed.actionsHidden === 'true' && closed.bubbles.length === 2 && /Игра/.test(closed.bubbles[0]) && /Чат/.test(closed.bubbles[1]), closed)
-    expect(`${label}: bubble labels read Игра and Чат`, closed.labels.join('|') === 'Игра|Чат', closed.labels)
+    expect(`${label}: bottom-right launcher is a single phone-icon orb (no face, no floating bubbles)`, launcher.rect.width >= 56 && launcher.rect.height >= 56 && launcher.rect.right <= width - 8 && launcher.rect.bottom <= height - 8 && launcher.rect.left > width * 0.7 && launcher.rect.top > height * 0.7 && launcher.imgOk && /phone-dock/.test(launcher.imgSrc) && launcher.imgRect && launcher.imgRect.width > 20 && !launcher.legacyFace && launcher.bubbles === 0 && !launcher.actions && !launcher.oldToast && /меню телефона/i.test(launcher.label), launcher)
 
-    if (mobile) await page.locator('.mascot-orb').tap()
-    else await page.locator('.mascot-orb').click()
-    await page.waitForTimeout(800)
-    const open = await page.evaluate(() => {
-      const orb = document.querySelector('.mascot-orb').getBoundingClientRect()
-      const wraps = [...document.querySelectorAll('.mascot-bubble-wrap')].map((w) => w.getBoundingClientRect().toJSON())
-      const bubbles = [...document.querySelectorAll('.mascot-bubble')].map((b) => b.getBoundingClientRect().toJSON())
-      const labels = [...document.querySelectorAll('.mascot-bubble__label')].map((l) => ({ text: l.textContent, opacity: +getComputedStyle(l).opacity, rect: l.getBoundingClientRect().toJSON() }))
-      const actions = document.querySelector('.mascot-dock__actions')
-      return {
-        expanded: document.querySelector('.mascot-orb').getAttribute('aria-expanded'),
-        actionsInert: actions.hasAttribute('inert'), actionsHidden: actions.getAttribute('aria-hidden'),
-        orb: orb.toJSON(), wraps, bubbles, labels,
-      }
-    })
-    expect(`${label}: orb opens the action list upward`, open.expanded === 'true' && !open.actionsInert && open.actionsHidden !== 'true', open)
-    expect(`${label}: two round glass bubbles stack above the orb`, open.bubbles.length === 2 && open.bubbles.every((b) => b.width >= 50 && Math.abs(b.width - b.height) < 1 && b.bottom <= open.orb.top - 8 && b.left >= 0 && b.right <= width + 1), open)
-    expect(`${label}: game bubble sits above chat bubble`, open.bubbles[0].top < open.bubbles[1].top, open.bubbles)
-    expect(`${label}: labels are visible beside the bubbles`, open.labels.every((l) => l.opacity > 0.9 && l.rect.left >= -1 && l.rect.top >= 0 && l.rect.bottom <= height + 1), open.labels)
-    const wrapOrder = open.wraps.map((w) => w.top)
-    expect(`${label}: action order is game then chat`, wrapOrder[0] < wrapOrder[1], wrapOrder)
-
-    // While the dock is open the mascot takes out the phone and looks at it.
+    // Press the phone button: mascot takes the phone out, turns the screen to us, camera dives in.
+    const tPress = Date.now()
+    await press('.mascot-orb')
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'in', null, { timeout: 4000 }).catch(() => {})
     await page.waitForFunction(() => {
       const st = document.getElementById('stage')
-      return st?.dataset.state === 'dock_phone' && st?.dataset.clip === 'PhoneHold' && window.__heroSim?.phoneVisible?.() === true
-    }, null, { timeout: 6000 }).catch(() => {})
-    const phoneOpen = await page.evaluate(() => ({
-      state: document.getElementById('stage')?.dataset.state,
-      clip: document.getElementById('stage')?.dataset.clip,
-      phone: window.__heroSim?.phoneVisible?.() === true,
-    }))
-    expect(`${label}: opening the dock makes the mascot take the phone and look at it`, phoneOpen.state === 'dock_phone' && phoneOpen.clip === 'PhoneHold' && phoneOpen.phone, phoneOpen)
-
-    // Choose the chat bubble: closes and shows the tiny "soon" toast.
-    if (mobile) await page.locator('.mascot-bubble').nth(1).tap()
-    else await page.locator('.mascot-bubble').nth(1).click()
-    await page.waitForSelector('.mascot-dock__toast', { timeout: 3000 })
-    await page.waitForTimeout(400)
-    const toast = await page.evaluate(() => {
-      const t = document.querySelector('.mascot-dock__toast')
-      const r = t.getBoundingClientRect()
-      return { text: t.textContent || '', rect: r.toJSON(), expanded: document.querySelector('.mascot-orb').getAttribute('aria-expanded'), role: t.getAttribute('role'), live: t.getAttribute('aria-live') }
+      const sim = window.__heroSim?.phoneDive?.() || {}
+      return st?.dataset.phoneDive === 'in' && st?.dataset.phoneFace === 'front' && sim.screenVisible === true && sim.screenOverlay === true
+    }, null, { timeout: 4000 }).catch(() => {})
+    await page.waitForFunction(() => +getComputedStyle(document.querySelector('.portfolio-slab')).opacity < 0.12, null, { timeout: 2000 }).catch(() => {})
+    const diveMid = await page.evaluate(() => {
+      const st = document.getElementById('stage')
+      const slab = document.querySelector('.portfolio-slab')
+      const dock = document.querySelector('.mascot-dock')
+      const sim = window.__heroSim?.phoneDive?.() || {}
+      return {
+        state: st?.dataset.state, dive: st?.dataset.phoneDive, face: st?.dataset.phoneFace,
+        phone: window.__heroSim?.phoneVisible?.() === true, clip: st?.dataset.clip,
+        phase: sim.phase, screen: sim.screenVisible === true, overlay: sim.screenOverlay === true,
+        layer: !!document.querySelector('.phone-menu-layer.is-open'),
+        preloaded: !!document.querySelector('.phone-menu-layer.is-preload'),
+        preloadHidden: (() => { const el = document.querySelector('.phone-menu-layer.is-preload'); return !el || (getComputedStyle(el).visibility === 'hidden' && +getComputedStyle(el).opacity === 0) })(),
+        slabOpacity: +getComputedStyle(slab).opacity,
+        dockHidden: getComputedStyle(dock).visibility === 'hidden' || +getComputedStyle(dock).opacity < 0.1,
+        stageHidden: st?.classList.contains('is-page-hidden'), bodyCls: document.body.className,
+        phoneClock: st?.dataset.phoneClock || '',
+        expectedClock: (() => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') })(),
+      }
     })
-    expect(`${label}: choosing Чат closes the stack and shows a toast`, toast.expanded === 'false' && /Чат/.test(toast.text) && /скоро появится/.test(toast.text) && toast.rect.left >= 0 && toast.rect.right <= width + 1 && toast.role === 'status', toast)
-    await page.waitForFunction(() => document.getElementById('stage')?.dataset.state === 'idle' && window.__heroSim?.phoneVisible?.() === false, null, { timeout: 6000 }).catch(() => {})
-    const phoneClosed = await page.evaluate(() => ({
-      state: document.getElementById('stage')?.dataset.state,
-      clip: document.getElementById('stage')?.dataset.clip,
-      phone: window.__heroSim?.phoneVisible?.() === true,
-    }))
-    expect(`${label}: closing the dock makes the mascot put the phone away`, phoneClosed.state === 'idle' && !phoneClosed.phone && phoneClosed.clip === 'Idle_Breathing', phoneClosed)
-    await page.waitForTimeout(2600)
-    expect(`${label}: toast fades away by itself`, (await page.locator('.mascot-dock__toast').count()) === 0, 'toast still present')
+    expect(`${label}: pressing the phone icon flips the phone screen to us and dives the camera in`, ['dock_phone', 'dock_tap'].includes(diveMid.state) && diveMid.dive === 'in' && diveMid.phase === 'in' && diveMid.face === 'front' && diveMid.phone && diveMid.screen && diveMid.overlay && !diveMid.layer && diveMid.preloaded && diveMid.preloadHidden && diveMid.slabOpacity < 0.12 && diveMid.dockHidden && !diveMid.stageHidden && /is-phone-diving/.test(diveMid.bodyCls) && clockNear(diveMid.phoneClock, diveMid.expectedClock), diveMid)
 
-    // Escape closes; outside click closes.
-    if (mobile) await page.locator('.mascot-orb').tap()
-    else await page.locator('.mascot-orb').click()
-    await page.waitForTimeout(300)
-    await page.keyboard.press('Escape')
-    await page.waitForTimeout(120)
-    expect(`${label}: Escape closes the dock`, (await page.locator('.mascot-dock.is-open').count()) === 0, 'dock still open')
-    if (mobile) await page.locator('.mascot-orb').tap()
-    else await page.locator('.mascot-orb').click()
-    await page.waitForTimeout(250)
-    await page.mouse.click(width * 0.2, height * 0.45)
-    await page.waitForTimeout(150)
-    expect(`${label}: clicking outside closes the dock`, (await page.locator('.mascot-dock.is-open').count()) === 0, 'dock still open')
-    await screenshot(page, `dock-${label}`)
+    // At the screen-filling peak the interactive in-phone menu opens.
+    await page.waitForSelector('.phone-menu-layer.is-open', { timeout: 8000 })
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 4000 })
+    await page.waitForTimeout(260)
+    const menu = await page.evaluate(() => {
+      const layer = document.querySelector('.phone-menu-layer')
+      const home = document.querySelector('.phone-home')
+      if (!layer || !home) return null
+      const lr = layer.getBoundingClientRect()
+      const hr = home.getBoundingClientRect()
+      const back = document.querySelector('.phone-home__back')
+      const apps = [...document.querySelectorAll('.phone-app')].map((b) => ({
+        label: b.querySelector('.phone-app__label')?.textContent?.trim() || '',
+        rect: b.getBoundingClientRect().toJSON(),
+        tile: b.querySelector('.phone-app__tile')?.getBoundingClientRect().toJSON(),
+      }))
+      const stageEl = document.getElementById('stage')
+      const slab = document.querySelector('.portfolio-slab')
+      const dock = document.querySelector('.mascot-dock')
+      const replay = document.getElementById('replay')
+      const sim = window.__heroSim?.phoneDive?.() || {}
+      const widgets = [...document.querySelectorAll('.phone-widget')].map((w) => w.getBoundingClientRect().toJSON())
+      return {
+        cls: layer.className, layerAnim: getComputedStyle(layer).animationName, z: +getComputedStyle(layer).zIndex,
+        glowAnim: getComputedStyle(layer, '::after').animationName,
+        homeAnim: getComputedStyle(home).animationName, homeCanvases: home.querySelectorAll('canvas').length,
+        rect: lr.toJSON(), home: hr.toJSON(), backLabel: back?.textContent?.trim() || '',
+        homeText: home.innerText || '', widgets,
+        clockText: document.querySelector('.phone-widget__time')?.textContent?.trim() || '',
+        statusClock: document.querySelector('.phone-home__clock')?.textContent?.trim() || '',
+        expectedClock: (() => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') })(),
+        dayText: document.querySelector('.phone-widget__day')?.textContent?.trim() || '',
+        apps, status: !!document.querySelector('.phone-home__status'),
+        island: getComputedStyle(document.querySelector('.phone-home__island')).display,
+        statusDate: getComputedStyle(document.querySelector('.phone-home__status-date')).display,
+        dots: document.querySelectorAll('.phone-home__dots i').length,
+        homebar: !!document.querySelector('.phone-home__homebar'),
+        dive: stageEl?.dataset.phoneDive, face: stageEl?.dataset.phoneFace, screen: sim.screenVisible === true,
+        uiCls: document.querySelector('.portfolio-ui')?.className || '', bodyCls: document.body.className,
+        slabOpacity: +getComputedStyle(slab).opacity, dockHidden: getComputedStyle(dock).visibility === 'hidden' || +getComputedStyle(dock).opacity < 0.1,
+        replayHidden: getComputedStyle(replay).visibility === 'hidden' || +getComputedStyle(replay).opacity < 0.05,
+        panelInert: document.querySelector('.portfolio-panel')?.hasAttribute('inert') === true,
+        oldGameLayer: !!document.querySelector('.game-page-layer'),
+      }
+    })
+    const tileMin = mobile ? 58 : 80
+    const tileMax = mobile ? 78 : 104
+    const layoutOk = mobile
+      ? menu?.home.width === width && menu?.island === 'block' && menu?.statusDate === 'none'
+      : !!menu && menu.home.width <= 1180 && menu.home.width >= 900 && menu.island === 'none' && menu.statusDate !== 'none'
+    expect(`${label}: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels`, !!menu && menu.layerAnim === 'none' && menu.glowAnim === 'phone-handoff-glow' && /phone-home-settle/.test(menu.homeAnim) && menu.homeCanvases === 0 && menu.z === 6 && menu.rect.width === width && menu.rect.height === height && menu.home.height === height && layoutOk && menu.backLabel === 'назад' && menu.status && menu.widgets.length === 2 && menu.widgets.every((w) => w.width >= 150 && w.left >= 0 && w.right <= width + 1) && clockNear(menu.clockText, menu.expectedClock) && clockNear(menu.statusClock, menu.expectedClock) && /\d/.test(menu.dayText) && menu.dots === 2 && menu.homebar && !/Виталий/i.test(menu.homeText) && !/портфолио/i.test(menu.homeText) && menu.apps.length === 3 && menu.apps[0].label === 'Багмен' && menu.apps[1].label === 'Космобаг' && menu.apps[2].label === 'Чат' && menu.apps.every((a) => a.tile.width >= tileMin && a.tile.width <= tileMax && a.rect.left >= 0 && a.rect.right <= width + 1) && menu.dive === 'inside' && menu.face === 'front' && menu.screen && /is-phone-menu-mode/.test(menu.uiCls) && /is-phone-diving/.test(menu.bodyCls) && menu.slabOpacity < 0.05 && menu.dockHidden && menu.replayHidden && menu.panelInert && !menu.oldGameLayer, menu)
+    await screenshot(page, `phone-menu-${label}`)
 
-    // Choosing Игра opens the arcade inside a liquid-glass sheet (no page reload).
-    if (mobile) await page.locator('.mascot-orb').tap()
-    else await page.locator('.mascot-orb').click()
-    await page.waitForTimeout(350)
-    if (mobile) await page.locator('.mascot-bubble').nth(0).tap()
-    else await page.locator('.mascot-bubble').nth(0).click()
-    const tapInfo = await page.evaluate(() => ({
-      state: document.getElementById('stage')?.dataset.state,
-      clip: document.getElementById('stage')?.dataset.clip,
-      phone: window.__heroSim?.phoneVisible?.() === true,
-      layer: !!document.querySelector('.game-page-layer'),
-    }))
-    expect(`${label}: choosing Игра makes the mascot press the phone button before the game opens`, tapInfo.state === 'dock_tap' && tapInfo.clip === 'PhoneButtonTap' && tapInfo.phone && !tapInfo.layer, tapInfo)
-    await page.waitForSelector('.game-page-layer.is-open', { timeout: 6000 })
+    // Chat app: opens from the icon with an iOS zoom, returns to the home screen on «Домой».
+    const chatOrigin = await page.locator('.phone-app--chat .phone-app__tile').boundingBox()
+    await press('.phone-app--chat')
+    await page.waitForSelector('.phone-chat-app.is-open', { timeout: 2500 })
+    const chatEarly = await page.evaluate(() => {
+      const l = document.querySelector('.phone-chat-app')
+      const layer = document.querySelector('.phone-menu-layer')
+      return { cls: l?.className || '', inlineClip: l?.style.clipPath || '', transition: l?.style.transition || '', homeCls: layer?.className || '' }
+    })
+    expect(`${label}: Чат icon zooms into a full-screen iOS-style chat app from the tapped tile`, /is-open/.test(chatEarly.cls) && /inset\(/.test(chatEarly.inlineClip) && (/clip-path/.test(chatEarly.transition) || chatEarly.transition === 'none') && /is-app-open/.test(chatEarly.homeCls), chatEarly)
+    await page.waitForTimeout(620)
+    const chatOpen = await page.evaluate(() => {
+      const l = document.querySelector('.phone-chat-app')
+      const home = document.querySelector('.phone-home')
+      const layer = document.querySelector('.phone-menu-layer')
+      const nums = (getComputedStyle(l).clipPath.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) || []).map(Number)
+      const status = document.querySelector('.chat-app__status')
+      return {
+        clip: getComputedStyle(l).clipPath, clipSum: nums.reduce((a, b) => a + Math.abs(b), 0),
+        title: document.querySelector('.chat-app__title')?.textContent?.trim() || '',
+        notice: document.querySelector('.chat-app__notice')?.textContent?.trim() || '',
+        back: document.querySelector('.chat-app__back')?.textContent?.trim() || '',
+        statusText: status?.textContent?.trim() || '',
+        statusKind: status?.getAttribute('data-status') || '',
+        oldWelcome: !!document.querySelector('.chat-app__welcome, .chat-app__icon, .chat-app__hello, .chat-app__copy, .chat-app__suggestion'),
+        oldPrompts: document.querySelectorAll('.chat-app__suggestion').length,
+        messages: document.querySelectorAll('.chat-msg').length,
+        fieldDisabled: !!document.querySelector('.chat-app__field')?.disabled,
+        placeholder: document.querySelector('.chat-app__field')?.getAttribute('placeholder') || '',
+        sendDisabled: !!document.querySelector('.chat-app__send')?.disabled,
+        clearDisabled: !!document.querySelector('.chat-app__clear')?.disabled,
+        statusClock: document.querySelector('.chat-app .phone-home__clock')?.textContent?.trim() || '',
+        expectedClock: (() => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') })(),
+        homeBlur: getComputedStyle(home).filter, homeTransform: getComputedStyle(home).transform,
+        homeCls: layer?.className || '', z: +getComputedStyle(l).zIndex,
+      }
+    })
+    expect(`${label}: chat app fills the phone with a plain chat (no welcome block or prompts) blurred over the home screen`, chatOpen.clipSum < 4 && chatOpen.title === 'Чат' && !chatOpen.oldWelcome && chatOpen.oldPrompts === 0 && chatOpen.messages === 0 && chatOpen.statusKind === 'offline' && chatOpen.statusText === 'не в сети' && /viewer\/chat-config\.js/.test(chatOpen.notice) && chatOpen.fieldDisabled && /не настроен/.test(chatOpen.placeholder) && chatOpen.sendDisabled && chatOpen.clearDisabled && /Домой/.test(chatOpen.back) && /blur\(/.test(chatOpen.homeBlur) && chatOpen.homeTransform !== 'none' && clockNear(chatOpen.statusClock, chatOpen.expectedClock) && /is-app-open/.test(chatOpen.homeCls) && chatOpen.z >= 5 && !!chatOrigin, { ...chatOpen, chatOrigin })
+    await screenshot(page, `phone-chat-${label}`)
+    await page.locator('.chat-app__back').click()
+    await page.waitForFunction(() => document.querySelector('.phone-chat-app.is-closing'), null, { timeout: 1500 }).catch(() => {})
+    const chatClosing = await page.evaluate(() => {
+      const l = document.querySelector('.phone-chat-app')
+      const layer = document.querySelector('.phone-menu-layer')
+      return { cls: l?.className || '', transition: l?.style.transition || '', clip: l?.style.clipPath || '', homeCls: layer?.className || '' }
+    })
+    expect(`${label}: closing the chat app shrinks it back into its icon and restores the home screen`, /is-closing/.test(chatClosing.cls) && /clip-path/.test(chatClosing.transition) && /inset\(/.test(chatClosing.clip) && !/is-app-open/.test(chatClosing.homeCls), chatClosing)
+    await page.waitForFunction(() => !document.querySelector('.phone-chat-app'), null, { timeout: 2000 })
+    expect(`${label}: chat app unmounts back on the home screen`, await page.evaluate(() => !!document.querySelector('.phone-menu-layer.is-open') && !!document.querySelector('.phone-home') && !document.querySelector('.phone-app-sheet')), 'chat sheet still present')
+
+    // Game app: iOS zoom from the home-screen icon to a full-screen arcade app.
+    const gameOrigin = await page.locator('.phone-app--game .phone-app__tile').boundingBox()
+    await press('.phone-app--game')
+    await page.waitForSelector('.game-page-layer.is-open', { timeout: 5000 })
+    const gameEarly = await page.evaluate(() => {
+      const l = document.querySelector('.game-page-layer')
+      const phoneLayer = document.querySelector('.phone-menu-layer')
+      return { inlineClip: l?.style.clipPath || '', transition: l?.style.transition || '', homeCls: phoneLayer?.className || '' }
+    })
+    expect(`${label}: Багмен icon expands into the full-screen game app with an iOS zoom`, /inset\(/.test(gameEarly.inlineClip) && (/clip-path/.test(gameEarly.transition) || gameEarly.transition === 'none') && /is-app-open/.test(gameEarly.homeCls) && !!gameOrigin, { ...gameEarly, gameOrigin })
     await page.waitForSelector('.game-page-layer.is-settled', { timeout: 6000 })
-    expect(`${label}: choosing Игра opens the game in an in-app sheet without leaving the site`, /\/hero\.html$/.test(new URL(page.url()).pathname), page.url())
+    const gameHandoff = await page.evaluate(() => {
+      const phoneLayer = document.querySelector('.phone-menu-layer')
+      const gameLayer = document.querySelector('.game-page-layer')
+      const stageEl = document.getElementById('stage')
+      const sim = window.__heroSim?.phoneDive?.() || {}
+      return {
+        phoneCls: phoneLayer?.className || '', gameCls: gameLayer?.className || '',
+        phoneZ: phoneLayer ? +getComputedStyle(phoneLayer).zIndex : 0,
+        gameZ: gameLayer ? +getComputedStyle(gameLayer).zIndex : 0,
+        dive: stageEl?.dataset.phoneDive, face: stageEl?.dataset.phoneFace,
+        uiCls: document.querySelector('.portfolio-ui')?.className || '', bodyCls: document.body.className,
+        stageHidden: stageEl?.classList.contains('is-page-hidden'), phone: window.__heroSim?.phoneVisible?.() === true,
+      }
+    })
+    expect(`${label}: choosing Багмен opens the arcade full-screen over the phone menu without leaving the site`, /is-open/.test(gameHandoff.phoneCls) && /is-app-open/.test(gameHandoff.phoneCls) && /is-open/.test(gameHandoff.gameCls) && /is-settled/.test(gameHandoff.gameCls) && gameHandoff.gameZ > gameHandoff.phoneZ && gameHandoff.dive === 'inside' && gameHandoff.face === 'front' && gameHandoff.phone && /is-game-mode/.test(gameHandoff.uiCls) && /is-game-open/.test(gameHandoff.bodyCls) && gameHandoff.stageHidden && /\/hero\.html$/.test(new URL(page.url()).pathname), gameHandoff)
     const frame = await (async () => {
       const deadline = Date.now() + 9000
       while (Date.now() < deadline) {
@@ -627,7 +790,7 @@ suites.dock = async () => {
     if (frame) {
       await frame.waitForSelector('.ov-title', { timeout: 8000 })
       await frame.waitForSelector('[data-action="start"]', { timeout: 8000 })
-      await page.waitForTimeout(450)
+      await page.waitForTimeout(350)
       const gameInfo = await frame.evaluate(() => {
         const canvas = document.getElementById('board')
         const r = canvas.getBoundingClientRect()
@@ -637,88 +800,563 @@ suites.dock = async () => {
           playButton: !!document.querySelector('[data-action="start"]'),
           backLabel: document.querySelector('.back__label')?.textContent?.trim() || '',
           embedClass: document.documentElement.classList.contains('is-embed'),
-          topbarBg: getComputedStyle(document.querySelector('.topbar')).backgroundColor,
-          noRail: !document.querySelector('.game-rail'),
-          overlayKeys: Array.from(document.querySelectorAll('.ov-key')).filter((el) => getComputedStyle(el).display !== 'none').map((el) => el.textContent.trim()).join(' | '),
           bodyBg: getComputedStyle(document.body).backgroundColor,
           canvas: { w: canvas.width, h: canvas.height, cssW: r.width, cssH: r.height },
           screenFits: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1,
         }
       })
-      const keysOk = mobile ? /свайп/.test(gameInfo.overlayKeys) : /WASD/.test(gameInfo.overlayKeys) && /пауза/.test(gameInfo.overlayKeys)
-      expect(`${label}: arcade renders in embed mode with «назад», bare page chrome, inline controls hint and fits the sheet`, gameInfo.overlayTitle.trim().length > 0 && gameInfo.playButton && gameInfo.embedClass && gameInfo.backLabel === 'назад' && gameInfo.topbarBg === 'rgba(0, 0, 0, 0)' && gameInfo.noRail && keysOk && gameInfo.canvas.w > 100 && gameInfo.canvas.h > 100 && gameInfo.screenFits && gameInfo.bodyBg === 'rgba(0, 0, 0, 0)', gameInfo)
+      expect(`${label}: arcade renders in embed mode with back label, transparent body and fits its sheet`, gameInfo.overlayTitle.trim().length > 0 && gameInfo.playButton && gameInfo.embedClass && gameInfo.backLabel === 'назад' && gameInfo.bodyBg === 'rgba(0, 0, 0, 0)' && gameInfo.canvas.w > 100 && gameInfo.canvas.h > 100 && gameInfo.screenFits, gameInfo)
     }
     const overlay = await page.evaluate(() => {
       const layer = document.querySelector('.game-page-layer')
       const r = layer.getBoundingClientRect()
+      const sheet = document.querySelector('.game-page')
+      const sr = sheet.getBoundingClientRect()
+      const ss = getComputedStyle(sheet)
+      const ls = getComputedStyle(layer)
       const frame = document.querySelector('.game-page__frame')
       const fr = frame.getBoundingClientRect()
-      const ls = getComputedStyle(layer)
       const fs = getComputedStyle(frame)
       const stageEl = document.getElementById('stage')
       const dock = document.querySelector('.mascot-dock')
+      const slab = document.querySelector('.portfolio-slab')
+      const replay = document.getElementById('replay')
+      const hitTest = document.elementFromPoint(Math.floor(innerWidth / 2), Math.floor(innerHeight / 2))
       return {
-        rect: r.toJSON(), frameRect: fr.toJSON(), cls: layer.className,
-        bgImage: ls.backgroundImage, bgColor: ls.backgroundColor, transitionProperty: ls.transitionProperty,
-        frameAnimation: fs.animationName,
-        noPopup: !document.querySelector('.game-popup'),
+        rect: r.toJSON(), sheetRect: sr.toJSON(), frameRect: fr.toJSON(),
+        sheetBg: ss.backgroundImage, sheetRadius: parseFloat(ss.borderTopLeftRadius) || 0,
+        layerTransition: ls.transitionProperty, frameAnim: fs.animationName,
+        clipPath: getComputedStyle(layer).clipPath,
+        topHit: hitTest?.className || hitTest?.tagName || '',
+        slabOpacity: +getComputedStyle(slab).opacity, dockHidden: getComputedStyle(dock).visibility === 'hidden' || +getComputedStyle(dock).opacity < 0.05,
         stageHidden: stageEl.classList.contains('is-page-hidden'), stageVisibility: getComputedStyle(stageEl).visibility,
         quoteVisibility: getComputedStyle(document.querySelector('.quote')).visibility,
-        dockHidden: getComputedStyle(dock).visibility === 'hidden' || +getComputedStyle(dock).opacity < 0.05,
+        replayHidden: getComputedStyle(replay).visibility === 'hidden' || +getComputedStyle(replay).opacity < 0.05,
       }
     })
-    const sheetBgOk = mobile ? overlay.bgColor === 'rgb(255, 255, 255)' : /radial-gradient/.test(overlay.bgImage)
-    expect(`${label}: game unfolds as the same full-viewport liquid-glass sheet as sections (no nested pop-up)`, overlay.rect.width === width && overlay.rect.height === height && overlay.rect.left === 0 && overlay.rect.top === 0 && overlay.frameRect.width === width && overlay.frameRect.height === height && overlay.noPopup && sheetBgOk && /clip-path/.test(overlay.transitionProperty) && overlay.frameAnimation === 'game-frame-in' && overlay.stageHidden && overlay.stageVisibility === 'hidden' && overlay.quoteVisibility === 'hidden' && overlay.dockHidden, overlay)
+    expect(`${label}: full-screen game app covers the viewport over the phone home and hidden stage`, overlay.rect.width === width && overlay.rect.height === height && overlay.sheetRect.width === width && overlay.sheetRect.height === height && overlay.sheetRect.left === 0 && overlay.sheetRect.top === 0 && overlay.frameRect.width === width && overlay.frameRect.height === height && /radial-gradient/.test(overlay.sheetBg) && overlay.sheetRadius === 0 && overlay.layerTransition === 'clip-path' && overlay.frameAnim === 'game-app-content-in' && /inset\(/.test(overlay.clipPath) && /game-page__frame|game-page|iframe/i.test(overlay.topHit) && overlay.slabOpacity < 0.05 && overlay.dockHidden && overlay.stageHidden && overlay.stageVisibility === 'hidden' && overlay.quoteVisibility === 'hidden' && overlay.replayHidden, overlay)
     await screenshot(page, `game-overlay-${label}`)
+
     if (frame) {
-      await frame.locator('.back').click()
-      await page.waitForFunction(() => !document.querySelector('.game-page-layer'), null, { timeout: 6000 })
-      await page.waitForTimeout(450)
-      const afterGame = await page.evaluate(() => {
-        const stageEl = document.getElementById('stage')
-        const dock = document.querySelector('.mascot-dock')
+      // Game back → returns to the in-phone menu (camera is still inside the phone).
+      const tBack = Date.now()
+      await frame.evaluate(() => document.querySelector('.back').click())
+      await page.waitForSelector('.game-page-layer.is-closing', { timeout: 1500 }).catch(() => {})
+      const gameClosing = await page.evaluate(() => {
+        const l = document.querySelector('.game-page-layer')
+        return l ? { cls: l.className, transition: l.style.transition, clip: l.style.clipPath, homeCls: document.querySelector('.phone-menu-layer')?.className || '' } : null
+      })
+      await page.waitForFunction(() => !document.querySelector('.game-page-layer'), null, { timeout: 3000 })
+      const backMs = Date.now() - tBack
+      expect(`${label}: closing the game zooms it back down into its icon on the home screen`, !!gameClosing && /is-closing/.test(gameClosing.cls) && /clip-path/.test(gameClosing.transition) && /inset\(/.test(gameClosing.clip) && !/is-app-open/.test(gameClosing.homeCls), gameClosing)
+      await page.waitForTimeout(180)
+      const backToPhone = await page.evaluate(() => {
+        const st = document.getElementById('stage')
+        const phoneLayer = document.querySelector('.phone-menu-layer')
+        const sim = window.__heroSim?.phoneDive?.() || {}
         return {
-          menuOpen: document.getElementById('portfolio-ui').classList.contains('is-open'),
-          layerGone: !document.querySelector('.game-page-layer'),
-          dockVisible: getComputedStyle(dock).visibility === 'visible' && +getComputedStyle(dock).opacity > 0.9,
-          stageCovered: stageEl.classList.contains('is-page-hidden'),
-          state: stageEl.dataset.state,
-          phone: window.__heroSim?.phoneVisible?.() === true,
-          url: location.pathname,
-          hash: location.hash,
+          phoneOpen: !!phoneLayer && /is-open/.test(phoneLayer.className),
+          phoneCls: phoneLayer?.className || '',
+          gameGone: !document.querySelector('.game-page-layer'),
+          dive: st?.dataset.phoneDive, phone: window.__heroSim?.phoneVisible?.() === true,
+          stageHidden: st?.classList.contains('is-page-hidden'), state: st?.dataset.state,
+          bodyCls: document.body.className, uiCls: document.querySelector('.portfolio-ui')?.className || '',
+          screen: sim.screenVisible === true,
         }
       })
-      await page.waitForTimeout(320)
-      expect(`${label}: «назад» in the game folds the glass sheet back to the menu`, afterGame.menuOpen && afterGame.layerGone && afterGame.dockVisible && !afterGame.stageCovered && afterGame.state === 'idle' && !afterGame.phone && /\/hero\.html$/.test(afterGame.url) && afterGame.hash === '', afterGame)
+      expect(`${label}: closing the game quickly returns to the phone home screen inside the phone`, backToPhone.phoneOpen && backToPhone.gameGone && backToPhone.dive === 'inside' && backToPhone.phone && backToPhone.screen && !backToPhone.stageHidden && backToPhone.state === 'dock_phone' && /is-phone-diving/.test(backToPhone.bodyCls) && !/is-game-open/.test(backToPhone.bodyCls) && !/is-game-mode/.test(backToPhone.uiCls) && !/is-app-open/.test(backToPhone.phoneCls) && backMs < 1500, { ...backToPhone, backMs })
     }
+
+    // Космобаг: третий значок открывает свой iframe ./kosmo/?embed=1 в том же iOS-зуме.
+    const kosmoOrigin = await page.locator('.phone-app--kosmo .phone-app__tile').boundingBox()
+    await press('.phone-app--kosmo')
+    await page.waitForSelector('.game-page-layer.is-open', { timeout: 5000 })
+    const kosmoEarly = await page.evaluate(() => {
+      const l = document.querySelector('.game-page-layer')
+      const sheet = document.querySelector('.game-page')
+      const phoneLayer = document.querySelector('.phone-menu-layer')
+      const frame = document.querySelector('.game-page__frame')
+      return { inlineClip: l?.style.clipPath || '', transition: l?.style.transition || '', homeCls: phoneLayer?.className || '', sheetCls: sheet?.className || '', src: frame?.getAttribute('src') || '', aria: l?.getAttribute('aria-label') || '' }
+    })
+    expect(`${label}: Космобаг icon expands into the full-screen game app with an iOS zoom`, /inset\(/.test(kosmoEarly.inlineClip) && (/clip-path/.test(kosmoEarly.transition) || kosmoEarly.transition === 'none') && /is-app-open/.test(kosmoEarly.homeCls) && /game-page--kosmo/.test(kosmoEarly.sheetCls) && /\/kosmo\/\?embed=1$/.test(kosmoEarly.src) && /Космобаг/.test(kosmoEarly.aria) && !!kosmoOrigin, { ...kosmoEarly, kosmoOrigin })
+    await page.waitForSelector('.game-page-layer.is-settled', { timeout: 6000 })
+    const kosmoFrame = await (async () => {
+      const deadline = Date.now() + 9000
+      while (Date.now() < deadline) {
+        const f = page.frames().find((item) => /\/kosmo\/\?embed=1$/.test(item.url()))
+        if (f) return f
+        await page.waitForTimeout(120)
+      }
+      return null
+    })()
+    expect(`${label}: Космобаг iframe loads ./kosmo/?embed=1`, !!kosmoFrame, page.frames().map((f) => f.url()))
+    if (kosmoFrame) {
+      await kosmoFrame.waitForSelector('.menu__title', { timeout: 8000 })
+      await kosmoFrame.waitForSelector('[data-action="start"]', { timeout: 8000 })
+      const introEmbed = await kosmoFrame.evaluate(() => {
+        const intro = document.getElementById('intro'), skip = document.getElementById('introSkip')
+        return { active: !!window.__kosmoGame?.introActive, on: !!intro && intro.classList.contains('is-on') && !intro.hidden, skip: !!skip }
+      })
+      expect(`${label}: Космобаг starts with the preview video splash and Skip button inside the site`, introEmbed.active && introEmbed.on && introEmbed.skip, introEmbed)
+      if (introEmbed.active) {
+        await kosmoFrame.evaluate(() => { const s = document.getElementById('introSkip'); if (s) s.click() })
+        await kosmoFrame.waitForFunction(() => { const i = document.getElementById('intro'); return !window.__kosmoGame?.introActive && (!i || i.hidden) }, null, { timeout: 3000 }).catch(() => {})
+        await sleep(250)
+      }
+      await page.waitForTimeout(250)
+      const kosmoInfo = await kosmoFrame.evaluate(() => {
+        const canvas = document.getElementById('game')
+        const r = canvas.getBoundingClientRect()
+        const overlay = document.getElementById('overlay')
+        return {
+          title: document.title,
+          overlayTitle: document.querySelector('.menu__title')?.textContent || '',
+          playButton: !!document.querySelector('[data-action="start"]'),
+          backLabel: document.querySelector('.back__label')?.textContent?.trim() || '',
+          embedClass: document.documentElement.classList.contains('is-embed'),
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          canvas: { w: canvas.width, h: canvas.height, cssW: r.width, cssH: r.height },
+          screenFits: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1,
+          state: window.__kosmoGame?.state,
+          bubble: document.querySelector('.menu__bubble')?.innerText || '',
+          noVito: !/VITO|помощник|Виталий/i.test(overlay?.innerText || ''),
+          noKicker: !overlay?.querySelector('.kicker') && !overlay?.querySelector('.menu__keys'),
+          W: window.__kosmoGame?.W,
+          introActive: window.__kosmoGame?.introActive,
+          rotateGate: (() => { const g = document.getElementById('rotateGate'); return !!g && g.classList.contains('is-on') })(),
+          needsRotate: !!window.__kosmoGame?.needsRotate,
+        }
+      })
+      expect(`${label}: Космобаг renders its menu in embed mode (light site style, no VITO assistant, no owner name)`, /Космобаг/i.test(kosmoInfo.overlayTitle) && kosmoInfo.playButton && kosmoInfo.embedClass && kosmoInfo.backLabel === 'назад' && kosmoInfo.bodyBg === 'rgba(0, 0, 0, 0)' && kosmoInfo.canvas.w > 100 && kosmoInfo.canvas.h > 100 && kosmoInfo.screenFits && kosmoInfo.state === 'menu' && /Давай отправим тебя в приключение по убийству багов/.test(kosmoInfo.bubble) && kosmoInfo.noVito && kosmoInfo.noKicker && kosmoInfo.introActive === false && (kosmoInfo.W === 1280 || (mobile && kosmoInfo.W < 520)), kosmoInfo)
+      if (mobile) {
+        expect(`${label}: on a portrait phone Космобаг asks to rotate the screen before playing`, kosmoInfo.rotateGate && kosmoInfo.needsRotate && await kosmoFrame.evaluate(() => /Поверни телефон горизонтально/.test(document.getElementById('rotateGate')?.innerText || '')), { rotateGate: kosmoInfo.rotateGate, needsRotate: kosmoInfo.needsRotate })
+      } else {
+        await kosmoFrame.locator('[data-action="start"]').click()
+        await sleep(420)
+        const kosmoPlay = await kosmoFrame.evaluate(() => ({ state: window.__kosmoGame?.state, level: window.__kosmoGame?.level?.title, overlayOpen: document.getElementById('overlay')?.classList.contains('is-open') }))
+        expect(`${label}: Космобаг starts playing inside the site overlay`, kosmoPlay.state === 'playing' && kosmoPlay.level === 'ДАТА-ВУЛКАН' && kosmoPlay.overlayOpen === false, kosmoPlay)
+      }
+      await screenshot(page, `game-kosmo-playing-${label}`)
+      await kosmoFrame.evaluate(() => { const b = document.getElementById('back'); if (b) b.click() })
+      await page.waitForSelector('.game-page-layer.is-closing', { timeout: 1500 }).catch(() => {})
+      await page.waitForFunction(() => !document.querySelector('.game-page-layer'), null, { timeout: 3000 })
+      const kosmoBack = await page.evaluate(() => ({ phoneOpen: /is-open/.test(document.querySelector('.phone-menu-layer')?.className || ''), gameGone: !document.querySelector('.game-page-layer'), home: !!document.querySelector('.phone-home'), state: document.getElementById('stage')?.dataset.state }))
+      expect(`${label}: closing Космобаг zooms back to the phone home screen`, kosmoBack.phoneOpen && kosmoBack.gameGone && kosmoBack.home && kosmoBack.state === 'dock_phone', kosmoBack)
+    }
+
+    // Phone menu back → camera snaps out of the phone; DOM screen fades fast over the 3D phone screen.
+    const tExit = Date.now()
+    // Record the mid-exit snapshot on the first animation frame where the layer is
+    // closing and mostly faded, so a busy host cannot unmount it between polls.
+    await page.evaluate(() => {
+      window.__qaExitMid = null
+      const tick = () => {
+        if (window.__qaExitMid) return
+        const st = document.getElementById('stage')
+        const layer = document.querySelector('.phone-menu-layer')
+        if (st && layer && st.dataset.phoneDive === 'out') {
+          const opacity = +getComputedStyle(layer).opacity
+          if (/is-closing/.test(layer.className) && opacity < 0.5) {
+            const sim = window.__heroSim?.phoneDive?.() || {}
+            window.__qaExitMid = {
+              dive: st.dataset.phoneDive, phase: sim.phase, phone: window.__heroSim?.phoneVisible?.() === true,
+              screen: sim.screenVisible === true, overlay: sim.screenOverlay === true, face: st.dataset.phoneFace,
+              layerClosing: true, layerOpacity: opacity, layerAnim: getComputedStyle(layer).animationName,
+              stageHidden: st.classList.contains('is-page-hidden'), state: st.dataset.state,
+            }
+            return
+          }
+        }
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    await page.evaluate(() => document.querySelector('.phone-home__back').click())
+    await page.waitForFunction(() => window.__qaExitMid !== null, null, { timeout: 1800 }).catch(() => {})
+    const exitMid = await page.evaluate(() => window.__qaExitMid || (() => {
+      const st = document.getElementById('stage')
+      const layer = document.querySelector('.phone-menu-layer')
+      const sim = window.__heroSim?.phoneDive?.() || {}
+      return {
+        dive: st?.dataset.phoneDive, phase: sim.phase, phone: window.__heroSim?.phoneVisible?.() === true,
+        screen: sim.screenVisible === true, overlay: sim.screenOverlay === true, face: st?.dataset.phoneFace,
+        layerClosing: !!layer && /is-closing/.test(layer.className), layerOpacity: layer ? +getComputedStyle(layer).opacity : 0,
+        layerAnim: layer ? getComputedStyle(layer).animationName : '',
+        stageHidden: st?.classList.contains('is-page-hidden'), state: st?.dataset.state,
+      }
+    })())
+    expect(`${label}: leaving the phone menu snaps the camera back with the clean 3D phone screen on top`, exitMid.dive === 'out' && exitMid.phase === 'out' && exitMid.phone && exitMid.screen && exitMid.overlay && (exitMid.face === 'front' || exitMid.face === 'edge') && exitMid.layerClosing && exitMid.layerOpacity < 0.5 && /phone-layer-out/.test(exitMid.layerAnim) && !exitMid.stageHidden && exitMid.state === 'dock_phone', exitMid)
+    await page.waitForFunction(() => !document.querySelector('.phone-menu-layer'), null, { timeout: 2500 })
+    const layerGoneMs = Date.now() - tExit
+    await page.waitForFunction(() => {
+      const st = document.getElementById('stage')
+      const dock = document.querySelector('.mascot-dock')
+      return st?.dataset.phoneDive === 'idle' && st?.dataset.state === 'idle' && window.__heroSim?.phoneVisible?.() === false && getComputedStyle(dock).visibility === 'visible' && +getComputedStyle(dock).opacity > 0.9
+    }, null, { timeout: 2500 }).catch(() => {})
+    await page.waitForTimeout(300)
+    const afterExit = await page.evaluate(() => {
+      const stageEl = document.getElementById('stage')
+      const dock = document.querySelector('.mascot-dock')
+      const slab = document.querySelector('.portfolio-slab')
+      return {
+        menuOpen: document.getElementById('portfolio-ui').classList.contains('is-open'),
+        layerGone: !document.querySelector('.phone-menu-layer'), gameGone: !document.querySelector('.game-page-layer'),
+        dockVisible: getComputedStyle(dock).visibility === 'visible' && +getComputedStyle(dock).opacity > 0.9 && document.querySelectorAll('.mascot-orb').length === 1,
+        slabOpacity: +getComputedStyle(slab).opacity,
+        stageCovered: stageEl.classList.contains('is-page-hidden'), state: stageEl.dataset.state, dive: stageEl.dataset.phoneDive,
+        phone: window.__heroSim?.phoneVisible?.() === true, bodyCls: document.body.className,
+        uiCls: document.querySelector('.portfolio-ui')?.className || '', url: location.pathname, hash: location.hash,
+        exitMs: Date.now() - 0,
+      }
+    })
+    const exitTotal = Date.now() - tExit
+    expect(`${label}: leaving the phone menu snaps back to the site menu and stows the phone`, afterExit.menuOpen && afterExit.layerGone && afterExit.gameGone && afterExit.dockVisible && afterExit.slabOpacity > 0.9 && !afterExit.stageCovered && afterExit.state === 'idle' && afterExit.dive === 'idle' && !afterExit.phone && !/is-game-open|is-phone-diving|is-phone-exiting/.test(afterExit.bodyCls) && !/is-game-mode|is-phone-menu-mode/.test(afterExit.uiCls) && /\/hero\.html$/.test(afterExit.url) && afterExit.hash === '' && layerGoneMs < 1200 && exitTotal < 2400, { ...afterExit, layerGoneMs, exitTotal })
+    await screenshot(page, `phone-after-${label}`)
   }
 
+  // The dock flow checks the unconfigured chat state (notice + disabled input);
+  // stub the runtime config so a local viewer/chat-config.js with a real key
+  // cannot change what this flow sees.
+  const stubChatUnconfigured = (page) => page.route('**/chat-config.js', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: "window.CHAT_CONFIG = { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/free', apiKey: '', proxyUrl: '' };",
+  }))
+
   await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
+    await stubChatUnconfigured(page)
     await openHero(page, '?nodevtools=1&restored=idle')
     await waitLoaderDone(page)
     await waitMenuReady(page)
     await waitStage(page, 'idle', 15000)
     await page.waitForTimeout(700)
-    await expectDock(page, 'desktop', false)
-    await expectNoOverflow(page, 'desktop dock', 1440)
-    expect('dock desktop has zero console errors', errors.length === 0, errors)
+    await expectPhoneFlow(page, 'desktop', false)
+    await expectNoOverflow(page, 'desktop phone menu', 1440)
+    expect('phone desktop has zero console errors', errors.length === 0, errors)
   })
 
   await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
+    await stubChatUnconfigured(page)
     await openHero(page, '?nodevtools=1&restored=idle')
     await waitLoaderDone(page)
     await waitMenuReady(page)
     await waitStage(page, 'idle', 15000)
     await page.waitForTimeout(700)
-    await expectDock(page, 'mobile', true)
     const contactGap = await page.evaluate(() => {
       const orb = document.querySelector('.mascot-orb').getBoundingClientRect()
       const socials = [...document.querySelectorAll('.portfolio-social')].map((a) => a.getBoundingClientRect())
       return { orb: orb.toJSON(), overlap: socials.some((r) => !(r.right < orb.left || r.left > orb.right || r.bottom < orb.top || r.top > orb.bottom)) }
     })
-    expect('mobile: dock orb does not overlap the contact icons', !contactGap.overlap, contactGap)
-    await expectNoOverflow(page, 'mobile dock', 390)
-    expect('dock mobile has zero console errors', errors.length === 0, errors)
+    expect('mobile: phone orb does not overlap the contact icons', !contactGap.overlap, contactGap)
+    await expectNoOverflow(page, 'mobile phone launcher', 390)
+    await expectPhoneFlow(page, 'mobile', true)
+    expect('mobile phone menu has zero console errors', errors.length === 0, errors)
+  })
+
+  // Real chat: mocked OpenAI-compatible SSE (direct key), typewriter, avatar,
+  // offline note, history and clear.
+  const CHAT_CORS = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'authorization,content-type',
+  }
+  const CHAT_REPLY = 'Привет! Я Виталий — делаю интерфейсы на стыке дизайна и кода, а здесь отвечаю на вопросы о работе и проектах 🙂'
+  const chatConfigRoute = (page, config) => page.route('**/chat-config.js', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.CHAT_CONFIG = ${JSON.stringify(config)};`,
+  }))
+  const openPhoneChatForTest = async (page, mobile = false) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(500)
+    if (mobile) await page.locator('.mascot-orb').tap()
+    else await page.locator('.mascot-orb').click()
+    await page.waitForSelector('.phone-menu-layer.is-open', { timeout: 8000 })
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 5000 })
+    await page.waitForTimeout(160)
+    if (mobile) await page.locator('.phone-app--chat').tap()
+    else await page.locator('.phone-app--chat').click()
+    await page.waitForSelector('.phone-chat-app.is-open', { timeout: 4000 })
+    await page.waitForTimeout(620)
+  }
+  const chatSse = [
+    'data: {"choices":[{"delta":{"role":"assistant"}}]}',
+    '',
+    `data: ${JSON.stringify({ choices: [{ delta: { content: CHAT_REPLY.slice(0, 24) } }] })}`,
+    '',
+    `data: ${JSON.stringify({ choices: [{ delta: { content: CHAT_REPLY.slice(24) } }] })}`,
+    '',
+    'data: [DONE]',
+    '',
+  ].join('\n')
+
+  await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
+    const groqRequests = []
+    let groqMode = 'sse'
+    await chatConfigRoute(page, {
+      provider: 'groq',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      model: 'openai/gpt-oss-120b',
+      apiKey: 'gsk_test_key',
+      proxyUrl: '',
+    })
+    await page.route(/^https:\/\/api\.groq\.com\//, (route) => {
+      const req = route.request()
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CHAT_CORS })
+      let body = null
+      try { body = req.postDataJSON() } catch {}
+      groqRequests.push({ url: req.url(), method: req.method(), headers: req.headers(), body })
+      if (groqMode === '429') {
+        return route.fulfill({
+          status: 429,
+          headers: { ...CHAT_CORS, 'content-type': 'application/json' },
+          body: JSON.stringify({ error: { message: 'Rate limit reached' } }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        headers: { ...CHAT_CORS, 'content-type': 'text/event-stream; charset=utf-8' },
+        body: chatSse,
+      })
+    })
+
+    await openPhoneChatForTest(page)
+    const chatReady = await page.evaluate(() => {
+      const status = document.querySelector('.chat-app__status')
+      return {
+        title: document.querySelector('.chat-app__title')?.textContent?.trim() || '',
+        notice: !!document.querySelector('.chat-app__notice'),
+        oldWelcome: !!document.querySelector('.chat-app__welcome, .chat-app__icon, .chat-app__hello, .chat-app__copy, .chat-app__suggestion'),
+        messages: document.querySelectorAll('.chat-msg').length,
+        statusKind: status?.getAttribute('data-status') || '',
+        statusText: status?.textContent?.trim() || '',
+        fieldDisabled: !!document.querySelector('.chat-app__field')?.disabled,
+        placeholder: document.querySelector('.chat-app__field')?.getAttribute('placeholder') || '',
+      }
+    })
+    expect('chat: configured key opens a plain empty chat marked «в сети» (no welcome block, hero or prompt chips)', chatReady.title === 'Чат' && !chatReady.notice && !chatReady.oldWelcome && chatReady.messages === 0 && chatReady.statusKind === 'online' && chatReady.statusText === 'в сети' && !chatReady.fieldDisabled && /Сообщение/.test(chatReady.placeholder), chatReady)
+    await screenshot(page, 'phone-chat-ready-desktop')
+
+    await page.locator('.chat-app__field').fill('Кто такой Виталий?')
+    const sendReady = await page.evaluate(() => ({
+      sendDisabled: !!document.querySelector('.chat-app__send')?.disabled,
+      clearDisabled: !!document.querySelector('.chat-app__clear')?.disabled,
+    }))
+    expect('chat: typing enables send while clear stays disabled until a message exists', !sendReady.sendDisabled && sendReady.clearDisabled, sendReady)
+    await page.locator('.chat-app__field').press('Enter')
+    await page.waitForSelector('.chat-msg--user', { timeout: 2500 })
+    // Typewriter: the reply is revealed gradually with a caret while the status says «печатает…».
+    await page.waitForSelector('.chat-msg--assistant .chat-msg__bubble.is-typing', { timeout: 3000 })
+    const typingMid = await page.evaluate(() => {
+      const bubble = document.querySelector('.chat-msg--assistant .chat-msg__bubble')
+      const caret = bubble?.querySelector('.chat-typing-caret')
+      const status = document.querySelector('.chat-app__status')
+      const avatar = document.querySelector('.chat-msg--assistant .chat-msg__avatar')
+      return {
+        textLen: bubble?.textContent?.length || 0,
+        caret: !!caret,
+        caretAnim: caret ? getComputedStyle(caret).animationName : '',
+        statusKind: status?.getAttribute('data-status') || '',
+        statusText: status?.textContent?.trim() || '',
+        avatar: !!avatar,
+        avatarLoaded: !!avatar && avatar.complete && avatar.naturalWidth > 0,
+      }
+    })
+    expect('chat: reply is typed out character by character with a caret, avatars beside the assistant and «печатает…» status', typingMid.textLen > 0 && typingMid.textLen < CHAT_REPLY.length && typingMid.caret && typingMid.caretAnim !== 'none' && typingMid.statusKind === 'typing' && typingMid.statusText === 'печатает…' && typingMid.avatar && typingMid.avatarLoaded, typingMid)
+    await page.waitForSelector('.chat-msg--assistant .chat-msg__bubble.is-typing', { state: 'detached', timeout: 8000 }).catch(() => {})
+    await page.waitForFunction((expected) => {
+      const bubble = document.querySelector('.chat-msg--assistant .chat-msg__bubble')
+      const status = document.querySelector('.chat-app__status')
+      return !!bubble && bubble.textContent === expected && !bubble.classList.contains('is-typing') && !document.querySelector('.chat-typing-caret') && status?.getAttribute('data-status') === 'online'
+    }, CHAT_REPLY, { timeout: 10000 })
+    const afterSend = await page.evaluate(() => {
+      let history = []
+      try { history = JSON.parse(localStorage.getItem('vitaly-phone-chat-v1') || '[]') } catch {}
+      const body = document.querySelector('.chat-app__body').getBoundingClientRect()
+      const bubbles = [...document.querySelectorAll('.chat-msg__bubble')].map((b) => {
+        const r = b.getBoundingClientRect()
+        return { text: b.textContent || '', role: b.closest('.chat-msg')?.className || '', left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      })
+      const status = document.querySelector('.chat-app__status')
+      const avatar = document.querySelector('.chat-msg--assistant .chat-msg__avatar')
+      const ab = avatar?.getBoundingClientRect()
+      const assistantBubble = document.querySelector('.chat-msg--assistant .chat-msg__bubble')?.getBoundingClientRect()
+      return {
+        user: document.querySelector('.chat-msg--user .chat-msg__bubble')?.textContent || '',
+        assistant: document.querySelector('.chat-msg--assistant .chat-msg__bubble')?.textContent || '',
+        history: history.map((m) => ({ role: m.role, content: m.content })),
+        bubbles, body: body.toJSON(),
+        sendDisabled: !!document.querySelector('.chat-app__send')?.disabled,
+        fieldValue: document.querySelector('.chat-app__field')?.value,
+        typing: !!document.querySelector('.chat-typing, .chat-typing-caret'),
+        offline: !!document.querySelector('.chat-app__offline'),
+        statusKind: status?.getAttribute('data-status') || '',
+        statusText: status?.textContent?.trim() || '',
+        avatarCount: document.querySelectorAll('.chat-msg__avatar').length,
+        userAvatar: !!document.querySelector('.chat-msg--user .chat-msg__avatar'),
+        avatarSrc: avatar?.getAttribute('src') || '',
+        avatarLoaded: !!avatar && avatar.complete && avatar.naturalWidth > 0,
+        avatarBesideBubble: !!ab && !!assistantBubble && ab.left >= body.left - 1 && ab.right <= assistantBubble.left + 1 && ab.bottom <= assistantBubble.bottom + 4,
+        scrollBottomGap: Math.abs(document.querySelector('.chat-app__body').scrollHeight - document.querySelector('.chat-app__body').scrollTop - document.querySelector('.chat-app__body').clientHeight),
+      }
+    })
+    expect('chat: typed reply lands in user/assistant bubbles with the character photo on the side, scrolls and persists history', afterSend.user === 'Кто такой Виталий?' && afterSend.assistant === CHAT_REPLY && afterSend.history.length === 2 && afterSend.history[0].role === 'user' && afterSend.history[0].content === 'Кто такой Виталий?' && afterSend.history[1].role === 'assistant' && afterSend.history[1].content === CHAT_REPLY && afterSend.fieldValue === '' && afterSend.sendDisabled && !afterSend.typing && !afterSend.offline && afterSend.statusKind === 'online' && afterSend.statusText === 'в сети' && afterSend.avatarCount === 1 && !afterSend.userAvatar && /mascot-face/.test(afterSend.avatarSrc) && afterSend.avatarLoaded && afterSend.avatarBesideBubble && afterSend.bubbles.length === 2 && afterSend.bubbles[0].role.includes('user') && afterSend.bubbles[1].role.includes('assistant') && afterSend.bubbles.every((b) => b.left >= afterSend.body.left - 1 && b.right <= afterSend.body.right + 1) && afterSend.scrollBottomGap < 2, afterSend)
+    const req = groqRequests[0] || {}
+    const reqBody = req.body || {}
+    const reqMessages = Array.isArray(reqBody.messages) ? reqBody.messages : []
+    const sys = reqMessages.find((m) => m.role === 'system')?.content || ''
+    expect('chat: direct mode posts an OpenAI-compatible streaming request with Bearer key, human persona prompt and user message', groqRequests.length === 1 && req.method === 'POST' && req.url === 'https://api.groq.com/openai/v1/chat/completions' && req.headers?.authorization === 'Bearer gsk_test_key' && reqBody.model === 'openai/gpt-oss-120b' && reqBody.stream === true && reqBody.max_completion_tokens === 900 && reqBody.reasoning_effort === 'low' && /Виталий/.test(sys) && /BigFoodMarket/.test(sys) && /Golden Motors/.test(sys) && /не (языковая )?модель/i.test(sys) && /человек/i.test(sys) && /эмодзи|смайлик/i.test(sys) && /пошутить|шути/i.test(sys) && /преувелич/i.test(sys) && /без markdown/i.test(sys) && reqMessages.length === 2 && reqMessages[1].role === 'user' && reqMessages[1].content === 'Кто такой Виталий?', { req, reqMessageCount: reqMessages.length, sysHead: sys.slice(0, 140) })
+    await page.waitForTimeout(280)
+    await screenshot(page, 'phone-chat-reply-desktop')
+
+    // Close and reopen: conversation comes back from localStorage.
+    await page.locator('.chat-app__back').click()
+    await page.waitForFunction(() => !document.querySelector('.phone-chat-app'), null, { timeout: 2500 })
+    await page.locator('.phone-app--chat').click()
+    await page.waitForSelector('.phone-chat-app.is-open', { timeout: 4000 })
+    await page.waitForTimeout(620)
+    const reopened = await page.evaluate(() => ({
+      bubbles: [...document.querySelectorAll('.chat-msg__bubble')].map((b) => b.textContent || ''),
+      welcome: !!document.querySelector('.chat-app__welcome'),
+      avatars: document.querySelectorAll('.chat-msg__avatar').length,
+      statusKind: document.querySelector('.chat-app__status')?.getAttribute('data-status') || '',
+    }))
+    expect('chat: closing and reopening the app restores the conversation and avatar from localStorage', !reopened.welcome && reopened.bubbles.length === 2 && reopened.bubbles[0] === 'Кто такой Виталий?' && reopened.bubbles[1] === CHAT_REPLY && reopened.avatars === 1 && reopened.statusKind === 'online', reopened)
+
+    // Failure: mark the person as offline («не в сети»), roll back the bubble and restore the text.
+    groqMode = '429'
+    await page.locator('.chat-app__field').fill('Расскажи ещё')
+    await page.locator('.chat-app__send').click()
+    await page.waitForFunction(() => !!document.querySelector('.chat-app__offline') && !document.querySelector('.chat-app__send')?.disabled, null, { timeout: 5000 })
+    const errored = await page.evaluate(() => ({
+      offline: document.querySelector('.chat-app__offline')?.textContent?.trim() || '',
+      offlineTitle: document.querySelector('.chat-app__offline')?.getAttribute('title') || '',
+      statusKind: document.querySelector('.chat-app__status')?.getAttribute('data-status') || '',
+      statusText: document.querySelector('.chat-app__status')?.textContent?.trim() || '',
+      bubbles: [...document.querySelectorAll('.chat-msg__bubble')].map((b) => b.textContent || ''),
+      avatarCount: document.querySelectorAll('.chat-msg__avatar').length,
+      field: document.querySelector('.chat-app__field')?.value || '',
+      typing: !!document.querySelector('.chat-typing, .chat-typing-caret, .is-typing'),
+      historyLength: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-chat-v1') || '[]').length } catch { return -1 } })(),
+      clearDisabled: !!document.querySelector('.chat-app__clear')?.disabled,
+    }))
+    expect('chat: failed reply marks «Пользователь не в сети», rolls back the failed bubble, keeps history and restores the text', /Пользователь не в сети/.test(errored.offline) && /Лимит запросов исчерпан/.test(errored.offlineTitle) && errored.statusKind === 'offline' && errored.statusText === 'не в сети' && errored.bubbles.length === 2 && errored.bubbles[0] === 'Кто такой Виталий?' && errored.bubbles[1] === CHAT_REPLY && errored.avatarCount === 1 && errored.field === 'Расскажи ещё' && !errored.typing && errored.historyLength === 2 && !errored.clearDisabled, errored)
+    await screenshot(page, 'phone-chat-offline-desktop')
+
+    // Retry with the restored text once the mock recovers.
+    groqMode = 'sse'
+    await page.locator('.chat-app__send').click()
+    await page.waitForFunction((expected) => {
+      const bubbles = [...document.querySelectorAll('.chat-msg--assistant .chat-msg__bubble')]
+      const status = document.querySelector('.chat-app__status')
+      return bubbles.length === 2 && bubbles[1].textContent === expected && !bubbles[1].classList.contains('is-typing') && !document.querySelector('.chat-app__offline') && status?.getAttribute('data-status') === 'online'
+    }, CHAT_REPLY, { timeout: 10000 })
+    const recovered = await page.evaluate(() => ({
+      offline: !!document.querySelector('.chat-app__offline'),
+      statusKind: document.querySelector('.chat-app__status')?.getAttribute('data-status') || '',
+      statusText: document.querySelector('.chat-app__status')?.textContent?.trim() || '',
+      field: document.querySelector('.chat-app__field')?.value || '',
+      bubbles: document.querySelectorAll('.chat-msg').length,
+      avatars: document.querySelectorAll('.chat-msg__avatar').length,
+      historyLength: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-chat-v1') || '[]').length } catch { return -1 } })(),
+      sendDisabled: !!document.querySelector('.chat-app__send')?.disabled,
+    }))
+    expect('chat: pressing send again after going offline recovers, returns «в сети» and finishes the reply', !recovered.offline && recovered.statusKind === 'online' && recovered.statusText === 'в сети' && recovered.field === '' && recovered.bubbles === 4 && recovered.avatars === 2 && recovered.historyLength === 4 && recovered.sendDisabled && groqRequests.length === 3, { ...recovered, requests: groqRequests.length })
+
+    // Clear removes messages + storage and returns to the plain empty chat.
+    await page.locator('.chat-app__clear').click()
+    await page.waitForFunction(() => !document.querySelector('.chat-msg') && !document.querySelector('.chat-app__offline'), null, { timeout: 2000 })
+    const cleared = await page.evaluate(() => ({
+      messages: document.querySelectorAll('.chat-msg').length,
+      oldWelcome: !!document.querySelector('.chat-app__welcome, .chat-app__hello, .chat-app__copy, .chat-app__suggestion'),
+      notice: !!document.querySelector('.chat-app__notice'),
+      stored: localStorage.getItem('vitaly-phone-chat-v1'),
+      clearDisabled: !!document.querySelector('.chat-app__clear')?.disabled,
+      offline: !!document.querySelector('.chat-app__offline'),
+      statusKind: document.querySelector('.chat-app__status')?.getAttribute('data-status') || '',
+    }))
+    expect('chat: Очистить deletes the conversation and storage, leaving the plain empty chat', cleared.messages === 0 && !cleared.oldWelcome && !cleared.notice && cleared.stored === null && cleared.clearDisabled && !cleared.offline && cleared.statusKind === 'online', cleared)
+    await expectNoOverflow(page, 'desktop chat', 1440)
+    const unexpectedChatErrors = errors.filter((e) => !/429|Too Many Requests|Failed to load resource/i.test(e))
+    expect('chat direct-key test has zero unexpected console errors', unexpectedChatErrors.length === 0, unexpectedChatErrors)
+  })
+
+  // Mobile chat via proxyUrl: no key in the page, JSON fallback from a proxy.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
+    const proxyRequests = []
+    const proxyReply = 'Через прокси: Виталий делает интерфейсы на стыке дизайна и кода.'
+    await chatConfigRoute(page, {
+      provider: 'groq',
+      model: 'qwen/qwen3.8-27b',
+      proxyUrl: 'https://chat-proxy.example/chat',
+    })
+    await page.route('https://chat-proxy.example/chat', (route) => {
+      const req = route.request()
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CHAT_CORS })
+      let body = null
+      try { body = req.postDataJSON() } catch {}
+      proxyRequests.push({ url: req.url(), method: req.method(), headers: req.headers(), body })
+      return route.fulfill({
+        status: 200,
+        headers: { ...CHAT_CORS, 'content-type': 'application/json' },
+        body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: proxyReply } }] }),
+      })
+    })
+
+    await openPhoneChatForTest(page, true)
+    const mobileReady = await page.evaluate(() => {
+      const composer = document.querySelector('.chat-app__composer').getBoundingClientRect()
+      const body = document.querySelector('.chat-app__body').getBoundingClientRect()
+      const status = document.querySelector('.chat-app__status')
+      return {
+        notice: !!document.querySelector('.chat-app__notice'),
+        oldWelcome: !!document.querySelector('.chat-app__welcome, .chat-app__hello, .chat-app__copy, .chat-app__suggestion'),
+        oldPrompts: document.querySelectorAll('.chat-app__suggestion').length,
+        statusKind: status?.getAttribute('data-status') || '',
+        composer: composer.toJSON(), body: body.toJSON(),
+        composerInView: composer.left >= 0 && composer.right <= innerWidth && composer.bottom <= innerHeight,
+        bodyInView: body.left >= 0 && body.right <= innerWidth && body.top >= 0 && body.bottom <= innerHeight,
+      }
+    })
+    expect('mobile chat: proxy config opens a plain chat in «в сети» with the composer inside the phone viewport', !mobileReady.notice && !mobileReady.oldWelcome && mobileReady.oldPrompts === 0 && mobileReady.statusKind === 'online' && mobileReady.composerInView && mobileReady.bodyInView && mobileReady.body.height > 240, mobileReady)
+
+    await page.locator('.chat-app__field').tap()
+    await page.locator('.chat-app__field').fill('Кто такой Виталий?')
+    await page.locator('.chat-app__send').tap()
+    await page.waitForFunction((expected) => {
+      const bubble = document.querySelector('.chat-msg--assistant .chat-msg__bubble')
+      const status = document.querySelector('.chat-app__status')
+      return !!bubble && bubble.textContent === expected && !bubble.classList.contains('is-typing') && !document.querySelector('.chat-typing, .chat-typing-caret') && status?.getAttribute('data-status') === 'online'
+    }, proxyReply, { timeout: 10000 })
+    const mobileReply = await page.evaluate(() => {
+      const body = document.querySelector('.chat-app__body').getBoundingClientRect()
+      const composer = document.querySelector('.chat-app__composer').getBoundingClientRect()
+      const bubbles = [...document.querySelectorAll('.chat-msg__bubble')].map((b) => {
+        const r = b.getBoundingClientRect()
+        return { text: b.textContent || '', role: b.closest('.chat-msg')?.className || '', left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      })
+      const avatar = document.querySelector('.chat-msg--assistant .chat-msg__avatar')
+      return {
+        user: bubbles[0]?.text || '', assistant: bubbles[1]?.text || '', bubbles, body: body.toJSON(), composer: composer.toJSON(),
+        stored: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-chat-v1') || '[]').length } catch { return -1 } })(),
+        sendDisabled: !!document.querySelector('.chat-app__send')?.disabled,
+        composerInView: composer.left >= 0 && composer.right <= innerWidth && composer.bottom <= innerHeight,
+        avatarCount: document.querySelectorAll('.chat-msg__avatar').length,
+        avatarLoaded: !!avatar && avatar.complete && avatar.naturalWidth > 0 && /mascot-face/.test(avatar.getAttribute('src') || ''),
+        avatarInView: !!avatar && (() => { const r = avatar.getBoundingClientRect(); return r.left >= body.left - 1 && r.right <= body.right + 1 })(),
+        userAvatar: !!document.querySelector('.chat-msg--user .chat-msg__avatar'),
+        statusKind: document.querySelector('.chat-app__status')?.getAttribute('data-status') || '',
+      }
+    })
+    expect('mobile chat: sending through the proxy types out the reply beside the character photo inside the phone', mobileReply.user === 'Кто такой Виталий?' && mobileReply.assistant === proxyReply && mobileReply.bubbles.length === 2 && mobileReply.bubbles.every((b) => b.left >= mobileReply.body.left - 1 && b.right <= mobileReply.body.right + 1 && b.top >= mobileReply.body.top - 1) && mobileReply.composerInView && mobileReply.stored === 2 && mobileReply.sendDisabled && mobileReply.avatarCount === 1 && mobileReply.avatarLoaded && mobileReply.avatarInView && !mobileReply.userAvatar && mobileReply.statusKind === 'online', mobileReply)
+    await page.waitForTimeout(280)
+    await screenshot(page, 'phone-chat-mobile-reply')
+    const proxyReq = proxyRequests[0] || {}
+    const proxyBody = proxyReq.body || {}
+    expect('mobile chat: proxy mode sends no Authorization header and passes the configured model/messages to proxyUrl', proxyRequests.length === 1 && proxyReq.method === 'POST' && proxyReq.url === 'https://chat-proxy.example/chat' && !proxyReq.headers?.authorization && proxyBody.model === 'qwen/qwen3.8-27b' && proxyBody.stream === true && !('reasoning_effort' in proxyBody) && Array.isArray(proxyBody.messages) && proxyBody.messages.length === 2 && proxyBody.messages[1].content === 'Кто такой Виталий?', proxyRequests)
+    await expectNoOverflow(page, 'mobile chat', 390)
+    expect('mobile chat has zero console errors', errors.length === 0, errors)
   })
 }
 
@@ -1168,10 +1806,11 @@ suites.reduced = async () => {
     const anim = await page.evaluate(() => ({
       social: getComputedStyle(document.querySelector('.portfolio-social-item')).animationName,
       dotTransition: getComputedStyle(document.querySelector('.portfolio-dot')).transitionDuration,
-      dockTransition: getComputedStyle(document.querySelector('.mascot-bubble-wrap')).transitionDuration,
+      orbTransition: getComputedStyle(document.querySelector('.mascot-orb')).transitionDuration,
+      orbIcon: !!document.querySelector('.mascot-orb__icon'),
     }))
     expect('reduced motion: social entrance animation is disabled', anim.social === 'none', anim)
-    expect('reduced motion: dock bubble transition is disabled', parseFloat(anim.dockTransition) <= 0.001, anim)
+    expect('reduced motion: phone orb transition is disabled', parseFloat(anim.orbTransition) <= 0.001 && anim.orbIcon, anim)
     await page.waitForTimeout(5800)
     expectEq('reduced motion: carousel does not auto-advance', await currentTitle(page), before)
     await page.locator('.portfolio-dot').nth(1).click()
@@ -1209,6 +1848,51 @@ suites.reduced = async () => {
     }))
     expect('reduced motion: next-section swaps immediately without the swap animation', reducedSwitch.section === 'background' && !reducedSwitch.switching, reducedSwitch)
     await expectNoOverflow(page, 'reduced motion projects page', 1200)
+    // Close the page and open the phone menu: reduced motion skips the 3D camera dive.
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('.portfolio-page-layer'), null, { timeout: 2000 }).catch(() => {})
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 3000 }).catch(() => {})
+    await page.waitForTimeout(300)
+    await page.locator('.mascot-orb').click()
+    await page.waitForSelector('.phone-menu-layer.is-open', { timeout: 2500 })
+    await page.waitForTimeout(120)
+    const reducedPhone = await page.evaluate(() => {
+      const layer = document.querySelector('.phone-menu-layer')
+      const tile = document.querySelector('.phone-app__tile')
+      const stageEl = document.getElementById('stage')
+      const home = document.querySelector('.phone-home')
+      return {
+        layerAnim: getComputedStyle(layer).animationName, layerOpacity: +getComputedStyle(layer).opacity,
+        homeTransition: getComputedStyle(home).transitionDuration,
+        tileTransition: getComputedStyle(tile).transitionDuration,
+        widgets: document.querySelectorAll('.phone-widget').length,
+        homeText: home?.innerText || '',
+        apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent?.trim()),
+        dive: stageEl?.dataset.phoneDive || 'idle', phase: window.__heroSim?.phoneDive?.().phase,
+        phone: window.__heroSim?.phoneVisible?.() === true,
+      }
+    })
+    expect('reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions', reducedPhone.layerAnim === 'none' && reducedPhone.layerOpacity === 1 && parseFloat(reducedPhone.tileTransition) <= 0.001 && parseFloat(reducedPhone.homeTransition) <= 0.001 && reducedPhone.widgets === 2 && !/Виталий|портфолио/i.test(reducedPhone.homeText) && reducedPhone.apps.join('|') === 'Багмен|Космобаг|Чат' && reducedPhone.dive === 'idle' && reducedPhone.phase === 'idle' && !reducedPhone.phone, reducedPhone)
+    // Reduced chat app: opens instantly full-screen with no clip-path animation.
+    await page.locator('.phone-app--chat').click()
+    await page.waitForSelector('.phone-chat-app.is-open', { timeout: 2000 })
+    const reducedChat = await page.evaluate(() => {
+      const l = document.querySelector('.phone-chat-app')
+      return { clip: l.style.clipPath, transition: l.style.transition, title: document.querySelector('.chat-app__title')?.textContent?.trim(), homeCls: document.querySelector('.phone-menu-layer')?.className || '' }
+    })
+    expect('reduced motion: chat app opens instantly without zoom clip', reducedChat.clip === '' && reducedChat.transition === '' && reducedChat.title === 'Чат' && /is-app-open/.test(reducedChat.homeCls), reducedChat)
+    await page.locator('.chat-app__back').click()
+    await page.waitForFunction(() => !document.querySelector('.phone-chat-app'), null, { timeout: 2000 })
+    await page.locator('.phone-home__back').click()
+    await page.waitForFunction(() => !document.querySelector('.phone-menu-layer'), null, { timeout: 2500 })
+    await page.waitForTimeout(150)
+    const reducedExit = await page.evaluate(() => ({
+      layerGone: !document.querySelector('.phone-menu-layer'), dive: document.getElementById('stage')?.dataset.phoneDive || 'idle',
+      state: document.getElementById('stage')?.dataset.state, phone: window.__heroSim?.phoneVisible?.() === true,
+      menuOpen: document.getElementById('portfolio-ui').classList.contains('is-open'),
+      slabOpacity: +getComputedStyle(document.querySelector('.portfolio-slab')).opacity,
+    }))
+    expect('reduced motion: leaving the phone menu returns straight to the site menu', reducedExit.layerGone && reducedExit.dive === 'idle' && reducedExit.state === 'idle' && !reducedExit.phone && reducedExit.menuOpen && reducedExit.slabOpacity > 0.9, reducedExit)
     expect('reduced motion suite has zero console errors', errors.length === 0, errors)
   })
 }
