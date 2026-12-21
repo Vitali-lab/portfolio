@@ -18,11 +18,12 @@
   const SETTINGS_KEY = 'coderia-settings-v1'
   const VIEW_H = 270
   const TILE = 16
+  const ZOOM = 2
   const SCALE = 0.5
   const FOOT = { hero: 83, npc: 83, enemy: 63, boss: 217 }
   const DIR_INDEX = { down: 0, up: 1, left: 2, right: 3 }
   const DIR_VEC = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }
-  const PORTRAITS = ['hero', 'artem', 'maxim', 'igor', 'director', 'edward', 'boris', 'gregor', 'mira', 'foma', 'bit', 'memory']
+  const PORTRAITS = ['hero', 'hero_coderia', 'artem', 'maxim', 'igor', 'director', 'sonya', 'edward', 'boris', 'gregor', 'mira', 'foma', 'nika', 'marta', 'bit', 'memory']
   const NPC_ALIAS = { npc_villager1: 'npc_mira', npc_villager2: 'npc_foma' }
   const TILE_FILES = ['arena_floor', 'arena_floor2', 'barrier', 'bridge', 'corrupt', 'corrupt2', 'crystal_floor', 'deep', 'deep2', 'fence', 'forest', 'forest2', 'grass', 'grass2', 'grass_flower', 'lab_floor', 'lab_floor2', 'lab_wall', 'mine_floor', 'mine_floor2', 'office_carpet', 'office_floor', 'office_floor2', 'path', 'path2', 'rail', 'village', 'village2', 'void', 'void2', 'wall_dark', 'wall_stone', 'water0', 'water1']
   const ENEMY_STATS = {
@@ -33,8 +34,15 @@
     wisp: { hp: 2, speed: 30, aggro: 96, name: 'Блуждающий огонёк', fly: true },
     crawler: { hp: 3, speed: 44, aggro: 92, name: 'Кристальный ползун' },
   }
-  const ITEM_ORDER = ['mug', 'dino', 'herb', 'potion', 'gear', 'relic', 'fragment']
-  const RARE_ITEMS = new Set(['relic', 'fragment', 'gear'])
+  const ITEM_ORDER = ['mug', 'dino', 'herb', 'potion', 'coffee', 'gear', 'relic', 'fragment', 'shard']
+  const RARE_ITEMS = new Set(['relic', 'fragment', 'gear', 'shard'])
+  const SHARD_LIST = [
+    ['shardOffice', 'Офис «Вектор»'],
+    ['shardForest', 'Неизвестный лес'],
+    ['shardVillage', 'Деревня Кодерия'],
+    ['shardMine', 'Старая шахта'],
+    ['shardLab', 'Лаборатория'],
+  ]
   const LAW = [
     { name: 'ПАМЯТЬ', color: '#ff6bcb' },
     { name: 'ЛОГИКА', color: '#ffd43b' },
@@ -44,7 +52,7 @@
   const PHASE_NAMES = { 1: 'Накопление', 2: 'Перегрузка', 3: 'Критическая ошибка' }
   const FLAVOR = {
     elderHouse: 'Дом старейшины. Пахнет травами и старыми книгами.',
-    borisShop: 'Лавка Бориса. На прилавке — склянки всех цветов радуги.',
+    borisShop: 'Лавка Бориса. На полках — банки со светящимися травами и фирменные стаканы для энергетика.',
     gregorShop: 'Кузница Грегора. Слышен размеренный стук молота.',
     tavernHouse: 'Таверна «Тихий баг». Из-за двери доносится смех и звон кружек.',
   }
@@ -78,6 +86,8 @@
     introScreen: $('introScreen'), introLines: $('introLines'), introSkip: $('introSkip'),
     chapterComplete: $('chapterComplete'), ccExplore: $('ccExplore'), ccMenu: $('ccMenu'),
     fader: $('fader'), helpModal: $('helpModal'), helpClose: $('helpClose'), helpOk: $('helpOk'),
+    btnJournal: $('btnJournal'), journalModal: $('journalModal'), jmClose: $('jmClose'), jmOk: $('jmOk'),
+    jMain: $('jMain'), jSide: $('jSide'), jTasks: $('jTasks'), jShards: $('jShards'), jNotes: $('jNotes'),
   }
 
   // ── Настройки и сохранение ──────────────────────────────────────────────
@@ -117,6 +127,13 @@
       labConsole1: false, labConsole2: false, pod: false,
       arenaDoorOpen: false, bossDefeated: false, chapterDone: false,
       postArtem: false, postMaxim: false, postIgor: false,
+      // Живой мир: дела в офисе, жители, секреты
+      coffeeAsked: false, coffeeMade: false, coffeeDone: false, printerFixed: false,
+      whiteboardRead: false, windowRead: false, cabinetRead: false, boxesRead: false,
+      talkSonya: false, talkNika: false, talkMarta: false, catPetted: false,
+      wellRead2: false, benchSat: false, flowerSeen: false, noticeRead: false,
+      marketSeen: false, tankRead: false,
+      shardOffice: false, shardForest: false, shardVillage: false, shardMine: false, shardLab: false,
     }
   }
 
@@ -143,6 +160,7 @@
       shakeT: 0, shakeMag: 0, shakeDur: 0.25,
       busy: false, suppressSave: false, opId: 0, dlg: null, term: null,
       flicker: 0, lastSaveAt: 0, saveDirty: false,
+      npcAnim: {}, dustT: 0,
     }
   }
   let S = newState()
@@ -204,7 +222,7 @@
   }
 
   // ── Ассеты ───────────────────────────────────────────────────────────────
-  const IMG = { tiles: {}, objs: {}, hero: {}, npcs: {}, enemies: {}, boss: {} }
+  const IMG = { tiles: {}, objs: {}, hero: {}, heroOffice: {}, heroCoderia: {}, npcs: {}, enemies: {}, boss: {} }
   const ART_DIM = {}
   let assetsReady = false
   let assetsPromise = null
@@ -235,13 +253,20 @@
     const art = collectArtists()
     art.objs.forEach((n) => loadImage(list, `assets/objects/${n}.png`, 'objs', n))
     art.npcs.forEach((n) => loadImage(list, `assets/gemini/npcs/${n}.png`, 'npcs', n))
-    for (const d of ['down', 'up', 'left', 'right']) for (const f of [0, 1]) loadImage(list, `assets/gemini/hero/hero_${d}_${f}.png`, 'hero', `${d}_${f}`)
+    for (const d of ['down', 'up', 'left', 'right']) {
+      for (const f of [0, 1]) {
+        loadImage(list, `assets/gemini/hero/hero_${d}_${f}.png`, 'hero', `${d}_${f}`)
+        loadImage(list, `assets/gemini/hero/hero_office_${d}_${f}.png`, 'heroOffice', `${d}_${f}`)
+        loadImage(list, `assets/gemini/hero/hero_coderia_${d}_${f}.png`, 'heroCoderia', `${d}_${f}`)
+      }
+    }
     for (const t of Object.keys(ENEMY_STATS)) loadImage(list, `assets/gemini/enemies/enemy_${t}.png`, 'enemies', t)
     for (const p of [1, 2, 3]) loadImage(list, `assets/gemini/boss/boss_phase_${p}.png`, 'boss', 'p' + p)
     PORTRAITS.forEach((n) => { const im = new Image(); im.src = `assets/gemini/portraits/portrait_${n}.png` })
     assetsPromise = Promise.all(list).then(() => {
-      for (const [n, im] of Object.entries(IMG.objs)) ART_DIM[n] = { w: im.naturalWidth, h: im.naturalHeight }
-      for (const [n, im] of Object.entries(IMG.npcs)) ART_DIM[n] = { w: im.naturalWidth, h: im.naturalHeight }
+      // объекты теперь в 2x-разрешении: логические размеры для теней/коллизий — половина
+      for (const [n, im] of Object.entries(IMG.objs)) ART_DIM[n] = { w: im.naturalWidth / 2, h: im.naturalHeight / 2 }
+      for (const [n, im] of Object.entries(IMG.npcs)) ART_DIM[n] = { w: im.naturalWidth / 2, h: im.naturalHeight / 2 }
       assetsReady = true
       layoutWorld()
       return true
@@ -256,9 +281,10 @@
     const vh = Math.max(1, window.innerHeight)
     const aspect = vw / vh
     const lw = clamp(Math.round(VIEW_H * aspect), 96, 900)
-    if (canvas.width !== lw || canvas.height !== VIEW_H) {
-      canvas.width = lw
-      canvas.height = VIEW_H
+    const bw = lw * ZOOM, bh = VIEW_H * ZOOM
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw
+      canvas.height = bh
     }
     view.w = lw
     view.h = VIEW_H
@@ -367,28 +393,33 @@
     setLocation()
     updateQuest()
   }
-  function updateQuest() {
+  function questInfo() {
     const F = S.flags
     let main = ''
     let side = ''
     if (!F.started) { main = 'Осмотреть свой рабочий стол'; side = 'Пятница, 18:47 · офис «Вектор»' }
-    else if (F.chapterDone) { main = 'Глава I пройдена'; side = 'Сектор 01 восстановлен · можно исследовать офис' }
+    else if (F.chapterDone) { main = 'Глава I пройдена'; side = 'Сектор 01 восстановлен · можно исследовать офис и Кодерию' }
     else if (F.bossDefeated) { main = 'Память мира открывается...'; side = '' }
     else if (S.area === 'office') {
-      if (!F.glitch) { main = 'Осмотреть свой рабочий стол'; side = 'Можно поговорить с коллегами' }
-      else { main = 'Войти в портал «UNKNOWN_PROCESS.exe»'; side = 'Портал в центре офиса' }
+      if (!F.glitch) {
+        main = 'Осмотреть свой рабочий стол'
+        if (F.coffeeMade && !F.coffeeDone) side = 'Отнеси кофе Игорю — он ждёт у своего стола'
+        else if (F.coffeeAsked && !F.coffeeMade) side = 'Свари кофе для Игоря в кофемашине у правой стены'
+        else if (!F.talkSonya) side = 'Поговори с коллегами — Соня ждёт у окна'
+        else side = 'Можно поговорить с коллегами и осмотреться в офисе'
+      } else { main = 'Войти в портал «UNKNOWN_PROCESS.exe»'; side = 'Портал в центре офиса' }
     } else if (S.area === 'forest') {
       if (!F.metBit) { main = 'Осмотреться в Неизвестном лесу'; side = 'Кто-то мелькнул на полянке впереди' }
       else if (!F.pillarsSolved) { main = 'Разгадать загадку трёх столбов'; side = 'Q — Зрение отладки · табличка у столбов' }
-      else { main = 'Найти деревню Кодерия'; side = 'Тропа на восток' }
+      else { main = 'Найти деревню Кодерия'; side = 'Тропа на восток · в лесу спрятаны осколки памяти' }
     } else if (S.area === 'village') {
-      if (!F.questSignal) { main = 'Найти старейшину Эдварда'; side = 'Дом старейшины к северу от площади' }
+      if (!F.questSignal) { main = 'Найти старейшину Эдварда'; side = 'Дом старейшины к северу от площади · загляни на доску объявлений' }
       else if (!F.miraRescued) { main = 'Найти Миру в Изумрудной кромке'; side = 'Выход к реке на юге деревни' }
       else if (!F.gregorDone) { main = 'Поговорить с Грегором о подъёмнике'; side = 'Кузница на востоке деревни' }
       else { main = 'Вернуться к Эдварду'; side = 'Дом старейшины' }
     } else if (S.area === 'corrupted') {
       if (!F.miraRescued) { main = 'Найти Миру в искажённом лесу'; side = 'Она прячется на юго-западе' }
-      else if (!F.corruptGateOpen) { main = 'Пробить стену глитчей на востоке'; side = 'Q — Зрение отладки, затем удар или E (3 раза)' }
+      else if (!F.corruptGateOpen) { main = 'Пробить стену глитчей на востоке'; side = 'Q — Зрение отладки, затем импульс или E (3 раза)' }
       else if (!F.gregorDone) { main = 'Рассказать Грегору о глитче'; side = 'Кузница в деревне' }
       else { main = 'Войти в старую шахту'; side = 'Вход на востоке за стеной глитчей' }
     } else if (S.area === 'mine') {
@@ -399,10 +430,98 @@
       if (!F.arenaDoorOpen) { main = 'Найти пульт гермодвери'; side = 'Главный зал лаборатории' }
       else { main = 'Войти в ядро утечки'; side = 'Проход на востоке' }
     } else if (S.area === 'arena') {
-      main = 'Одолеть MEMORY LEAK'; side = 'Пробел — удар · Q — Зрение отладки'
+      main = 'Одолеть MEMORY LEAK'; side = 'Пробел — импульс отладки · Q — Зрение отладки'
     }
-    if (ui.questText.textContent !== main) ui.questText.textContent = main
-    if (ui.sideText.textContent !== side) ui.sideText.textContent = side
+    return { main, side }
+  }
+
+  function updateQuest() {
+    const q = questInfo()
+    if (ui.questText.textContent !== q.main) ui.questText.textContent = q.main
+    if (ui.sideText.textContent !== q.side) ui.sideText.textContent = q.side
+    if (S.overlay === 'journal') refreshJournal()
+  }
+
+  // ── Журнал приключений ───────────────────────────────────────────────────
+  function journalData() {
+    const F = S.flags
+    const q = questInfo()
+    const tasks = []
+    let coffeeTxt = 'Поговорить с Игорем в офисе'
+    if (F.coffeeDone) coffeeTxt = 'Готово: Игорь получил кофе и поделился энергетиком'
+    else if (F.coffeeMade) coffeeTxt = 'Отнести кофе Игорю в офис'
+    else if (F.coffeeAsked) coffeeTxt = 'Сварить кофе в кофемашине у правой стены офиса'
+    tasks.push({ title: 'Кофе для Игоря', text: coffeeTxt, done: !!F.coffeeDone, active: !F.coffeeDone })
+    tasks.push({ title: 'Починить принтер', text: F.printerFixed ? 'Готово: принтер выдал распечатку о проекте «Кодерия»' : 'Принтер зажевал бумагу в юго-восточном углу офиса', done: !!F.printerFixed, active: !F.printerFixed })
+    const found = SHARD_LIST.filter(([id]) => F[id]).length
+    tasks.push({ title: 'Осколки памяти', text: `Найдено ${found} из 5${found === 5 ? ' — все осколки собраны!' : ' — ищи мерцание в офисах, лесах и лабораториях'}`, done: found === 5, active: found < 5 })
+    const known = [F.talkArtem, F.talkMaxim, F.talkIgor, F.talkDirector, F.talkSonya, F.talkNika, F.talkMarta, F.catPetted, F.fomaMet].filter(Boolean).length
+    tasks.push({ title: 'Знакомство с жителями', text: `Удалось пообщаться: ${known} из 9`, done: known >= 9, active: known < 9 })
+    const shards = SHARD_LIST.map(([id, label]) => ({ label, found: !!F[id] }))
+    const notes = []
+    if (F.fileRead) notes.push('Лист на столе: проект «КОДЕРИЯ», Глава I')
+    if (F.whiteboardRead) notes.push('Доска задач: «не кормить процесс после полуночи»')
+    if (F.printerFixed) notes.push('Распечатка принтера: «сектор 01 · статус: активен»')
+    if (F.archiveRead) notes.push('Архив: WORLD INITIALIZED · CREATOR: UNKNOWN · OBSERVER: UNKNOWN')
+    for (let i = 1; i <= 4; i++) if (F['note' + i]) notes.push('Запись исследователя №' + i)
+    if (F.relicTaken) notes.push('Реликвия Кодерии — тёплое пиксельное сердце')
+    if (F.bossDefeated) notes.push('MEMORY FRAGMENT 01 · ACCESS GRANTED')
+    if (F.catPetted) notes.push('Кот Кузя поглажен. Мур-р.')
+    return { main: q.main, side: q.side, tasks, shards, notes }
+  }
+
+  function refreshJournal() {
+    const d = journalData()
+    if (ui.jMain) ui.jMain.textContent = d.main
+    if (ui.jSide) ui.jSide.textContent = d.side || ''
+    if (ui.jTasks) {
+      ui.jTasks.innerHTML = ''
+      for (const t of d.tasks) {
+        const li = document.createElement('li')
+        li.className = 'journal-task' + (t.done ? ' is-done' : t.active ? ' is-active' : '')
+        const mark = document.createElement('span'); mark.className = 'journal-task__mark'; mark.textContent = t.done ? '✓' : '◆'
+        const body = document.createElement('div')
+        const b = document.createElement('strong'); b.textContent = t.title
+        const sp = document.createElement('span'); sp.textContent = t.text
+        body.appendChild(b); body.appendChild(sp)
+        li.appendChild(mark); li.appendChild(body)
+        ui.jTasks.appendChild(li)
+      }
+    }
+    if (ui.jShards) {
+      ui.jShards.innerHTML = ''
+      for (const sh of d.shards) {
+        const el = document.createElement('span')
+        el.className = 'shard-chip' + (sh.found ? ' is-found' : '')
+        el.textContent = (sh.found ? '✦ ' : '· ') + sh.label
+        ui.jShards.appendChild(el)
+      }
+    }
+    if (ui.jNotes) {
+      ui.jNotes.innerHTML = ''
+      if (!d.notes.length) {
+        const li = document.createElement('li'); li.className = 'journal-note is-empty'; li.textContent = 'Пока пусто — читай записки, объявления и терминалы.'
+        ui.jNotes.appendChild(li)
+      } else {
+        for (const n of d.notes) {
+          const li = document.createElement('li'); li.className = 'journal-note'; li.textContent = n
+          ui.jNotes.appendChild(li)
+        }
+      }
+    }
+  }
+
+  function openJournal() {
+    if (S.screen !== 'play' || S.overlay || S.bossActive) { if (S.bossActive) sfx('cancel'); return }
+    S.overlay = 'journal'
+    refreshJournal()
+    ui.journalModal.hidden = false
+    hidePrompt(); modalClass(); sfx('ui')
+  }
+  function closeJournal() {
+    ui.journalModal.hidden = true
+    if (S.overlay === 'journal') S.overlay = null
+    modalClass(); saveGame()
   }
 
   // ── Слои/модалки: общие помощники ───────────────────────────────────────
@@ -419,6 +538,7 @@
     ui.settingsModal.hidden = true
     ui.mapModal.hidden = true
     ui.helpModal.hidden = true
+    if (ui.journalModal) ui.journalModal.hidden = true
     ui.gameover.hidden = true
     ui.terminal.hidden = true
     ui.dialogue.hidden = true
@@ -513,7 +633,7 @@
   }
 
   function openPause() {
-    if (S.screen !== 'play' || S.overlay === 'dialogue' || S.overlay === 'terminal' || S.overlay === 'gameover') return
+    if (S.screen !== 'play' || S.overlay === 'dialogue' || S.overlay === 'terminal' || S.overlay === 'gameover' || S.overlay === 'journal') return
     closeOverlaySilently()
     S.overlay = 'pause'
     ui.pauseLoc.textContent = S.map ? S.map.title : ''
@@ -528,7 +648,8 @@
     ui.settingsModal.hidden = true
     ui.mapModal.hidden = true
     ui.helpModal.hidden = true
-    if (S.overlay === 'map') S.overlay = null
+    if (ui.journalModal) ui.journalModal.hidden = true
+    if (S.overlay === 'map' || S.overlay === 'journal') S.overlay = null
   }
   function resumeGame() {
     ui.pauseModal.hidden = true
@@ -772,8 +893,9 @@
     ui.dlgName.textContent = name
     if (!isSys) {
       const who = line.portrait || line.who
-      ui.dlgPortrait.src = `assets/gemini/portraits/portrait_${who}.png`
-      ui.dlgPortrait.alt = name
+      const portrait = who === 'hero' ? (S.area === 'office' ? 'hero' : 'hero_coderia') : who
+      ui.dlgPortrait.src = `assets/gemini/portraits/portrait_${portrait}.png`
+      ui.dlgPortrait.alt = name + (who === 'hero' && S.area !== 'office' ? ' (в костюме Кодерии)' : '')
     }
     d.full = line.text || ''
     d.shown = 0; d.acc = 0; d.typing = true; d.blip = 0
@@ -1029,7 +1151,7 @@
     }
     for (const n of S.map.npcs) {
       if (!npcVisible(n)) continue
-      const p = npcBase(n)
+      const p = npcPos(n)
       if (r > p.x - 7 && l < p.x + 7 && b > p.y - 7 && t < p.y + 5) return true
     }
     return false
@@ -1147,6 +1269,7 @@
     if (!opts.keepDir) S.dir = 'down'
     S.walkT = 0; S.moving = false
     S.follower.x = S.x - 12; S.follower.y = S.y - 14; S.follower.init = true
+    initNpcAnim()
     setLocation()
     if (areaId === 'arena' && !S.flags.bossDefeated) startBoss()
     else scene(S.map.scene)
@@ -1174,7 +1297,7 @@
     }, 220)
   }
 
-  // ── Предметы и зелья ────────────────────────────────────────────────────
+  // ── Предметы и энергетики ────────────────────────────────────────────────────
   function pickupItem(item, flag) {
     S.flags[flag] = true
     S.inventory[item] = (S.inventory[item] || 0) + 1
@@ -1187,13 +1310,13 @@
   function usePotion() {
     if (S.overlay || S.screen !== 'play' || S.busy) return
     const have = S.inventory.potion || 0
-    if (have <= 0) { toastOnce('noPotion', 'Зелья нет. Борис в деревне варит зелье ясности.', 2200); return }
-    if (S.hp >= S.maxHp) { toastOnce('hpFull', 'Здоровье в порядке — зелье пока не нужно.', 1800); return }
+    if (have <= 0) { toastOnce('noPotion', 'Энергетика нет. Борис в деревне варит фирменный «Ясность» из светящихся трав.', 2200); return }
+    if (S.hp >= S.maxHp) { toastOnce('hpFull', 'С силами всё в порядке — энергетик пока не нужен.', 1800); return }
     S.inventory.potion = have - 1
     S.hp = Math.min(S.maxHp, S.hp + 2)
     sfx('potion'); spawnParticles(S.x, S.y - 16, '#8dffb0', 12, { up: 18 })
     updateHUD(); saveGame()
-    showToast('Зелье ясности: +2 сердца', 1600)
+    showToast('Энергетик «Ясность»: +2 сердца', 1600)
   }
   function toggleVision() {
     if (S.overlay || S.screen !== 'play' || S.busy) return
@@ -1476,6 +1599,68 @@
       case 'arenaDoor':
         toastOnce('arenaDoorInfo', F.arenaDoorOpen ? STORY.arenaDoorOpen : STORY.arenaDoorLocked, 2100)
         return
+      case 'printer':
+        if (!F.printerFixed) {
+          openDialogue(STORY.printerJam, { onDone: () => {
+            S.flags.printerFixed = true; sfx('confirm')
+            showToast('Принтер починен!', 2000)
+            updateQuest(); saveGame()
+          } })
+        } else openDialogue(STORY.printerOk, { onDone: saveGame })
+        return
+      case 'coffeeMachine': {
+        if (F.coffeeDone) { toastOnce('coffeeDone', STORY.coffeeAlready[0].text, 2000); return }
+        if (!F.coffeeAsked) { openDialogue(STORY.coffeeNotYet, { onDone: saveGame }); return }
+        if (F.coffeeMade) { openDialogue(STORY.coffeeAlready, { onDone: saveGame }); return }
+        openDialogue(STORY.coffeeBrew, { onDone: () => {
+          if (S.flags.coffeeMade) return
+          S.flags.coffeeMade = true
+          S.inventory.coffee = (S.inventory.coffee || 0) + 1
+          sfx('confirm')
+          showToast('Получено: Кофе для Игоря', 2400)
+          updateHUD(); updateQuest(); saveGame()
+        } })
+        return
+      }
+      case 'whiteboard':
+        openDialogue(STORY.whiteboard, { onDone: () => { S.flags.whiteboardRead = true; updateQuest(); saveGame() } }); return
+      case 'officeWindow':
+        openDialogue(STORY.officeWindow, { onDone: () => { S.flags.windowRead = true; updateQuest(); saveGame() } }); return
+      case 'waterCooler':
+        openDialogue(STORY.waterCooler, { onDone: saveGame }); return
+      case 'filingCabinet':
+        openDialogue(STORY.filingCabinet, { onDone: () => { S.flags.cabinetRead = true; updateQuest(); saveGame() } }); return
+      case 'boxStack':
+        openDialogue(STORY.boxStack, { onDone: () => { S.flags.boxesRead = true; updateQuest(); saveGame() } }); return
+      case 'catKuzia':
+        openDialogue(STORY.catTalk, { onDone: () => {
+          S.flags.catPetted = true; sfx('confirm')
+          spawnParticles(objBase(o).x, objBase(o).y - 16, '#ff9ecb', 10, { up: 18 })
+          updateQuest(); saveGame()
+        } }); return
+      case 'noticeBoard':
+        openDialogue(STORY.noticeBoard, { onDone: () => { S.flags.noticeRead = true; updateQuest(); saveGame() } }); return
+      case 'villageBench':
+        openDialogue(STORY.benchRest, { onDone: () => { S.flags.benchSat = true; updateQuest(); saveGame() } }); return
+      case 'villageFlowerbed':
+        openDialogue(STORY.flowerbed, { onDone: () => { S.flags.flowerSeen = true; updateQuest(); saveGame() } }); return
+      case 'villageMarket':
+        openDialogue(STORY.marketStall, { onDone: () => { S.flags.marketSeen = true; updateQuest(); saveGame() } }); return
+      case 'glowMushrooms':
+        openDialogue([{ who: 'system', name: 'Луговые грибы', text: STORY.glowMushrooms }], { onDone: saveGame }); return
+      case 'labTank':
+        openDialogue([{ who: 'system', name: 'Колба', text: STORY.labTank }], { onDone: () => { S.flags.tankRead = true; updateQuest(); saveGame() } }); return
+      case 'shardOffice': case 'shardForest': case 'shardVillage': case 'shardMine': case 'shardLab': {
+        if (F[id]) { toastOnce('shardGone', 'Осколок уже собран.', 1400); return }
+        F[id] = true
+        S.inventory.shard = (S.inventory.shard || 0) + 1
+        sfx('shard')
+        const msg = (STORY.shards && STORY.shards[id]) || 'Осколок памяти собран.'
+        showToast(msg, 3800)
+        spawnParticles(objBase(o).x, objBase(o).y - 14, '#9be8ff', 16, { up: 24 })
+        updateHUD(); updateQuest(); saveGame()
+        return
+      }
       case 'elderHouse': case 'borisShop': case 'gregorShop': case 'tavernHouse':
         toastOnce('flavor:' + id, FLAVOR[id] || '', 2000); return
       default:
@@ -1522,8 +1707,40 @@
       case 'igor':
         if (F.chapterDone) openDialogue(STORY.postGameIgor)
         else if (S.area === 'office' && F.portalOpen) openDialogue(STORY.talkIgorAfter)
-        else if (!F.talkIgor) { F.talkIgor = true; openDialogue(STORY.talkIgor, { onDone: saveGame }) }
+        else if (!F.talkIgor) {
+          F.talkIgor = true; F.coffeeAsked = true
+          openDialogue(STORY.talkIgor, { onDone: () => { updateQuest(); saveGame() } })
+        } else if (!F.coffeeDone && F.coffeeMade && (S.inventory.coffee || 0) > 0) {
+          openDialogue(STORY.coffeeGive, { onDone: () => {
+            S.inventory.coffee = Math.max(0, (S.inventory.coffee || 0) - 1)
+            F.coffeeDone = true
+            S.inventory.potion = (S.inventory.potion || 0) + 1
+            sfx('confirm')
+            showToast('Кофе доставлен! Получено: энергетик «Ясность»', 2800)
+            updateHUD(); updateQuest(); saveGame()
+          } })
+        } else if (!F.coffeeDone) openDialogue(STORY.talkIgorWaiting, { onDone: saveGame })
         else openDialogue(STORY.talkIgorAfter)
+        return
+      case 'sonya':
+        if (F.chapterDone) openDialogue(STORY.sonyaAfter, { onDone: saveGame })
+        else if (F.portalOpen) openDialogue(STORY.sonyaAfter, { onDone: saveGame })
+        else if (!F.talkSonya) {
+          F.talkSonya = true
+          openDialogue(STORY.sonyaTalk, { onDone: () => { updateQuest(); saveGame() } })
+        } else openDialogue([{ who: 'sonya', text: 'Я пока держусь подальше от подозрительных экранов. Если что — я за спиной Артёма. Он большой.' }], { onDone: saveGame })
+        return
+      case 'nika':
+        if (!F.talkNika) {
+          F.talkNika = true
+          openDialogue(STORY.nikaTalk, { onDone: () => { updateQuest(); saveGame() } })
+        } else openDialogue(F.miraRescued || F.chapterDone ? STORY.nikaAfter : STORY.nikaTalk, { onDone: saveGame })
+        return
+      case 'marta':
+        if (!F.talkMarta) {
+          F.talkMarta = true
+          openDialogue(STORY.martaTalk, { onDone: () => { updateQuest(); saveGame() } })
+        } else openDialogue(STORY.martaAfter, { onDone: saveGame })
         return
       case 'director':
         if (!F.talkDirector) { F.talkDirector = true; openDialogue(STORY.talkDirector, { onDone: saveGame }) }
@@ -1560,7 +1777,7 @@
               F.borisDone = true
               S.inventory.potion = (S.inventory.potion || 0) + 1
               sfx('confirm')
-              showToast('Получено: Зелье ясности (H — выпить)', 2800)
+              showToast('Получено: энергетик «Ясность» (H — выпить)', 2800)
               updateHUD(); updateQuest(); saveGame()
             },
           })
@@ -1599,7 +1816,7 @@
               F.miraRescued = true
               S.inventory.potion = (S.inventory.potion || 0) + 1
               sfx('confirm'); sfx('potion')
-              showToast('Мира спасена! Получено: Зелье ясности', 3000)
+              showToast('Мира спасена! Получено: энергетик «Ясность»', 3000)
               if (S.hp < S.maxHp) S.hp = S.maxHp
               spawnParticles(S.x, S.y - 16, '#8dffb0', 12, { up: 22 })
               updateHUD(); updateQuest(); saveGame()
@@ -1616,7 +1833,7 @@
   function bitTalk() {
     if (S.area === 'forest' && !S.flags.pillarsSolved) openDialogue(STORY.bitIdle)
     else {
-      openDialogue([{ who: 'bit', text: 'Я рядом! Зрение отладки — на Q, удар — на Пробел. Если что — жми H, чтобы выпить зелье.' }])
+      openDialogue([{ who: 'bit', text: 'Я рядом! Зрение отладки — на Q, импульс отладки — на Пробел. Если что — жми H, чтобы выпить энергетик.' }])
     }
   }
 
@@ -1751,8 +1968,8 @@
     ui.bossPhase.textContent = `Фаза ${b.phase}/3 · ${PHASE_NAMES[b.phase]}`
     let hint = ''
     if (!b.dead) {
-      if (b.phase === 1) hint = 'Бей по ядру MEMORY LEAK и уворачивайся от сгустков глитча'
-      else if (b.phase === 2) hint = 'Берегись розовых зон перегрузки и продолжай бить по ядру'
+      if (b.phase === 1) hint = STORY.bossHintBody || 'Отправляй импульсы отладки в ядро MEMORY LEAK и уворачивайся от сгустков глитча!'
+      else if (b.phase === 2) hint = STORY.bossHintZones || 'Берегись розовых зон перегрузки и продолжай слать импульсы в ядро!'
       else hint = S.visionOn ? STORY.bossHintAttack : STORY.bossHintVisionOff
     }
     if (ui.bossWeak.textContent !== hint) ui.bossWeak.textContent = hint
@@ -1956,11 +2173,12 @@
     }
     for (const n of S.map.npcs) {
       if (!npcVisible(n)) continue
-      const p = npcBase(n)
+      const p = npcPos(n)
       consider('npc', n, p.x, p.y, 34, 'Поговорить: ' + (n.name || ''), 0)
     }
-    if (S.flags.metBit && S.follower.init && (S.idleT || 0) > 0.45) {
-      consider('bit', null, S.follower.x, S.follower.y, 24, 'Поговорить: Бит', -40)
+    if (!best && S.flags.metBit && S.follower.init && (S.idleT || 0) > 0.45) {
+      const p = { x: S.follower.x, y: S.follower.y }
+      if (dist(S.x, S.y, p.x, p.y) <= 26) best = { type: 'bit', ref: null, text: 'Поговорить: Бит', score: 0 }
     }
     return best
   }
@@ -2064,7 +2282,11 @@
     if (S.moving) {
       S.walkT += dt
       S.stepT -= dt
-      if (S.stepT <= 0) { S.stepT = 0.3; sfx('step') }
+      if (S.stepT <= 0) {
+        S.stepT = 0.3; sfx('step')
+        const dc = S.area === 'office' ? '#d8e2f4' : S.area === 'mine' ? '#cbb8d4' : S.area === 'corrupted' ? '#c59cff' : '#f4e6c2'
+        spawnParticles(S.x + (Math.random() - 0.5) * 6, S.y + 1, dc, 2, { up: 5, speed: 12, life: 0.32, gravity: 8 })
+      }
     } else { S.walkT = 0; S.stepT = 0 }
     updateFollower(dt)
     if (S.attackT > 0) {
@@ -2082,6 +2304,7 @@
     S.activeT = (S.activeT || 0) + dt
     updatePlayer(dt)
     if (S.busy) return
+    updateNpcs(dt)
     updateEnemies(dt)
     if (S.bossActive) updateBoss(dt)
     checkTriggers()
@@ -2143,6 +2366,7 @@
       if (code === 'Escape') closeTerminal()
       return
     }
+    if (ov === 'journal') { if (code === 'Escape' || code === 'KeyJ' || code === 'Enter' || code === 'Space') closeJournal(); return }
     if (ov === 'pause') { if (code === 'Escape' || code === 'KeyP' || code === 'Enter') resumeGame(); return }
     if (ov === 'map') { if (code === 'Escape' || code === 'KeyM' || code === 'Enter' || code === 'Space') closeMap(); return }
     if (ov === 'settings') { if (code === 'Escape' || code === 'Enter') closeSettings(); return }
@@ -2152,9 +2376,10 @@
       if (S.busy) return
       if (code === 'Escape' || code === 'KeyP') { openPause(); return }
       if (code === 'KeyE' || code === 'KeyF') { doInteract(); return }
-      if (code === 'Space' || code === 'KeyJ') { tryAttack(); return }
+      if (code === 'Space') { tryAttack(); return }
       if (code === 'KeyQ') { toggleVision(); return }
       if (code === 'KeyH') { usePotion(); return }
+      if (code === 'KeyJ') { openJournal(); return }
       if (code === 'KeyM') { openMap('play'); return }
       if (code === 'Enter' || code === 'NumpadEnter') { doInteract(); return }
     }
@@ -2221,6 +2446,9 @@
       else showTitle()
     })
     ui.btnSound.addEventListener('click', () => { unlockAudio(); toggleSound() })
+    ui.btnJournal.addEventListener('click', () => { unlockAudio(); openJournal() })
+    ui.jmClose.addEventListener('click', () => { sfx('ui'); closeJournal() })
+    ui.jmOk.addEventListener('click', () => { sfx('confirm'); closeJournal() })
     ui.btnMap.addEventListener('click', () => { unlockAudio(); if (S.screen === 'play' && !S.bossActive) openMap('play') })
     ui.btnPause.addEventListener('click', () => { unlockAudio(); sfx('ui'); if (S.screen === 'play') openPause() })
     // пауза
@@ -2297,7 +2525,7 @@
     return name
   }
   function updateCamera() {
-    const W = canvas.width, H = canvas.height
+    const W = view.w, H = view.h
     const mw = areaW(), mh = areaH()
     let cx, cy
     if (mw <= W) cx = (mw - W) / 2
@@ -2310,7 +2538,7 @@
     return cam
   }
   function drawTiles(g, ox, oy) {
-    const W = canvas.width, H = canvas.height
+    const W = view.w, H = view.h
     const cols = S.map.rows[0].length, rows = S.map.rows.length
     const tx0 = Math.max(0, Math.floor(ox / TILE))
     const ty0 = Math.max(0, Math.floor(oy / TILE))
@@ -2405,38 +2633,99 @@
     g.restore()
   }
 
+  const SMOKE_ARTS = new Set(['house_elder', 'shop_boris', 'workshop_gregor', 'tavern', 'house_small0', 'house_small1'])
+  const snapPx = (v) => Math.round(v * ZOOM) / ZOOM
+
+  function objMarker(o) {
+    const F = S.flags
+    if (F.chapterDone || S.bossActive) return null
+    if (o.id === 'coffeeMachine' && F.coffeeAsked && !F.coffeeMade && !F.coffeeDone) return '#8dffb0'
+    if (o.id === 'printer' && !F.printerFixed) return '#ffd43b'
+    if (o.id === 'coffeeMachine' && F.coffeeMade && !F.coffeeDone) return '#ffd43b'
+    return null
+  }
+
+  function drawHouseSmoke(g, x, y, seed) {
+    g.save()
+    for (let i = 0; i < 4; i++) {
+      const k = ((S.time * 0.22 + i * 0.25 + (seed % 7) * 0.13) % 1)
+      g.globalAlpha = (1 - k) * 0.32
+      g.fillStyle = '#f2f4ff'
+      const px = x + Math.sin(k * 6 + seed) * 3 + k * 7
+      const py = y - k * 24
+      g.beginPath(); g.arc(px, py, 1.8 + k * 3.4, 0, TAU); g.fill()
+    }
+    g.restore()
+  }
+
   function drawObj(g, o, ox, oy) {
     if (o.id === 'corruptGate') { drawCorruptGate(g, o, ox, oy); return }
     const art = objCurrentArt(o)
     if (!art) return
     const im = IMG.objs[art]
     if (!im) return
+    const dw = im.width / 2, dh = im.height / 2
     const bx = (o.tx + 0.5) * TILE, by = (o.ty + 0.5) * TILE
     let bob = 0
     const t = S.time
     if (o.art === 'memory_rift') bob = Math.sin(t * 3 + o.tx) * 1.4
     else if (o.art === 'crystal_glow' || o.art === 'item_herb') bob = Math.sin(t * 2.6 + o.tx * 1.3) * 1
     else if (o.art === 'item_mug' || o.art === 'item_dino' || o.art === 'item_file') bob = Math.sin(t * 2.2 + o.tx) * 0.7
+    else if (o.art === 'item_shard') bob = Math.sin(t * 3 + o.tx * 1.4) * 2.2
     else if (o.art === 'portal') bob = Math.sin(t * 2.2) * 1
+    else if (o.art === 'cat') bob = Math.sin(t * 2.4 + 1) * 0.5
     const cx = bx - ox, cy = by - oy
     // свечения
     if (o.art === 'portal') glow(g, cx, cy - 28 + bob, 46, '110,231,255', 0.32 + Math.sin(t * 5) * 0.06)
     else if (o.art === 'memory_rift') glow(g, cx, cy - 18 + bob, 30, '155,123,255', S.visionOn ? 0.55 : 0.36)
     else if (o.art === 'crystal_glow' || o.art === 'item_herb') glow(g, cx, cy - 14 + bob, 22, '141,255,176', S.visionOn ? 0.5 : 0.32)
     else if (o.art === 'crystal_corrupt' && o.id === 'corruptCrystal') glow(g, cx, cy - 16, 24, '255,107,203', 0.28)
-    else if (art === 'lab_pod_glow') glow(g, cx, cy - 22, 26, '110,231,255', 0.36)
+    else if (art === 'lab_pod_glow' || art === 'lab_tank') glow(g, cx, cy - dh * 0.55, 28, '110,231,255', 0.34)
+    else if (o.art === 'item_shard') glow(g, cx, cy - 12 + bob, 18, '140,235,255', 0.42 + Math.sin(t * 5 + o.tx) * 0.08)
+    else if (o.art === 'street_lamp' || o.art === 'floor_lamp') glow(g, cx, cy - dh + 14, 34, '255,214,120', 0.28 + Math.sin(t * 3 + o.tx) * 0.04)
+    else if (o.art === 'lantern_mine') glow(g, cx, cy - dh + 16, 30, '255,200,110', 0.30 + Math.sin(t * 4 + o.tx) * 0.05)
+    else if (o.art === 'mushrooms') glow(g, cx, cy - 8, 20, '120,255,170', 0.18 + Math.sin(t * 2.4 + o.tx) * 0.05)
+    else if (o.art === 'water_cooler') glow(g, cx, cy - dh + 14, 16, '110,220,255', 0.16)
+    else if (o.art === 'office_window') glow(g, cx, cy - dh * 0.5, 44, '255,210,140', 0.12)
+    else if (o.id === 'coffeeMachine') glow(g, cx, cy - dh * 0.7, 12, '255,170,90', 0.14)
     drawObjShadow(g, o, art, bx, by, ox, oy)
-    const dx = Math.round(cx - im.width / 2), dy = Math.round(cy - im.height + bob)
+    const dx = Math.round(cx - dw / 2), dy = Math.round(cy - dh + bob)
     if (o.flip) {
-      g.save(); g.translate(dx + im.width, dy); g.scale(-1, 1); g.drawImage(im, 0, 0); g.restore()
+      g.save(); g.translate(dx + dw, dy); g.scale(-1, 1); g.drawImage(im, 0, 0, dw, dh); g.restore()
     } else {
-      g.drawImage(im, dx, dy)
+      g.drawImage(im, dx, dy, dw, dh)
     }
+    // дым из труб и жизнь деревни
+    if (SMOKE_ARTS.has(o.art)) drawHouseSmoke(g, cx + dw * 0.26, cy - dh + 5, o.tx)
+    if (o.id === 'villageWell') {
+      g.save()
+      g.strokeStyle = 'rgba(200,244,255,0.55)'
+      for (let i = 0; i < 2; i++) {
+        const k = (t * 0.55 + i * 0.5) % 1
+        g.globalAlpha = (1 - k) * 0.55
+        g.lineWidth = 1
+        g.beginPath(); g.ellipse(cx, cy - dh * 0.52, 5 + k * 12, 2 + k * 4.4, 0, 0, TAU); g.stroke()
+      }
+      g.restore()
+    }
+    if (o.id === 'catKuzia') {
+      // сердечко после того, как кота погладили
+      if (S.flags.catPetted) {
+        g.save(); g.globalAlpha = 0.7 + Math.sin(t * 3) * 0.2
+        g.fillStyle = '#ff8fb8'
+        const hy = cy - dh - 6 + Math.sin(t * 2.4 + o.tx) * 1.5
+        g.beginPath(); g.arc(cx - 2.5, hy, 2.2, 0, TAU); g.arc(cx + 2.5, hy, 2.2, 0, TAU); g.fill()
+        g.beginPath(); g.moveTo(cx - 4.8, hy + 1.2); g.lineTo(cx, hy + 7); g.lineTo(cx + 4.8, hy + 1.2); g.fill()
+        g.restore()
+      }
+    }
+    const mk = objMarker(o)
+    if (mk) drawMarker(g, cx, cy - dh - 10, mk)
     // Столбы: цветные метки законов в режиме отладки
     if (o.pillar !== undefined && S.visionOn) {
       const law = LAW[o.pillar]
       const active = S.pillarSeq.includes(o.pillar)
-      const px = Math.round(cx), py = Math.round(cy - im.height - 9 + Math.sin(t * 4 + o.pillar) * 1.5)
+      const px = Math.round(cx), py = Math.round(cy - dh - 9 + Math.sin(t * 4 + o.pillar) * 1.5)
       glow(g, px, py, 16, o.pillar === 0 ? '255,107,203' : o.pillar === 1 ? '255,212,59' : '110,231,255', active ? 0.75 : 0.5)
       g.save()
       g.translate(px, py); g.rotate(Math.PI / 4)
@@ -2468,6 +2757,8 @@
   function npcMarker(n) {
     const F = S.flags
     if (F.chapterDone || S.bossActive) return null
+    if (n.id === 'igor' && S.area === 'office' && !F.portalOpen && F.coffeeAsked && !F.coffeeDone && (F.coffeeMade ? (S.inventory.coffee || 0) > 0 : true)) return F.coffeeMade ? '#ffd43b' : '#8dffb0'
+    if (n.id === 'sonya' && S.area === 'office' && !F.glitch && !F.talkSonya) return '#6ee7ff'
     if (n.id === 'edward') {
       if (!F.questSignal) return '#ffd43b'
       if (F.miraRescued && !F.gregorDone && !F.edwardToldRescue) return '#ffd43b'
@@ -2490,63 +2781,138 @@
     g.restore()
   }
 
+  function npcPos(n) {
+    const rt = S.npcAnim && S.npcAnim[n.id]
+    if (rt) return rt
+    return npcBase(n)
+  }
+  function initNpcAnim() {
+    S.npcAnim = {}
+    for (const n of S.map.npcs || []) {
+      const b = npcBase(n)
+      S.npcAnim[n.id] = { x: b.x, y: b.y, hx: b.x, hy: b.y, tx: b.x, ty: b.y, dir: 'down', wait: 0.8 + Math.random() * 2.2, moving: false, wander: n.wander || 0 }
+    }
+  }
+  function updateNpcs(dt) {
+    if (!S.map) return
+    for (const n of S.map.npcs || []) {
+      if (!n.wander || !npcVisible(n)) continue
+      const rt = S.npcAnim[n.id]
+      if (!rt) continue
+      if (rt.moving) {
+        const dx = rt.tx - rt.x, dy = rt.ty - rt.y
+        const d = Math.hypot(dx, dy)
+        const step = 17 * dt
+        if (d <= step || d < 0.5) { rt.x = rt.tx; rt.y = rt.ty; rt.moving = false; rt.wait = 1.4 + Math.random() * 2.8 }
+        else {
+          rt.x += dx / d * step; rt.y += dy / d * step
+          rt.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')
+        }
+      } else {
+        rt.wait -= dt
+        if (rt.wait <= 0) {
+          const a = Math.random() * TAU, r = 7 + Math.random() * (n.wander || 12)
+          const nx = rt.hx + Math.cos(a) * r, ny = rt.hy + Math.sin(a) * r * 0.7
+          if (!rectHitsSolid(nx - 5, ny - 4, nx + 5, ny + 3)) { rt.tx = nx; rt.ty = ny; rt.moving = true }
+          else rt.wait = 0.5
+        }
+      }
+    }
+  }
+
   function drawNpc(g, n, ox, oy) {
     const art = npcArt(n)
     const im = IMG.npcs[art]
     if (!im) return
-    const bx = (n.tx + 0.5) * TILE, by = (n.ty + 0.5) * TILE
-    const cx = bx - ox, cy = by - oy
-    shadow(g, cx, cy - 2, 11, 4)
-    g.drawImage(im, Math.round(cx - 16), Math.round(cy - 41.5), HERO_DW, HERO_DH)
+    const p = npcPos(n)
+    const rt = S.npcAnim && S.npcAnim[n.id]
+    const cx = p.x - ox, cy = p.y - oy
+    const bob = rt && rt.moving ? Math.abs(Math.sin(S.time * 9 + n.tx)) * 1.8 : Math.sin(S.time * 2.2 + n.tx * 1.7) * 0.6
+    shadow(g, cx, cy - 2, 12, 4.4)
+    const flip = rt && rt.dir === 'left'
+    const dx = snapPx(cx - 16), dy = snapPx(cy - 41.5 + bob)
+    if (flip) {
+      g.save(); g.translate(snapPx(cx + 16), 0); g.scale(-1, 1); g.drawImage(im, 0, dy, HERO_DW, HERO_DH); g.restore()
+    } else {
+      g.drawImage(im, dx, dy, HERO_DW, HERO_DH)
+    }
     const mark = npcMarker(n)
     if (mark) drawMarker(g, cx, cy - 52, mark)
   }
 
+  function heroSet() { return S.area === 'office' ? IMG.heroOffice : IMG.heroCoderia }
+
   function drawHero(g, ox, oy) {
+    const set = heroSet()
     const frame = S.moving ? (Math.floor(S.walkT * 8) % 2) : 0
-    const im = IMG.hero[`${S.dir}_${frame}`] || IMG.hero[`${S.dir}_0`]
+    const key = `${S.dir}_${frame}`
+    const im = set[key] || set[`${S.dir}_0`] || IMG.hero[key] || IMG.hero[`${S.dir}_0`]
     const cx = S.x - ox, cy = S.y - oy
+    const ringPal = S.area === 'office' ? '255,214,110' : '110,232,255'
+    // мягкий свет и заметное кольцо под ногами — героя всегда видно
+    glow(g, cx, cy - 22, 28, S.area === 'office' ? '255,236,180' : '150,240,255', 0.16)
+    g.save()
+    const pulse = 0.5 + Math.sin(S.time * 4) * 0.1
+    g.fillStyle = `rgba(${ringPal},0.10)`
+    g.beginPath(); g.ellipse(cx, cy - 1, 13, 4.8, 0, 0, TAU); g.fill()
+    g.strokeStyle = `rgba(${ringPal},${0.42 + 0.24 * pulse})`
+    g.lineWidth = 1.4
+    g.beginPath(); g.ellipse(cx, cy - 1, 14.5, 5.4, 0, 0, TAU); g.stroke()
+    g.restore()
     if (S.visionOn) glow(g, cx, cy - 18, 34, '110,231,255', 0.24)
-    shadow(g, cx, cy - 1, 11, 4)
+    shadow(g, cx, cy - 1, 12, 4.4)
     if (!im) return
     const lunge = S.attackT > 0 ? Math.sin((1 - clamp(S.attackT / 0.2, 0, 1)) * Math.PI) * 4 : 0
     const v = DIR_VEC[S.dir]
-    const dx = Math.round(cx - 16 + v[0] * lunge)
-    const dy = Math.round(cy - 41.5 + v[1] * lunge * 0.6)
+    const bob = S.moving ? 0 : Math.sin(S.time * 2.6) * 0.6
+    const dx = snapPx(cx - 16 + v[0] * lunge)
+    const dy = snapPx(cy - 41.5 + v[1] * lunge * 0.6 + bob)
     let alpha = 1
-    if (S.iframes > 0 && S.overlay !== 'dialogue' && Math.floor(S.iframes * 18) % 2 === 0) alpha = 0.4
+    if (S.iframes > 0 && S.overlay !== 'dialogue' && Math.floor(S.iframes * 18) % 2 === 0) alpha = 0.45
     g.save(); g.globalAlpha = alpha
     g.drawImage(im, dx, dy, HERO_DW, HERO_DH)
     g.restore()
-    if (S.attackT > 0) drawSlash(g, ox, oy)
+    if (S.attackT > 0) drawPulse(g, ox, oy)
   }
 
-  function drawSlash(g, ox, oy) {
+  function drawPulse(g, ox, oy) {
     const k = clamp(S.attackT / 0.2, 0, 1)
     const p = 1 - k
     const v = DIR_VEC[S.dir]
-    const cx = S.x + v[0] * 15 - ox
-    const cy = S.y - 12 + v[1] * 13 - oy
-    const base = Math.atan2(v[1], v[0])
+    const cx = S.x + v[0] * 13 - ox
+    const cy = S.y - 12 + v[1] * 11 - oy
+    const r = 7 + p * 11
     g.save()
-    g.lineCap = 'round'
     g.globalCompositeOperation = 'lighter'
+    glow(g, cx, cy, r + 10, '110,231,255', 0.32 * k)
+    g.globalAlpha = 0.9 * k
+    g.strokeStyle = '#c8f8ff'; g.lineWidth = 2.2
+    g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke()
+    g.globalAlpha = 0.55 * k
+    g.strokeStyle = '#6ee7ff'; g.lineWidth = 1.4
+    g.setLineDash([4, 4])
+    g.beginPath(); g.arc(cx, cy, Math.max(2, r - 5), 0, TAU); g.stroke()
+    g.setLineDash([])
     g.globalAlpha = 0.85 * k
-    g.strokeStyle = '#bfefff'
-    g.lineWidth = 3.5
-    g.beginPath(); g.arc(cx, cy, 14 + p * 4, base - 0.95, base + 0.95); g.stroke()
-    g.globalAlpha = 0.45 * k
-    g.strokeStyle = '#6ee7ff'
-    g.lineWidth = 6.5
-    g.beginPath(); g.arc(cx, cy, 11 + p * 4, base - 0.75, base + 0.75); g.stroke()
-    g.globalAlpha = 0.8 * k
-    g.fillStyle = '#fff'
-    for (let i = -1; i <= 1; i++) {
-      const a = base + i * 0.75
-      const r = 16 + p * 8
-      g.fillRect(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r) - 1, 2, 2)
+    g.fillStyle = '#fff6c8'
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + p * 2.2 + (S.dir === 'left' || S.dir === 'up' ? Math.PI : 0)
+      const rr = r + 2
+      g.fillRect(Math.round(cx + Math.cos(a) * rr) - 1, Math.round(cy + Math.sin(a) * rr) - 1, 2, 2)
     }
     g.restore()
+  }
+
+  function drawShardsIndicator(g, ox, oy) {
+    // тонкие лучики у ещё не собранных осколков, чтобы их было интересно искать
+    for (const o of S.map.objects) {
+      if (!/^shard/.test(o.id || '') || S.flags[o.id]) continue
+      const bx = (o.tx + 0.5) * TILE - ox, by = (o.ty + 0.5) * TILE - oy
+      g.save()
+      g.globalCompositeOperation = 'lighter'
+      glow(g, bx, by - 10, 14, '140,235,255', 0.16 + Math.sin(S.time * 3 + o.tx) * 0.05)
+      g.restore()
+    }
   }
 
   // ── Отрисовка: враги, босс, эффекты ──────────────────────────────────────
@@ -2677,13 +3043,138 @@
     g.restore()
   }
 
+  // ── Живой мир: атмосфера и частицы по локациям ───────────────────────────
+  function drawAmbient(g, ox, oy) {
+    if (!S.map || S.screen === 'title' || S.screen === 'intro' || S.screen === 'boot') return
+    const W = view.w, H = view.h, t = S.time, area = S.area
+    const rand = (i, seed) => { const v = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v) }
+    g.save()
+    drawShardsIndicator(g, ox, oy)
+    if (area === 'office') {
+      const grd = g.createLinearGradient(0, 0, W * 0.55, H * 0.85)
+      grd.addColorStop(0, 'rgba(255,222,156,0.12)'); grd.addColorStop(0.55, 'rgba(255,222,156,0.03)'); grd.addColorStop(1, 'rgba(255,222,156,0)')
+      g.fillStyle = grd; g.fillRect(0, 0, W, H)
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < 22; i++) {
+        const sx = ((rand(i, 1) * W + t * (4 + rand(i, 2) * 6)) % W + W) % W
+        const sy = ((rand(i, 3) * H + Math.sin(t * 0.7 + i) * 8 - t * 2) % H + H) % H
+        g.globalAlpha = 0.14 + 0.12 * Math.sin(t * 1.3 + i * 2.1)
+        g.fillStyle = i % 3 ? '#fff1c8' : '#ffe0a0'
+        g.beginPath(); g.arc(sx, sy, 0.7 + rand(i, 4) * 0.8, 0, TAU); g.fill()
+      }
+    } else if (area === 'forest') {
+      const grd = g.createLinearGradient(0, 0, 0, H)
+      grd.addColorStop(0, 'rgba(255,246,170,0.09)'); grd.addColorStop(0.5, 'rgba(140,255,190,0.02)'); grd.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = grd; g.fillRect(0, 0, W, H)
+      // светлячки
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < 16; i++) {
+        const sx = ((rand(i, 5) * W + Math.sin(t * 0.35 + i) * 28 + t * 4) % W + W) % W
+        const sy = ((rand(i, 6) * H + Math.cos(t * 0.5 + i * 2) * 14) % H + H) % H
+        const a = 0.35 + 0.35 * Math.sin(t * 2.2 + i * 1.9)
+        glow(g, sx, sy, 8, '255,244,150', Math.max(0, a) * 0.7)
+        g.globalAlpha = Math.max(0, a)
+        g.fillStyle = '#fff8c8'
+        g.beginPath(); g.arc(sx, sy, 1.1, 0, TAU); g.fill()
+      }
+      // падающие листья
+      g.globalCompositeOperation = 'source-over'
+      for (let i = 0; i < 9; i++) {
+        const sx = ((rand(i, 7) * W + t * (6 + rand(i, 8) * 8)) % W + W) % W
+        const sy = ((rand(i, 9) * H + t * (10 + rand(i, 10) * 10)) % H + H) % H
+        g.save(); g.translate(sx, sy); g.rotate(t * 1.6 + i)
+        g.globalAlpha = 0.6
+        g.fillStyle = i % 2 ? '#a8e070' : '#ffd474'
+        g.fillRect(-2, -1, 4, 2); g.fillRect(-1, -2, 2, 1)
+        g.restore()
+      }
+    } else if (area === 'village') {
+      const grd = g.createLinearGradient(0, 0, 0, H)
+      grd.addColorStop(0, 'rgba(255,236,170,0.10)'); grd.addColorStop(0.6, 'rgba(255,236,170,0.01)'); grd.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = grd; g.fillRect(0, 0, W, H)
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < 16; i++) {
+        const sx = ((rand(i, 11) * W + Math.sin(t * 0.6 + i) * 12 + t * 5) % W + W) % W
+        const sy = ((rand(i, 12) * H + Math.cos(t * 0.5 + i * 1.7) * 8) % H + H) % H
+        g.globalAlpha = 0.25 + 0.2 * Math.sin(t * 1.8 + i)
+        g.fillStyle = i % 2 ? '#fff4c2' : '#ffe08a'
+        g.beginPath(); g.arc(sx, sy, 0.9, 0, TAU); g.fill()
+      }
+      g.globalCompositeOperation = 'source-over'
+      // бабочки
+      const cols = ['255,150,196', '255,220,110', '140,220,255', '190,150,255']
+      for (let i = 0; i < 5; i++) {
+        const sx = ((rand(i, 13) * W + Math.sin(t * 0.8 + i * 2) * 34 + t * 11) % W + W) % W
+        const sy = ((rand(i, 14) * H * 0.8 + Math.cos(t * 1.1 + i) * 20 + Math.sin(t * 2.3 + i) * 6) % H + H) % H
+        const flap = Math.abs(Math.sin(t * 9 + i * 1.4))
+        g.save(); g.translate(sx, sy); g.rotate(Math.sin(t * 0.9 + i) * 0.4)
+        g.fillStyle = `rgba(${cols[i % 4]},0.85)`
+        g.beginPath(); g.ellipse(-3.2 * flap - 1, 0, 3.4 * flap + 1.2, 2.4, 0, 0, TAU); g.fill()
+        g.beginPath(); g.ellipse(3.2 * flap + 1, 0, 3.4 * flap + 1.2, 2.4, 0, 0, TAU); g.fill()
+        g.fillStyle = 'rgba(60,50,80,0.8)'
+        g.fillRect(-0.7, -1.8, 1.4, 3.6)
+        g.restore()
+      }
+    } else if (area === 'corrupted') {
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < 16; i++) {
+        const seed = Math.floor(t * (3 + i % 4)) + i * 31
+        const sx = rand(seed, 21) * W, sy = rand(seed, 22) * H
+        const len = 4 + rand(seed, 23) * 18
+        g.globalAlpha = 0.18 + 0.28 * rand(seed, 24)
+        g.fillStyle = i % 3 === 0 ? '#ff85d4' : i % 3 === 1 ? '#8fe6ff' : '#b89cff'
+        if (i % 2) g.fillRect(sx, sy, len, 1.2)
+        else g.fillRect(sx, sy, 1.2, len)
+      }
+    } else if (area === 'mine') {
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < 20; i++) {
+        const sx = ((rand(i, 31) * W + Math.sin(t * 0.4 + i) * 10 + t * 2) % W + W) % W
+        const sy = ((rand(i, 32) * H - t * (2 + rand(i, 33) * 4)) % H + H) % H
+        g.globalAlpha = 0.10 + 0.12 * Math.sin(t * 1.2 + i * 1.7)
+        g.fillStyle = i % 4 === 0 ? '#ffd090' : '#cfd6f2'
+        g.beginPath(); g.arc(sx, sy, 0.9 + rand(i, 34), 0, TAU); g.fill()
+      }
+    } else if (area === 'lab') {
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < 16; i++) {
+        const sx = ((rand(i, 41) * W + Math.sin(t * 0.5 + i) * 8) % W + W) % W
+        const sy = ((rand(i, 42) * H - t * (7 + rand(i, 43) * 9)) % H + H) % H
+        g.globalAlpha = 0.15 + 0.15 * Math.sin(t * 2 + i)
+        g.strokeStyle = i % 3 === 0 ? '#c8a8ff' : '#8feaff'
+        g.lineWidth = 1
+        g.beginPath(); g.arc(sx, sy, 1.2 + rand(i, 44) * 2, 0, TAU); g.stroke()
+      }
+      g.globalCompositeOperation = 'source-over'
+      g.globalAlpha = 0.05
+      g.fillStyle = '#9fe8ff'
+      for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 1)
+    } else if (area === 'arena') {
+      const grd = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * 0.62)
+      grd.addColorStop(0, 'rgba(255,120,210,0.05)'); grd.addColorStop(1, 'rgba(120,70,255,0.10)')
+      g.fillStyle = grd; g.fillRect(0, 0, W, H)
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < 22; i++) {
+        const sx = ((rand(i, 51) * W + Math.sin(t * 0.7 + i) * 12) % W + W) % W
+        const sy = ((rand(i, 52) * H - t * (5 + rand(i, 53) * 8)) % H + H) % H
+        const a = 0.20 + 0.25 * Math.sin(t * 2.4 + i * 1.3)
+        g.globalAlpha = Math.max(0, a)
+        g.fillStyle = i % 2 ? '#ff8fe0' : '#9b7bff'
+        g.beginPath(); g.arc(sx, sy, 1 + rand(i, 54) * 1.2, 0, TAU); g.fill()
+      }
+    }
+    g.restore()
+  }
+
   // ── Главный рендер ────────────────────────────────────────────────────────
   function render() {
     const g = ctx
     if (!g) return
-    const W = canvas.width, H = canvas.height
+    const W = view.w, H = view.h
+    g.setTransform(ZOOM, 0, 0, ZOOM, 0, 0)
+    g.globalAlpha = 1
     g.imageSmoothingEnabled = false
-    g.fillStyle = '#05070f'
+    g.fillStyle = '#0a1024'
     g.fillRect(0, 0, W, H)
     if (!S.map || !assetsReady) return
     updateCamera()
@@ -2727,6 +3218,7 @@
       drawShots(g, ox, oy)
     }
     drawParticles(g, ox, oy)
+    drawAmbient(g, ox, oy)
 
     // лёгкая тонировка в режиме отладки
     if (S.visionOn && S.screen === 'play') {
@@ -2741,7 +3233,11 @@
   window.__coderia = {
     get state() { return snapshot() },
     get pos() { return { x: S.x, y: S.y, dir: S.dir } },
-    get cam() { return { x: cam.x, y: cam.y, w: canvas.width, h: canvas.height } },
+    get cam() { return { x: cam.x, y: cam.y, w: view.w, h: view.h, zoom: ZOOM } },
+    get outfit() { return S.area === 'office' ? 'office' : 'coderia' },
+    get journalOpen() { return S.overlay === 'journal' },
+    get term() { return S.term ? { done: S.term.done, idx: S.term.idx, total: S.term.lines.length, title: S.term.title } : null },
+    npcPos(id) { const rt = S.npcAnim && S.npcAnim[id]; return rt ? { x: Math.round(rt.x), y: Math.round(rt.y) } : null },
     get flags() { return Object.assign({}, S.flags) },
     get inventory() { return Object.assign({}, S.inventory) },
     get boss() { return S.boss ? { hp: S.boss.hp, phase: S.boss.phase, introDone: S.boss.introDone, cores: S.boss.cores.map((c) => ({ x: c.x, y: c.y, cd: c.cd })) } : null },

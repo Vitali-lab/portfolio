@@ -555,6 +555,7 @@ let scIframe: HTMLIFrameElement | null = null
 let scWidgetInstances = 0
 let scProgressEmitAt = 0
 let scPendingPlay = false
+let scStopGuard = 0
 
 function emit() {
   for (const listener of listeners) {
@@ -913,6 +914,7 @@ export function ensureSoundCloud(): Promise<void> {
       }
       bind('READY', ready)
       bind('PLAY', () => {
+        if (Date.now() < scStopGuard) return
         setSoundCloud({ isPlaying: true, status: 'playing', error: null })
         void syncSoundCloudCurrent(false)
       })
@@ -924,6 +926,7 @@ export function ensureSoundCloud(): Promise<void> {
         })
       })
       bind('PLAY_PROGRESS', (event) => {
+        if (Date.now() < scStopGuard) return
         const data = event && typeof event === 'object' ? event as { currentPosition?: unknown; relativePosition?: unknown } : {}
         const pos = Number(data.currentPosition ?? data.relativePosition)
         if (!Number.isFinite(pos) || pos < 0) return
@@ -975,6 +978,7 @@ export function ensureSoundCloud(): Promise<void> {
 function soundCloudTogglePlay() {
   if (state.source !== 'soundcloud') return
   if (!state.soundcloud.available) return
+  scStopGuard = 0
   if (!state.soundcloud.ready || !scWidget) {
     scPendingPlay = !state.soundcloud.isPlaying
     setSoundCloud({ loading: true, status: 'loading', error: null })
@@ -990,6 +994,43 @@ function soundCloudTogglePlay() {
       setSoundCloud({ isPlaying: false, status: 'error', error: 'SoundCloud не смог запустить трек' })
     }
   }
+}
+
+export function retrySoundCloud(): Promise<void> {
+  if (!state.soundcloud.available) return Promise.resolve()
+  scInitPromise = null
+  scPendingPlay = false
+  try { scIframe?.remove() } catch {}
+  scIframe = null
+  scWidget = null
+  setSoundCloud({
+    ready: false,
+    loading: true,
+    error: null,
+    status: 'loading',
+    isPlaying: false,
+    currentTime: 0,
+    duration: 0,
+    tracks: [],
+    trackCount: 0,
+    currentIndex: 0,
+    artwork: null,
+  })
+  return ensureSoundCloud()
+}
+
+export function stopMusic(): void {
+  if (state.source === 'soundcloud') {
+    // Pause + rewind; ignore trailing widget progress events for a beat so the
+    // mini player cannot flip back to «playing» while stopping.
+    scStopGuard = Date.now() + 1000
+    try { scWidget?.pause() } catch {}
+    try { scWidget?.seekTo(0) } catch {}
+    setSoundCloud({ currentTime: 0, isPlaying: false, status: 'paused', error: null })
+    return
+  }
+  pauseMusic()
+  void seekTo(0)
 }
 
 export function selectSource(next: MusicSource): void {
@@ -1220,10 +1261,10 @@ if (typeof window !== 'undefined') {
     selectPlaylist,
     selectTrack,
     selectSource,
+    retrySoundCloud,
+    stopMusic,
   }
-  if (state.source === 'soundcloud' && state.soundcloud.available) {
-    window.setTimeout(() => {
-      if (state.source === 'soundcloud') void ensureSoundCloud()
-    }, 350)
-  }
+  // SoundCloud is initialized lazily when the MUSIC app opens (or on Play),
+  // never on page load: visitors who don't open music make no requests to
+  // SoundCloud and get no third-party iframe.
 }

@@ -15,7 +15,10 @@ import { PANEL_OPTICS, SOFT_OPTICS } from './glass-optics'
 import { MascotDock } from './MascotDock'
 import { ChatApp, PhoneHome, type GameId } from './PhoneHome'
 import { MusicApp } from './MusicApp'
+import { DevFeedApp } from './DevFeedApp'
+import { NowPlaying } from './NowPlaying'
 import { PortfolioPage } from './PortfolioPage'
+import { UniverseGlyph } from './UniverseGlyph'
 import { WeatherEffects } from './WeatherEffects'
 import { COUNT, SECTIONS, type SectionId } from './portfolio-data'
 
@@ -97,7 +100,7 @@ const nextIcon = (
   </svg>
 )
 
-const DURATION = 580
+const DURATION = 600
 const SWIPE_THRESHOLD = 56
 /** Slide text fades out and drifts (percent of slide width) before its slide
  *  reaches the panel edge, so large titles never look cut off at the border. */
@@ -171,6 +174,27 @@ function appClip(rect: DOMRect, radius: number) {
 }
 
 /** The page sheet starts as the exact menu slab and unfolds to the full viewport. */
+/** Each section opens from its own starting silhouette (shape + motion differ). */
+function sectionOpenClip(id: SectionId, panel: HTMLElement | null): string {
+  switch (id) {
+    case 'projects':
+      // blueprint sheet unrolls from the left
+      return 'inset(7% 78% 7% 4% round 34px)'
+    case 'background':
+      // timeline climbs up from the bottom edge
+      return 'inset(78% 8% 4% 8% round 34px)'
+    case 'stack':
+      // layers open from a centred horizontal band
+      return 'inset(43% 8% 43% 8% round 999px)'
+    case 'blog':
+      // editorial spread unfolds from a central vertical seam
+      return 'inset(5% 49% 5% 49% round 34px)'
+    case 'about':
+    default:
+      return slabClip(panel)
+  }
+}
+
 function slabClip(panel: HTMLElement | null) {
   if (!panel) return 'inset(0 0 0 0 round 0px)'
   const rect = panel.getBoundingClientRect()
@@ -218,6 +242,8 @@ export function PortfolioMenu() {
   const [chatShown, setChatShown] = useState(false)
   const [musicOpen, setMusicOpen] = useState(false)
   const [musicShown, setMusicShown] = useState(false)
+  const [devfeedOpen, setDevfeedOpen] = useState(false)
+  const [devfeedShown, setDevfeedShown] = useState(false)
 
   const animating = useRef(false)
   const suppressClick = useRef(false)
@@ -240,19 +266,23 @@ export function PortfolioMenu() {
   const gameLayerRef = useRef<HTMLDivElement>(null)
   const chatLayerRef = useRef<HTMLDivElement>(null)
   const musicLayerRef = useRef<HTMLDivElement>(null)
+  const devfeedLayerRef = useRef<HTMLDivElement>(null)
   const gameFrameRef = useRef<HTMLIFrameElement>(null)
   const gameOriginRef = useRef<DOMRect | null>(null)
   const chatOriginRef = useRef<DOMRect | null>(null)
   const musicOriginRef = useRef<DOMRect | null>(null)
+  const devfeedOriginRef = useRef<DOMRect | null>(null)
   const gameClipRaf = useRef<number | null>(null)
   const chatClipRaf = useRef<number | null>(null)
   const musicClipRaf = useRef<number | null>(null)
+  const devfeedClipRaf = useRef<number | null>(null)
   const gameOpenTimer = useRef<number | null>(null)
   const gameLeaveTimer = useRef<number | null>(null)
   const phoneOpenTimer = useRef<number | null>(null)
   const phoneLeaveTimer = useRef<number | null>(null)
   const chatLeaveTimer = useRef<number | null>(null)
   const musicLeaveTimer = useRef<number | null>(null)
+  const devfeedLeaveTimer = useRef<number | null>(null)
 
   const clearTimers = () => {
     if (settleTimer.current) { window.clearTimeout(settleTimer.current); settleTimer.current = null }
@@ -271,6 +301,7 @@ export function PortfolioMenu() {
     if (phoneLeaveTimer.current) { window.clearTimeout(phoneLeaveTimer.current); phoneLeaveTimer.current = null }
     if (chatLeaveTimer.current) { window.clearTimeout(chatLeaveTimer.current); chatLeaveTimer.current = null }
     if (musicLeaveTimer.current) { window.clearTimeout(musicLeaveTimer.current); musicLeaveTimer.current = null }
+    if (devfeedLeaveTimer.current) { window.clearTimeout(devfeedLeaveTimer.current); devfeedLeaveTimer.current = null }
   }
 
   useEffect(() => {
@@ -324,7 +355,7 @@ export function PortfolioMenu() {
       layerAnimated.current = true
       if (reduce) { layer.style.clipPath = ''; return }
       layer.style.transition = 'none'
-      layer.style.clipPath = slabClip(panelRef.current)
+      layer.style.clipPath = sectionOpenClip(page, panelRef.current)
       void layer.offsetWidth
       raf.current = window.requestAnimationFrame(() => {
         layer.style.transition = ''
@@ -620,7 +651,7 @@ export function PortfolioMenu() {
   }, [gameOpen])
 
   const openChat = useCallback((origin?: DOMRect) => {
-    if (!phoneOpen || gameOpen || chatOpen || musicOpen) return
+    if (!phoneOpen || gameOpen || chatOpen || musicOpen || devfeedOpen) return
     reportVitaliAction('app', 'chat')
     const reduce = prefersReducedMotion()
     chatOriginRef.current = origin ?? null
@@ -628,7 +659,7 @@ export function PortfolioMenu() {
     setChatOpen(true)
     if (chatLeaveTimer.current) { window.clearTimeout(chatLeaveTimer.current); chatLeaveTimer.current = null }
     if (reduce) setChatShown(true)
-  }, [phoneOpen, gameOpen, chatOpen, musicOpen])
+  }, [phoneOpen, gameOpen, chatOpen, musicOpen, devfeedOpen])
 
   const closeChat = useCallback(() => {
     if (!chatOpen) return
@@ -641,7 +672,7 @@ export function PortfolioMenu() {
   }, [chatOpen])
 
   const openMusic = useCallback((origin?: DOMRect) => {
-    if (!phoneOpen || gameOpen || chatOpen || musicOpen) return
+    if (!phoneOpen || gameOpen || chatOpen || musicOpen || devfeedOpen) return
     reportVitaliAction('app', 'music')
     const reduce = prefersReducedMotion()
     musicOriginRef.current = origin ?? null
@@ -649,7 +680,7 @@ export function PortfolioMenu() {
     setMusicOpen(true)
     if (musicLeaveTimer.current) { window.clearTimeout(musicLeaveTimer.current); musicLeaveTimer.current = null }
     if (reduce) setMusicShown(true)
-  }, [phoneOpen, gameOpen, chatOpen, musicOpen])
+  }, [phoneOpen, gameOpen, chatOpen, musicOpen, devfeedOpen])
 
   const closeMusic = useCallback(() => {
     if (!musicOpen) return
@@ -661,11 +692,33 @@ export function PortfolioMenu() {
     }, prefersReducedMotion() ? 40 : CHAT_LEAVE_MS)
   }, [musicOpen])
 
+  const openDevFeed = useCallback((origin?: DOMRect) => {
+    if (!phoneOpen || gameOpen || chatOpen || musicOpen || devfeedOpen) return
+    reportVitaliAction('app', 'devfeed')
+    const reduce = prefersReducedMotion()
+    devfeedOriginRef.current = origin ?? null
+    setDevfeedShown(true)
+    setDevfeedOpen(true)
+    if (devfeedLeaveTimer.current) { window.clearTimeout(devfeedLeaveTimer.current); devfeedLeaveTimer.current = null }
+    if (reduce) setDevfeedShown(true)
+  }, [phoneOpen, gameOpen, chatOpen, musicOpen, devfeedOpen])
+
+  const closeDevFeed = useCallback(() => {
+    if (!devfeedOpen) return
+    setDevfeedOpen(false)
+    if (devfeedLeaveTimer.current) window.clearTimeout(devfeedLeaveTimer.current)
+    devfeedLeaveTimer.current = window.setTimeout(() => {
+      devfeedLeaveTimer.current = null
+      setDevfeedShown(false)
+    }, prefersReducedMotion() ? 40 : CHAT_LEAVE_MS)
+  }, [devfeedOpen])
+
   const closePhoneMenu = useCallback(() => {
     if (!phoneOpen) return
     clearPhoneTimers()
     if (chatOpen) { setChatOpen(false); setChatShown(false) }
     if (musicOpen) { setMusicOpen(false); setMusicShown(false) }
+    if (devfeedOpen) { setDevfeedOpen(false); setDevfeedShown(false) }
     setPhoneOpen(false)
     // Hero pulls the camera straight back out of the phone; the DOM home screen fades
     // quickly so the 3D phone screen dives back to the mascot.
@@ -676,7 +729,7 @@ export function PortfolioMenu() {
       setPhoneSettled(false)
       setPhonePreload(false)
     }, prefersReducedMotion() ? 60 : PHONE_LEAVE_MS)
-  }, [phoneOpen, chatOpen, musicOpen])
+  }, [phoneOpen, chatOpen, musicOpen, devfeedOpen])
 
   const openPhoneMenu = useCallback(() => {
     if (page || pageShown || gameOpen || gameShown || phoneOpen) return
@@ -685,6 +738,8 @@ export function PortfolioMenu() {
     setChatShown(false)
     setMusicOpen(false)
     setMusicShown(false)
+    setDevfeedOpen(false)
+    setDevfeedShown(false)
     setPhoneSettled(false)
     setPhonePreload(false)
     setPhoneShown(true)
@@ -798,6 +853,35 @@ export function PortfolioMenu() {
     }
   }, [musicOpen, musicShown])
 
+  // DEV FEED uses the same icon-to-full-screen zoom inside the phone menu.
+  useLayoutEffect(() => {
+    const layer = devfeedLayerRef.current
+    if (!layer) return
+    if (devfeedClipRaf.current) { window.cancelAnimationFrame(devfeedClipRaf.current); devfeedClipRaf.current = null }
+    const reduce = prefersReducedMotion()
+    const origin = devfeedOriginRef.current
+    if (devfeedOpen && devfeedShown) {
+      if (reduce || !origin) {
+        layer.style.transition = ''
+        layer.style.clipPath = ''
+        return
+      }
+      layer.style.transition = 'none'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+      void layer.offsetWidth
+      devfeedClipRaf.current = window.requestAnimationFrame(() => {
+        devfeedClipRaf.current = null
+        layer.style.transition = 'clip-path 520ms cubic-bezier(0.32, 0.72, 0, 1)'
+        layer.style.clipPath = 'inset(0px 0px 0px 0px round 0px)'
+      })
+      return
+    }
+    if (!devfeedOpen && devfeedShown && origin && !reduce) {
+      layer.style.transition = 'clip-path 380ms cubic-bezier(0.32, 0, 0.67, 0)'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+    }
+  }, [devfeedOpen, devfeedShown])
+
   useEffect(() => {
     if (!gameOpen) return
     const onMessage = (event: MessageEvent) => {
@@ -832,6 +916,13 @@ export function PortfolioMenu() {
         }
         return
       }
+      if (devfeedOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          closeDevFeed()
+        }
+        return
+      }
       if (phoneOpen) {
         if (event.key === 'Escape') {
           event.preventDefault()
@@ -856,7 +947,7 @@ export function PortfolioMenu() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [chatOpen, closeChat, closeGame, closeMusic, closePhoneMenu, closeSection, gameOpen, gameShown, goNext, goPrev, musicOpen, page, phoneOpen, phoneShown])
+  }, [chatOpen, closeChat, closeDevFeed, closeGame, closeMusic, closePhoneMenu, closeSection, devfeedOpen, gameOpen, gameShown, goNext, goPrev, musicOpen, page, phoneOpen, phoneShown])
 
   // Auto-advance the carousel while the menu is open; pause while dragging, on a hidden tab or with reduced motion.
   useEffect(() => {
@@ -915,10 +1006,14 @@ export function PortfolioMenu() {
     const dist = Math.abs(d)
     const t = Math.min(1, Math.max(0, (CONTENT_FADE_END - dist) / (CONTENT_FADE_END - CONTENT_FADE_START)))
     const opacity = t * t * (3 - 2 * t)
+    // Incoming copy settles from slightly low and small, outgoing dissolves
+    // quickly: reads as a depth shift instead of text flying across the panel.
+    const lift = (1 - opacity) * 12
+    const scale = 0.972 + 0.028 * opacity
     return {
       style: {
         opacity,
-        transform: `translate3d(${(-d * CONTENT_PARALLAX).toFixed(2)}%, 0, 0)`,
+        transform: `translate3d(${(-d * CONTENT_PARALLAX).toFixed(2)}%, ${lift.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`,
       },
       show: opacity > 0.5,
     }
@@ -949,13 +1044,18 @@ export function PortfolioMenu() {
   const overlayCovering = isPage || isClosing || gameShown || phoneShown
 
   return (
-    <div className={`portfolio-ui${morphText ? ' is-morphing' : ''}${overlayCovering ? ' is-page-mode' : ''}${gameShown ? ' is-game-mode' : ''}${phoneShown ? ' is-phone-menu-mode' : ''}`}>
+    <div className={`portfolio-ui${morphText ? ' is-morphing' : ''}${overlayCovering ? ' is-page-mode' : ''}${gameShown ? ' is-game-mode' : ''}${phoneShown ? ' is-phone-menu-mode' : ''}${snap ? ' is-snap-reset' : ''}`} data-universe={SECTIONS[index].id}>
       <div aria-hidden="true" className="portfolio-backdrop">
         <span className="portfolio-dots" />
         <span className="portfolio-social-dots" />
       </div>
 
       <WeatherEffects />
+      <div
+        key={`universe-${SECTIONS[index].id}`}
+        className="portfolio-universe-field"
+        aria-hidden="true"
+      />
 
       <div className="portfolio-slab">
         <section
@@ -981,6 +1081,7 @@ export function PortfolioMenu() {
             optics={PANEL_OPTICS}
             except="#stage"
           />
+          <span key={`beacon-${index}`} className="portfolio-slide-beacon" aria-hidden="true" />
 
           <div
             className="portfolio-menu-layer"
@@ -1009,12 +1110,14 @@ export function PortfolioMenu() {
                     <article
                       key={`${section.id}-${slot}`}
                       className="portfolio-slide"
+                      data-universe={section.id}
                       data-offset={offset}
                       aria-hidden={hidden ? 'true' : undefined}
                       aria-label={clone ? undefined : `${section.label}, ${slideIndex + 1} из ${COUNT}`}
                       style={{ '--offset': offset } as CSSProperties}
                     >
                       <div className="portfolio-slide__content" data-show={content.show ? 'true' : 'false'} style={content.style}>
+                        <UniverseGlyph id={section.id} className="universe-glyph--slide" />
                         <h2 className="portfolio-slide__title">{section.label}</h2>
                         <p className="portfolio-slide__body">{section.body}</p>
                       </div>
@@ -1080,6 +1183,8 @@ export function PortfolioMenu() {
         ))}
       </div>
 
+      <NowPlaying hidden={overlayCovering || phoneOpen || phoneShown} />
+
       {pageShownSection && (
         <div
           ref={layerRef}
@@ -1100,7 +1205,7 @@ export function PortfolioMenu() {
 
       {(phoneShown || phonePreload) && (
         <div
-          className={`phone-menu-layer${phoneOpen ? ' is-open' : phoneShown ? ' is-closing' : ' is-preload'}${phoneSettled ? ' is-settled' : ''}${gameOpen || chatOpen || musicOpen ? ' is-app-open' : ''}`}
+          className={`phone-menu-layer${phoneOpen ? ' is-open' : phoneShown ? ' is-closing' : ' is-preload'}${phoneSettled ? ' is-settled' : ''}${gameOpen || chatOpen || musicOpen || devfeedOpen ? ' is-app-open' : ''}`}
           role={phoneOpen ? 'dialog' : undefined}
           aria-modal={phoneOpen ? 'true' : undefined}
           aria-label="Телефон"
@@ -1112,6 +1217,7 @@ export function PortfolioMenu() {
             onGame={openGame}
             onChat={openChat}
             onMusic={openMusic}
+            onDevFeed={openDevFeed}
           />
           {chatShown && (
             <div
@@ -1133,6 +1239,17 @@ export function PortfolioMenu() {
               aria-label="MUSIC"
             >
               <MusicApp onBack={closeMusic} />
+            </div>
+          )}
+          {devfeedShown && (
+            <div
+              ref={devfeedLayerRef}
+              className={`phone-app-sheet phone-devfeed-app${devfeedOpen ? ' is-open' : ' is-closing'}`}
+              role="dialog"
+              aria-modal="true"
+              aria-label="DEV FEED"
+            >
+              <DevFeedApp onBack={closeDevFeed} />
             </div>
           )}
         </div>

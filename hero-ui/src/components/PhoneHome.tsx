@@ -21,7 +21,6 @@ import {
   type WeatherCity,
   type WeatherState,
 } from '../lib/weather'
-import { NowPlayingWidget } from './NowPlaying'
 import {
   CHAT_MAX_HISTORY,
   CHAT_MAX_MESSAGE_CHARS,
@@ -62,10 +61,17 @@ const musicIcon = (
   </svg>
 )
 
-type HomeAppId = 'bagmen' | 'kosmo' | 'coderia' | 'chat' | 'music'
+const devFeedIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.2" y="5" width="17.6" height="14" rx="4" />
+    <path d="M10.2 9.3v5.4l4.8-2.7-4.8-2.7Z" fill="currentColor" stroke="none" />
+  </svg>
+)
+
+type HomeAppId = 'bagmen' | 'kosmo' | 'coderia' | 'chat' | 'music' | 'devfeed'
 type ExtraWidgetId = 'weather' | 'battery' | 'note'
 
-const HOME_APPS: HomeAppId[] = ['bagmen', 'kosmo', 'coderia', 'chat', 'music']
+const HOME_APPS: HomeAppId[] = ['bagmen', 'kosmo', 'coderia', 'chat', 'music', 'devfeed']
 const EXTRA_WIDGET_IDS: ExtraWidgetId[] = ['weather', 'battery', 'note']
 const HOME_ORDER_KEY = 'vitaly-phone-apps-v1'
 const HOME_WIDGETS_KEY = 'vitaly-phone-widgets-v1'
@@ -83,6 +89,7 @@ const SHAKE_LINES: Record<HomeAppId, string> = {
   coderia: 'Тише! Пиксели рассыпаются, а Бит ещё не проснулся 🕹️',
   chat: 'Сообщения перемешались… но я всё видел 🙂',
   music: 'Тише! Пластинка сейчас поедет, а я ещё не допел 🎧',
+  devfeed: 'Осторожно! Лента сейчас перемотается на случайный ролик 🎬',
 }
 
 function loadHomeOrder(): HomeAppId[] {
@@ -210,6 +217,7 @@ type PhoneHomeProps = {
   onGame: (gameId: GameId, origin: DOMRect) => void
   onChat: (origin: DOMRect) => void
   onMusic: (origin: DOMRect) => void
+  onDevFeed: (origin: DOMRect) => void
 }
 
 type DragState = {
@@ -233,7 +241,7 @@ type DragState = {
  * (home + widget gallery), live clock/calendar widgets, addable extra widgets,
  * long-press icon jiggle/reorder with a playful shake reaction.
  */
-export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
+export function PhoneHome({ onBack, onGame, onChat, onMusic, onDevFeed }: PhoneHomeProps) {
   const now = useClock()
   const date = formatDate(now)
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
@@ -571,6 +579,7 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
     else if (id === 'kosmo') onGame('kosmo', tileRect(event))
     else if (id === 'coderia') onGame('coderia', tileRect(event))
     else if (id === 'music') onMusic(tileRect(event))
+    else if (id === 'devfeed') onDevFeed(tileRect(event))
     else onChat(tileRect(event))
   }
 
@@ -591,8 +600,8 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
       `phone-app phone-app--${id === 'bagmen' ? 'game' : id}` +
       (editing ? ' is-jiggling' : '') +
       (dropTarget === id ? ' is-drop-target' : '')
-    const label = id === 'bagmen' ? 'Багмен' : id === 'kosmo' ? 'Космобаг' : id === 'coderia' ? 'Кодерия' : id === 'music' ? 'MUSIC' : 'Чат'
-    const aria = id === 'bagmen' ? 'Багмен — открыть игру' : id === 'kosmo' ? 'Космобаг — открыть игру' : id === 'coderia' ? 'Кодерия — открыть игру «За пределами кода»' : id === 'music' ? 'MUSIC — открыть плеер' : 'Чат — открыть приложение'
+    const label = id === 'bagmen' ? 'Багмен' : id === 'kosmo' ? 'Космобаг' : id === 'coderia' ? 'Кодерия' : id === 'music' ? 'MUSIC' : id === 'devfeed' ? 'DEV FEED' : 'Чат'
+    const aria = id === 'bagmen' ? 'Багмен — открыть игру' : id === 'kosmo' ? 'Космобаг — открыть игру' : id === 'coderia' ? 'Кодерия — открыть игру «За пределами кода»' : id === 'music' ? 'MUSIC — открыть плеер' : id === 'devfeed' ? 'DEV FEED — открыть видеоленту' : 'Чат — открыть приложение'
     return (
       <button
         key={id}
@@ -614,6 +623,7 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
           {id === 'coderia' && <img src="./coderia/assets/gemini/ui/icon.png" alt="" width={256} height={256} draggable={false} />}
           {id === 'chat' && chatIcon}
           {id === 'music' && musicIcon}
+          {id === 'devfeed' && devFeedIcon}
         </span>
         <span className="phone-app__label">{label}</span>
       </button>
@@ -701,11 +711,8 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
               {addedWidgets.map(renderExtraWidget)}
             </div>
 
-            <div className="phone-home__right">
-              <NowPlayingWidget />
-              <div className={`phone-home__apps${editing ? ' is-editing' : ''}`} role="group" aria-label="Приложения">
-                {order.map(renderApp)}
-              </div>
+            <div className={`phone-home__apps${editing ? ' is-editing' : ''}`} role="group" aria-label="Приложения">
+              {order.map(renderApp)}
             </div>
           </div>
         </section>

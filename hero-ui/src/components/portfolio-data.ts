@@ -1,4 +1,4 @@
-export type SectionId = 'about' | 'projects' | 'background' | 'stack'
+export type SectionId = 'about' | 'projects' | 'background' | 'stack' | 'blog'
 
 export type Section = {
   id: SectionId
@@ -26,6 +26,11 @@ export const SECTIONS: Section[] = [
     id: 'stack',
     label: 'Стэк',
     body: 'React, TypeScript, Vite, Tailwind, three.js, GSAP и Blender. Для 3D-сцен и анимаций — WebGL и шейдеры.',
+  },
+  {
+    id: 'blog',
+    label: 'Блог',
+    body: 'Заметки о фронтенде, AI и разработке: короткие разборы и мысли, которые можно почитать прямо здесь.',
   },
 ]
 

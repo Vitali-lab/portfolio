@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T08:34:47.971Z",
+  "startedAt": "2026-12-21T10:41:58.733Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,27 +15,27 @@
     "perf"
   ],
   "summary": {
-    "total": 425,
-    "passed": 425,
+    "total": 442,
+    "passed": 442,
     "failed": 0,
-    "durationMs": 283934
+    "durationMs": 290708
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 92,
+      "fcp": 108,
       "lt": [
         {
-          "s": 718,
-          "d": 201
+          "s": 542,
+          "d": 167
         },
         {
-          "s": 919,
-          "d": 101
+          "s": 710,
+          "d": 99
         }
       ],
       "nav": {
-        "dcl": 61,
-        "load": 61
+        "dcl": 72,
+        "load": 72
       },
       "resources": [
         {
@@ -44,59 +44,64 @@
           "duration": 12
         },
         {
-          "name": "unbounded-latin.woff2",
-          "size": 51192,
-          "duration": 12
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
           "duration": 14
         },
         {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 17
-        },
-        {
-          "name": "half.webp",
-          "size": 15508,
-          "duration": 15
+          "name": "unbounded-latin.woff2",
+          "size": 51192,
+          "duration": 16
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 16
+          "duration": 18
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 18
         },
         {
           "name": "js.webp",
           "size": 3608,
-          "duration": 19
+          "duration": 18
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 18
         },
         {
           "name": "open.webp",
           "size": 15830,
-          "duration": 19
+          "duration": 18
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 20
-        },
-        {
-          "name": "figma.webp",
-          "size": 3352,
-          "duration": 21
-        },
-        {
-          "name": "react.webp",
-          "size": 4948,
           "duration": 22
+        },
+        {
+          "name": "music-config.js",
+          "size": 435,
+          "duration": 16
+        },
+        {
+          "name": "feed-config.js",
+          "size": 395,
+          "duration": 18
         },
         {
           "name": "chat-config.js",
           "size": 1251,
-          "duration": 16
+          "duration": 18
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 22
         },
         {
           "name": "node.webp",
@@ -104,169 +109,34 @@
           "duration": 22
         },
         {
-          "name": "python.webp",
-          "size": 3314,
-          "duration": 23
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 24
         },
         {
-          "name": "music-config.js",
-          "size": 1134,
-          "duration": 20
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 24
         },
         {
           "name": "mascot-brain.js",
           "size": 5595,
-          "duration": 21
+          "duration": 24
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 30
+          "duration": 25
         },
         {
           "name": "mascot.glb",
           "size": 2685831,
-          "duration": 408
+          "duration": 263
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 17
-        },
-        {
-          "name": "tv.glb",
-          "size": 8001,
-          "duration": 5
-        },
-        {
-          "name": "portal_gun.glb",
-          "size": 78001,
-          "duration": 16
-        },
-        {
-          "name": "portal.glb",
-          "size": 306885,
-          "duration": 41
-        }
-      ],
-      "canvas": [
-        1440,
-        900
-      ],
-      "dpr": 1,
-      "loaderMs": 1047
-    },
-    "load-mobile": {
-      "fcp": 60,
-      "lt": [
-        {
-          "s": 491,
-          "d": 148
-        },
-        {
-          "s": 640,
-          "d": 77
-        }
-      ],
-      "nav": {
-        "dcl": 49,
-        "load": 50
-      },
-      "resources": [
-        {
-          "name": "unbounded-cyrillic.woff2",
-          "size": 31760,
-          "duration": 15
-        },
-        {
-          "name": "unbounded-latin.woff2",
-          "size": 51192,
-          "duration": 15
-        },
-        {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 14
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 14
-        },
-        {
-          "name": "closed.webp",
-          "size": 14344,
-          "duration": 21
-        },
-        {
-          "name": "half.webp",
-          "size": 15508,
-          "duration": 19
-        },
-        {
-          "name": "ts.webp",
-          "size": 3602,
-          "duration": 20
-        },
-        {
-          "name": "js.webp",
-          "size": 3608,
-          "duration": 20
-        },
-        {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 20
-        },
-        {
-          "name": "node.webp",
-          "size": 3252,
-          "duration": 22
-        },
-        {
-          "name": "figma.webp",
-          "size": 3352,
-          "duration": 22
-        },
-        {
-          "name": "react.webp",
-          "size": 4948,
-          "duration": 22
-        },
-        {
-          "name": "chat-config.js",
-          "size": 1251,
-          "duration": 17
-        },
-        {
-          "name": "python.webp",
-          "size": 3314,
-          "duration": 21
-        },
-        {
-          "name": "music-config.js",
-          "size": 1134,
-          "duration": 21
-        },
-        {
-          "name": "mascot-brain.js",
-          "size": 5595,
-          "duration": 24
-        },
-        {
-          "name": "hero3d.js",
-          "size": 167686,
-          "duration": 24
-        },
-        {
-          "name": "mascot-mobile.glb",
-          "size": 2159766,
-          "duration": 224
-        },
-        {
-          "name": "phone.glb",
-          "size": 83826,
-          "duration": 14
+          "duration": 12
         },
         {
           "name": "tv.glb",
@@ -276,12 +146,152 @@
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 41
+          "duration": 39
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 15
+          "duration": 13
+        }
+      ],
+      "canvas": [
+        1440,
+        900
+      ],
+      "dpr": 1,
+      "loaderMs": 828
+    },
+    "load-mobile": {
+      "fcp": 76,
+      "lt": [
+        {
+          "s": 477,
+          "d": 112
+        },
+        {
+          "s": 590,
+          "d": 70
+        }
+      ],
+      "nav": {
+        "dcl": 63,
+        "load": 63
+      },
+      "resources": [
+        {
+          "name": "unbounded-cyrillic.woff2",
+          "size": 31760,
+          "duration": 17
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 20
+        },
+        {
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
+          "duration": 20
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 20
+        },
+        {
+          "name": "unbounded-latin.woff2",
+          "size": 51192,
+          "duration": 17
+        },
+        {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 22
+        },
+        {
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 23
+        },
+        {
+          "name": "js.webp",
+          "size": 3608,
+          "duration": 25
+        },
+        {
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 23
+        },
+        {
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 25
+        },
+        {
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 25
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 26
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 25
+        },
+        {
+          "name": "music-config.js",
+          "size": 435,
+          "duration": 16
+        },
+        {
+          "name": "feed-config.js",
+          "size": 395,
+          "duration": 17
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1251,
+          "duration": 22
+        },
+        {
+          "name": "mascot-brain.js",
+          "size": 5595,
+          "duration": 25
+        },
+        {
+          "name": "hero3d.js",
+          "size": 167686,
+          "duration": 30
+        },
+        {
+          "name": "mascot-mobile.glb",
+          "size": 2159766,
+          "duration": 188
+        },
+        {
+          "name": "phone.glb",
+          "size": 83826,
+          "duration": 8
+        },
+        {
+          "name": "tv.glb",
+          "size": 8001,
+          "duration": 3
+        },
+        {
+          "name": "portal_gun.glb",
+          "size": 78001,
+          "duration": 8
+        },
+        {
+          "name": "portal.glb",
+          "size": 306885,
+          "duration": 29
         }
       ],
       "canvas": [
@@ -289,11 +299,11 @@
         1688
       ],
       "dpr": 3,
-      "loaderMs": 728
+      "loaderMs": 679
     },
-    "suite-load-ms": 2837,
+    "suite-load-ms": 2647,
     "intro-portal": {
-      "elapsedMs": 8251,
+      "elapsedMs": 8234,
       "states": [
         "ready",
         "portal_opening",
@@ -320,10 +330,10 @@
     },
     "head-tracking": {
       "samples": 84,
-      "maxStepRad": 0.0227
+      "maxStepRad": 0.0238
     },
     "intro-replay": {
-      "elapsedMs": 7952,
+      "elapsedMs": 7970,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -339,7 +349,7 @@
       ]
     },
     "intro-portal-mobile": {
-      "elapsedMs": 8219,
+      "elapsedMs": 8241,
       "quotes": [
         "Привет, я Виталий.",
         "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
@@ -364,45 +374,49 @@
         }
       }
     },
-    "suite-intro-ms": 40813,
-    "suite-menu-ms": 16392,
-    "suite-dock-ms": 133898,
-    "suite-pages-ms": 26559,
-    "suite-tv-ms": 2855,
+    "suite-intro-ms": 40727,
+    "suite-menu-ms": 17245,
+    "suite-dock-ms": 137209,
+    "suite-pages-ms": 26870,
+    "suite-tv-ms": 3132,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 4352,
-    "suite-prank-ms": 2691,
-    "suite-responsive-ms": 27247,
-    "suite-reduced-ms": 9848,
+    "suite-sofa-ms": 4633,
+    "suite-prank-ms": 2914,
+    "suite-responsive-ms": 28244,
+    "suite-reduced-ms": 10071,
     "perf-mobile": {
-      "loaderMs": 1001,
-      "fcp": 100,
+      "loaderMs": 1253,
+      "fcp": 148,
       "longTasks": [
         {
-          "s": 232,
-          "d": 68
+          "s": 284,
+          "d": 88
         },
         {
-          "s": 498,
+          "s": 639,
+          "d": 110
+        },
+        {
+          "s": 896,
+          "d": 51
+        },
+        {
+          "s": 948,
           "d": 102
         },
         {
-          "s": 754,
-          "d": 75
-        },
-        {
-          "s": 829,
-          "d": 143
+          "s": 1051,
+          "d": 162
         }
       ],
       "idle": {
         "frames": 144,
         "avg": 16.7,
-        "p95": 16.7,
+        "p95": 16.8,
         "max": 16.8
       },
       "projectsPage": {
@@ -415,7 +429,7 @@
         780,
         1688
       ],
-      "totalTransfer": 3432683,
+      "totalTransfer": 3444576,
       "host": {
         "baselineAvgFrameMs": 16.7,
         "hostBusy": false,
@@ -427,10 +441,10 @@
     },
     "perf-desktop": {
       "hover": {
-        "frames": 144,
-        "avg": 16.7,
-        "p95": 16.7,
-        "max": 16.8
+        "frames": 141,
+        "avg": 17,
+        "p95": 16.8,
+        "max": 49.9
       },
       "host": {
         "baselineAvgFrameMs": 16.7,
@@ -438,7 +452,7 @@
         "hoverLimitMs": 22.2
       }
     },
-    "suite-perf-ms": 16442
+    "suite-perf-ms": 17016
   },
   "failures": [],
   "results": [
@@ -816,7 +830,7 @@
     },
     {
       "suite": "intro",
-      "name": "intro opens the menu with 4 slides",
+      "name": "intro opens the menu with 5 slides",
       "ok": true,
       "details": ""
     },
@@ -1080,6 +1094,12 @@
     },
     {
       "suite": "menu",
+      "name": "dot selects the fifth section (Блог)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "menu",
       "name": "ArrowRight advances the carousel (wrap-around)",
       "ok": true,
       "details": ""
@@ -1146,7 +1166,7 @@
     },
     {
       "suite": "menu",
-      "name": "mobile: 4 dots, 3 contact icons and 2 arrows are shown",
+      "name": "mobile: 5 dots, 3 contact icons and 2 arrows are shown",
       "ok": true,
       "details": ""
     },
@@ -1800,79 +1820,55 @@
     },
     {
       "suite": "dock",
-      "name": "music: MUSIC icon sits on the iOS home row with its own note icon next to the games/chat",
+      "name": "music: opening shows a mini loader while the playlist connects (no extra text)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: app opens full-screen in the phone with cover, title/artist, controls, 4 playlists, 3 tracks and equalizer",
+      "name": "music: player shows only cover, track, artist, progress, transport and volume (no SoundCloud/playlist/source/queue text)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: opening the app marks the phone home as app-open (blur/scale behind the sheet)",
+      "name": "music: transport has prev/play/next, seek and volume controls and the equalizer",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: Play starts WebAudio synthesis in the single context, time advances, equalizer/disc animate",
+      "name": "music: Play starts the widget, time advances, equalizer animates and status flips to Пауза",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: next track switches to «Глубина», preloads/caches its buffer and keeps one player",
+      "name": "music: seek and volume sliders control the SoundCloud widget (flat custom rails)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: choosing a playlist switches to its first track and keeps playing (Arcade)",
+      "name": "music: next switches track, artist, artwork fallback and duration",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: selecting a track in the queue plays it (Бонус-жизнь) and marks the row with an equalizer pulse",
+      "name": "music: Pause freezes time and the equalizer",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: volume slider updates the master gain state and label without interrupting playback",
+      "name": "music: closing the app keeps playing and puts no widget on the phone home (6 apps)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "music: progress slider seeks within the track and keeps playing (about 30%)",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "music: Pause stops the source, freezes time, equalizer, disc and flips the button back",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "music: closing the app leaves the single player running on the home screen (time keeps advancing)",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "music: closing the whole phone does not stop playback (WebAudio lives outside the React sheet)",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "music: reopening MUSIC reuses the same single player, playlist, track and volume (no second instance)",
+      "name": "music: reopening reuses the same widget and keeps the selected track playing",
       "ok": true,
       "details": ""
     },
@@ -1896,175 +1892,295 @@
     },
     {
       "suite": "dock",
-      "name": "now playing: no widget on the home screen before music starts",
+      "name": "music: unavailable music shows «Нет сети» with retry and no clutter",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: bar appears on the home screen when music keeps playing (height 92, title/artist, note sleeve, no gradients)",
+      "name": "music offline test has zero console errors",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: design tokens are mapped locally on the component root and do not leak globally",
+      "name": "main now playing: hidden on the main screen until music is playing",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: home page with the bar still fits vertically (no clipping/scroll required at 390×844)",
+      "name": "main now playing: stays hidden while the phone menu is open",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: tapping the bar morphs it into the open card (height ~209, heart, transport, clock, open corner)",
+      "name": "main now playing: no widget on the phone home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: heart toggles its filled state locally and keeps the track playing",
+      "name": "main now playing: compact liquid-glass capsule with art, title, artist",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: pause from the widget keeps the widget (now paused), flips the mark and freezes time",
+      "name": "main now playing: capsule is sleek (single row, ≤64px tall, ≤330px wide, inside the screen)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: play from the widget resumes the same track",
+      "name": "main now playing: only prev, next and a clear stop button, single thin scrubber (no bulky volume row)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: next control switches the widget to the next track and keeps playing",
+      "name": "main now playing: capsule reflects live playback time in its filled scrubber",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: back-to-start control seeks the current track to 0:00 without changing it",
+      "name": "main now playing: the thin scrubber seeks to about 50%",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: closing the phone keeps the music playing in the session",
+      "name": "main now playing: next control switches the track/artist/art in place",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing: reopening the phone restores the widget with the current track and live progress",
+      "name": "main now playing: hidden while the phone is open",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "phone home with now playing: layout width stays 390px",
+      "name": "main now playing: stop button stops the music, rewinds and removes the capsule",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "phone home with now playing: no horizontal overflow",
+      "name": "main now playing: remains hidden when music is paused/off (only shown while playing)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "now playing widget test has zero console errors",
+      "name": "main screen with now playing: layout width stays 390px",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: playlist opens from config with oEmbed title, artwork, 3 tracks, queue, SoundCloud link and source tabs",
+      "name": "main screen with now playing: no horizontal overflow",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: Play drives the official Widget API (no synth AudioContext), time advances and status/equalizer follow",
+      "name": "main now playing test has zero console errors",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: seek and volume map to Widget seekTo/setVolume and update state/time labels",
+      "name": "blog: main menu has 5 sections including Блог (no RADAR phone app)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: next advances to the second track, swaps metadata and duration",
+      "name": "blog: fifth menu slide is «Блог» with its own universe tint, pixel glyph and fitted title",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: selecting a queue row skips to that track in the playlist",
+      "name": "blog: opens with its own spread animation, 3 filters (Все/AI/Разработка) and 6 deduped notes",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: home Now Playing widget shows the SoundCloud track and artwork",
+      "name": "blog: reads like own notes — no source badges/names/authors, no external links or source attrs",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: widget pause pauses the SoundCloud widget and keeps the widget visible",
+      "name": "blog: cards carry clean title, excerpt, category, date and reading time",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: closing the phone keeps the external playlist playing",
+      "name": "blog: English notes (DEV/Show HN) are marked EN with a translate action; Russian notes have none",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: reopening the phone restores the SoundCloud Now Playing widget while music continues",
+      "name": "blog: feed sources load once each and results are cached in localStorage",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: switching to «Встроенный синтез» pauses SoundCloud and shows the 4 built-in playlists",
+      "name": "blog: no horizontal overflow",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud: switching back reuses the same Widget instance and restores the selected track paused",
+      "name": "blog: reader opens the note in-site with title, body, back button and no external links",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud music app: layout width stays 390px",
+      "name": "blog: «Перевести» replaces the English title and excerpt with Russian and caches the translation",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud music app: no horizontal overflow",
+      "name": "blog: toggling back shows the original text instantly without a new request",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "soundcloud provider test has zero console errors",
+      "name": "blog: reader translates the note from cache and marks it as a translation",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: failed translation keeps the original and shows a retryable message",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: AI filter shows only AI notes",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: Разработка filter shows all non-AI notes",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: manual refresh re-fetches all sources, keeps the filter and still shows no external links",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog section back to menu: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog section back to menu: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog section test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: without an API key shows a clear «не настроено» state, lists categories and makes no YouTube requests",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed unconfigured test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: configured app queries YouTube Data API (embeddable videos, key, language) and filters duplicates/private/missing ids",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: four category tabs render with AI Trends active; first slide active/autoplay muted, next preloaded, third poster",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: cards show cleaned title, channel, description and a YouTube original link",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: vertical swipe activates the second video and automatically loads the next iframe (lazy preload)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: choosing Tech News queries that category and resets the feed to its first video",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: returning to a previously loaded category reads the 6-hour cache without spending API quota",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: manual refresh forces a fresh YouTube request and rewrites the cache",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed: reopening the app reuses the cached feed without another API request",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed app: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed app: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dev feed configured test has zero console errors",
       "ok": true,
       "details": ""
     },
@@ -2928,7 +3044,7 @@
     },
     {
       "suite": "reduced",
-      "name": "reduced motion: MUSIC opens instantly, with animations/equalizer disabled and no audio started",
+      "name": "reduced motion: MUSIC opens instantly (no clip/animations); unavailable state reads «Нет сети»",
       "ok": true,
       "details": ""
     },

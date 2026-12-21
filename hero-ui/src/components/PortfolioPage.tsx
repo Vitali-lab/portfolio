@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react'
 import { GlassLayer } from '@/components/liquid-glass'
 import { ProjectsCase } from './ProjectsCase'
+import { BlogBoard } from './BlogBoard'
+import { UniverseGlyph } from './UniverseGlyph'
 import { SOFT_OPTICS } from './glass-optics'
 import { COUNT, SECTIONS, type Section, type SectionId } from './portfolio-data'
 
@@ -200,8 +202,9 @@ export function PortfolioPage({ section, index, open, glassControls = true, onBa
         <span className="portfolio-page__chapter" aria-hidden="true">{section.label}</span>
       </header>
 
-      <main className={`portfolio-page__content${isProjects ? ' is-case' : ''}`}>
+      <main className={`portfolio-page__content${isProjects ? ' is-case' : section.id === 'blog' ? ' is-blog' : ''}`}>
         <div className="portfolio-page__intro">
+          <UniverseGlyph id={section.id} className="universe-glyph--page" />
           <h1 className="portfolio-page__title">{section.label}</h1>
           <p className="portfolio-page__body">{section.body}</p>
         </div>
@@ -209,6 +212,11 @@ export function PortfolioPage({ section, index, open, glassControls = true, onBa
         {isProjects ? (
           <>
             <ProjectsCase glassControls={glassControls} />
+            <NextSection next={nextSection} onNavigate={onNavigate} glassControls={glassControls} />
+          </>
+        ) : section.id === 'blog' ? (
+          <>
+            <BlogBoard />
             <NextSection next={nextSection} onNavigate={onNavigate} glassControls={glassControls} />
           </>
         ) : (

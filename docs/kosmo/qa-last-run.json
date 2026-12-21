@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-21T07:18:33.677Z",
+  "when": "2026-12-21T10:02:32.016Z",
   "total": 102,
   "failed": 0,
   "results": [
@@ -7,7 +7,7 @@
       "name": "initial video splash plays the preview clip with a big Skip button",
       "ok": true,
       "detail": {
-        "introCt0": 0.486173,
+        "introCt0": 0.468916,
         "introState": {
           "active": true,
           "hidden": false,
@@ -18,7 +18,7 @@
           "vh": 720,
           "muted": true,
           "paused": false,
-          "ct": 1.141562,
+          "ct": 1.123061,
           "ready": 4,
           "skipVisible": true,
           "poster": "assets/intro-poster.jpg"
@@ -173,7 +173,7 @@
           "y": 360
         },
         "p1": {
-          "x": 250.00999999999993,
+          "x": 245.02999999999983,
           "y": 360
         }
       }
@@ -183,12 +183,12 @@
       "ok": true,
       "detail": {
         "p1": {
-          "x": 250.00999999999993,
+          "x": 245.02999999999983,
           "y": 360
         },
         "p2": {
-          "x": 250.00999999999993,
-          "y": 434.99999999999983
+          "x": 245.02999999999983,
+          "y": 430.02000000000004
         }
       }
     },
@@ -197,12 +197,12 @@
       "ok": true,
       "detail": {
         "p2": {
-          "x": 250.00999999999993,
-          "y": 434.99999999999983
+          "x": 245.02999999999983,
+          "y": 430.02000000000004
         },
         "p3": {
-          "x": 250.00999999999993,
-          "y": 365.0099999999997
+          "x": 245.02999999999983,
+          "y": 355.0199999999998
         }
       }
     },
@@ -211,12 +211,12 @@
       "ok": true,
       "detail": {
         "p3": {
-          "x": 250.00999999999993,
-          "y": 365.0099999999997
+          "x": 245.02999999999983,
+          "y": 355.0199999999998
         },
         "p4": {
-          "x": 175.01000000000002,
-          "y": 365.0099999999997
+          "x": 185.06000000000003,
+          "y": 355.0199999999998
         }
       }
     },
@@ -225,12 +225,12 @@
       "ok": true,
       "detail": {
         "pL": {
-          "x": 24,
-          "y": 365.0099999999997
+          "x": 50.15000000000017,
+          "y": 355.0199999999998
         },
         "pU": {
-          "x": 24,
-          "y": 95.00999999999982
+          "x": 50.15000000000017,
+          "y": 95.16000000000001
         }
       }
     },
@@ -264,7 +264,6 @@
         "score": 255,
         "types": [
           "plasma",
-          "plasma",
           "plasma"
         ]
       }
@@ -273,11 +272,11 @@
       "name": "destroying a carrier drops a capsule that drifts toward the ship",
       "ok": true,
       "detail": {
-        "enemies": 2,
-        "shots": 3,
+        "enemies": 0,
+        "shots": 2,
         "ebullets": 0,
         "capsules": 1,
-        "fx": 37,
+        "fx": 38,
         "options": 0
       }
     },
@@ -352,8 +351,8 @@
       "name": "Speed Up at max grants bonus points instead",
       "ok": true,
       "detail": {
-        "before": 1210,
-        "after": 1810
+        "before": 1205,
+        "after": 1805
       }
     },
     {
@@ -426,12 +425,19 @@
       "name": "each Option drone fires its own laser volley",
       "ok": true,
       "detail": [
-        "laser",
-        "laser",
-        "laser",
-        "laser",
+        "double",
+        "double",
+        "double",
+        "double",
+        "double",
+        "double",
         "laser",
         "missile",
+        "laser",
+        "laser",
+        "laser",
+        "laser",
+        "laser",
         "laser",
         "laser",
         "laser",
@@ -502,7 +508,7 @@
             "reverse": false
           }
         ],
-        "score": 3040,
+        "score": 2605,
         "best": 0,
         "lives": 3,
         "power": 0,
@@ -518,23 +524,27 @@
           "x": 300,
           "y": 300,
           "alive": true,
-          "invuln": 0.9999999999999997,
+          "invuln": 1,
           "respawnT": 0,
-          "trail": 44
+          "trail": 37
         },
         "boss": null,
         "stagePhase": "scroll",
-        "elapsed": 10.933,
+        "elapsed": 9.647800000000014,
         "counts": {
-          "enemies": 2,
-          "shots": 2,
-          "ebullets": 0,
-          "capsules": 1,
-          "fx": 57,
+          "enemies": 4,
+          "shots": 6,
+          "ebullets": 3,
+          "capsules": 0,
+          "fx": 76,
           "options": 4
         },
         "shotTypes": [
-          "missile",
+          "laser",
+          "laser",
+          "laser",
+          "laser",
+          "laser",
           "missile"
         ],
         "bannerTitle": "ДАТА-ВУЛКАН",
@@ -563,8 +573,8 @@
           "y": 300,
           "alive": false,
           "invuln": 0,
-          "respawnT": 1.1666000000000003,
-          "trail": 44
+          "respawnT": 1.15,
+          "trail": 37
         }
       }
     },
@@ -580,7 +590,7 @@
         "x": 170,
         "y": 360,
         "alive": true,
-        "invuln": 2.250000000000001,
+        "invuln": 2.2667,
         "respawnT": 0,
         "trail": 11
       }
@@ -597,8 +607,8 @@
       "name": "best score is saved to localStorage and shown in game over",
       "ok": true,
       "detail": {
-        "best": 3040,
-        "score": 3040
+        "best": 2605,
+        "score": 2605
       }
     },
     {
@@ -622,8 +632,8 @@
       "name": "game is frozen while paused (elapsed and position unchanged)",
       "ok": true,
       "detail": {
-        "elapsedBefore": 0.4999000000000014,
-        "now": 0.5167000000000007,
+        "elapsedBefore": 0.49999999999999994,
+        "now": 0.49999999999999994,
         "pBefore": {
           "x": 170,
           "y": 360
@@ -699,11 +709,11 @@
         "state": "active",
         "phase": 0,
         "x": 957,
-        "y": 413.7184718762977,
+        "y": 420.7947565569177,
         "w": 331.2,
         "h": 259.2,
         "hp": 62,
-        "armor": 26,
+        "armor": 27,
         "coreHp": 62,
         "orbs": null
       }
@@ -767,10 +777,10 @@
       "detail": {
         "phase": 1,
         "headL": {
-          "hp": 39,
+          "hp": 38,
           "maxHp": 40,
           "alive": true,
-          "fireCd": 0.10000000000000028
+          "fireCd": 0.08340000000000179
         }
       }
     },
@@ -788,7 +798,7 @@
           "hp": 0,
           "maxHp": 40,
           "alive": false,
-          "fireCd": 1.8667000000000042
+          "fireCd": 1.8501000000000056
         }
       }
     },
@@ -809,8 +819,8 @@
       "ok": true,
       "detail": {
         "type": "bug",
-        "x": 49.98449999999911,
-        "y": 280.82207346642826,
+        "x": 3.453499999999565,
+        "y": 339.1169970701596,
         "carrier": false,
         "hp": 2,
         "maxHp": 2
@@ -852,25 +862,25 @@
         "hp": 113,
         "orbs": [
           {
-            "angle": 0.04749999999999999,
+            "angle": 0.06336499999999723,
             "hp": 12,
             "maxHp": 12,
             "alive": true
           },
           {
-            "angle": 1.6182963267948964,
+            "angle": 1.6341613267948936,
             "hp": 12,
             "maxHp": 12,
             "alive": true
           },
           {
-            "angle": 3.189092653589793,
+            "angle": 3.20495765358979,
             "hp": 12,
             "maxHp": 12,
             "alive": true
           },
           {
-            "angle": 4.759888980384689,
+            "angle": 4.775753980384686,
             "hp": 12,
             "maxHp": 12,
             "alive": true
@@ -897,8 +907,8 @@
       "name": "victory updates the saved best score",
       "ok": true,
       "detail": {
-        "best": 20495,
-        "bestNow": 20495
+        "best": 20605,
+        "bestNow": 20605
       }
     },
     {
@@ -1052,7 +1062,7 @@
       "detail": {
         "type": "bug",
         "x": 1210.4999999999995,
-        "y": 269.468788523089,
+        "y": 262.7578980592546,
         "carrier": false,
         "hp": 2,
         "maxHp": 2
@@ -1138,7 +1148,7 @@
       "name": "fx on produces collision flash/shake",
       "ok": true,
       "detail": {
-        "shake": 11.53160000000001,
+        "shake": 11.531600000000008,
         "flash": 0.3899200000000005,
         "hits": 1
       }
@@ -1310,7 +1320,7 @@
           "shots": 1,
           "ebullets": 0,
           "capsules": 0,
-          "fx": 29,
+          "fx": 0,
           "options": 0
         }
       }
@@ -1452,12 +1462,12 @@
       "ok": true,
       "detail": {
         "pl0": {
-          "x": 1055,
-          "y": 215
+          "x": 1037,
+          "y": 218
         },
         "now": {
-          "x": 1189,
-          "y": 97
+          "x": 1172,
+          "y": 100
         }
       }
     },
