@@ -16,5 +16,5 @@ window.FEED_CONFIG = {
   apiKey: 'AIzaSyCuncFonLDtngDyzb6u0iQ6F9y0NMdA1yw',
   regionCode: 'BY',
   relevanceLanguage: 'ru',
-  maxResults: 12,
+  maxResults: 24,
 }
