@@ -12,8 +12,10 @@
       document.documentElement.classList.add('is-touch');
     }
   </script>
-  <link rel="preload" href="assets/fonts/pixelify-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/pixelify-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -44,6 +46,9 @@
             <span class="vision__ico" aria-hidden="true">◉</span>
             <span class="vision__track"><i id="visionFill"></i></span>
           </div>
+          <button class="icon-btn" id="btnJournal" type="button" aria-label="Журнал приключений" title="Журнал (J)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A2 2 0 0 1 7 2.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a2 2 0 0 0-2 2V4.5Z"/><path d="M5 19.5a2 2 0 0 1 2-2h12"/><path d="M9 7h6M9 10.5h5"/></svg>
+          </button>
           <button class="icon-btn" id="btnMap" type="button" aria-label="Карта Кодерии" title="Карта (M)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20V6.5Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>
           </button>
@@ -95,8 +100,8 @@
       </div>
       <div class="touch__actions">
         <button class="tbtn tbtn--sm tbtn--vision" id="tVision" type="button" aria-label="Зрение отладки">◉</button>
-        <button class="tbtn tbtn--sm tbtn--potion" id="tPotion" type="button" aria-label="Выпить зелье">H</button>
-        <button class="tbtn tbtn--b" id="tB" type="button" aria-label="Удар">B</button>
+        <button class="tbtn tbtn--sm tbtn--potion" id="tPotion" type="button" aria-label="Выпить энергетик">H</button>
+        <button class="tbtn tbtn--b" id="tB" type="button" aria-label="Импульс отладки">B</button>
         <button class="tbtn tbtn--a" id="tA" type="button" aria-label="Действие">A</button>
       </div>
     </div>
@@ -169,7 +174,7 @@
             <button class="switch" id="setSound" type="button" role="switch" aria-checked="true" aria-label="Звук"><i></i></button>
           </div>
           <div class="setting">
-            <div class="setting__label"><strong>Тряска экрана</strong><span>При ударах и глитчах</span></div>
+            <div class="setting__label"><strong>Тряска экрана</strong><span>При глитчах и взрывах</span></div>
             <button class="switch" id="setShake" type="button" role="switch" aria-checked="true" aria-label="Тряска экрана"><i></i></button>
           </div>
           <div class="setting setting--col">
@@ -186,9 +191,10 @@
             <ul>
               <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><span>Движение</span></li>
               <li><kbd>E</kbd> / <kbd>Enter</kbd><span>Действие, диалог</span></li>
-              <li><kbd>Пробел</kbd> / <kbd>J</kbd><span>Удар</span></li>
+              <li><kbd>Пробел</kbd><span>Импульс отладки</span></li>
               <li><kbd>Q</kbd><span>Зрение отладки</span></li>
-              <li><kbd>H</kbd><span>Выпить зелье</span></li>
+              <li><kbd>H</kbd><span>Выпить энергетик</span></li>
+              <li><kbd>J</kbd><span>Журнал приключений</span></li>
               <li><kbd>M</kbd><span>Карта Кодерии</span></li>
               <li><kbd>Esc</kbd> / <kbd>P</kbd><span>Пауза</span></li>
             </ul>
@@ -242,9 +248,9 @@
       <div class="title__veil" aria-hidden="true"></div>
       <div class="title__scan" aria-hidden="true"></div>
       <div class="title__content">
-        <span class="title__kicker">16-bit RPG · Глава I</span>
+        <span class="title__kicker">Уютная RPG · Глава I</span>
         <h1 class="title__logo"><span>За пределами</span><b>кода</b></h1>
-        <p class="title__sub">История о памяти, багах и одном очень странном процессе</p>
+        <p class="title__sub">Живой мир, странные коллеги и один очень подозрительный процесс</p>
         <nav class="title__menu" aria-label="Меню игры">
           <button class="btn btn--primary" id="btnContinue" type="button" hidden>Продолжить</button>
           <button class="btn btn--primary" id="btnNew" type="button">Новая игра</button>
@@ -252,7 +258,7 @@
           <button class="btn" id="btnControls" type="button">Как играть</button>
           <button class="btn btn--ghost" id="btnTitleBack" type="button" hidden>← Назад в меню телефона</button>
         </nav>
-        <p class="title__hint">WASD / стрелки — идти · E — действие · Пробел — удар · Q — зрение отладки</p>
+        <p class="title__hint">WASD — идти · E — действие · Пробел — импульс отладки · Q — зрение отладки · J — журнал</p>
       </div>
       <footer class="title__foot"><span>Кодерия · Сектор 01</span><span>ЛОГИКА · ВЫПОЛНЕНИЕ · ПАМЯТЬ · СЕТЬ</span></footer>
     </section>
@@ -298,17 +304,54 @@
         <ul>
           <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><span>Движение по миру</span></li>
           <li><kbd>E</kbd> / <kbd>Enter</kbd><span>Заговорить, открыть, прочитать</span></li>
-          <li><kbd>Пробел</kbd> / <kbd>J</kbd><span>Удар в сторону взгляда</span></li>
+          <li><kbd>Пробел</kbd><span>Импульс отладки — сбрасывает баги перед тобой</span></li>
           <li><kbd>Q</kbd><span>Зрение отладки — видит скрытое, тратит шкалу</span></li>
-          <li><kbd>H</kbd><span>Выпить зелье ясности (+2 сердца)</span></li>
+          <li><kbd>H</kbd><span>Выпить энергетик «Ясность» (+2 сердца)</span></li>
+          <li><kbd>J</kbd><span>Журнал: задания, находки и записи</span></li>
           <li><kbd>M</kbd><span>Карта Кодерии</span></li>
           <li><kbd>Esc</kbd> / <kbd>P</kbd><span>Пауза и настройки</span></li>
         </ul>
-        <p class="help__goal">Цель главы: пройти Кодерию, найти источник искажения в старой шахте и разобраться с тем, что живёт за гермодверью лаборатории. Прогресс сохраняется автоматически.</p>
+        <p class="help__goal">Цель главы: осмотреться в офисе, пройти Кодерию, найти источник искажения в старой шахте и разобраться с тем, что живёт за гермодверью лаборатории. По пути помогай жителям и собирай осколки памяти. Прогресс сохраняется автоматически.</p>
       </div>
       <footer class="sheet__foot">
         <span class="sheet__note">Кодерия · Сектор 01</span>
         <button class="btn btn--primary" id="helpOk" type="button">Понятно</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Журнал -->
+  <div class="modal" id="journalModal" hidden role="dialog" aria-modal="true" aria-labelledby="journalTitle">
+    <div class="sheet sheet--journal">
+      <header class="sheet__head">
+        <div>
+          <span class="sheet__kicker">Дневник Виталика</span>
+          <h2 id="journalTitle">Журнал приключений</h2>
+        </div>
+        <button class="modal__x" id="jmClose" type="button" aria-label="Закрыть журнал">✕</button>
+      </header>
+      <div class="journal">
+        <section class="journal__block journal__block--main">
+          <h3>Главная цель</h3>
+          <strong id="jMain">Осмотреть свой рабочий стол</strong>
+          <p id="jSide">Пятница, 18:47 · офис «Вектор»</p>
+        </section>
+        <section class="journal__block">
+          <h3>Побочные дела</h3>
+          <ul class="journal__list" id="jTasks"></ul>
+        </section>
+        <section class="journal__block">
+          <h3>Осколки памяти</h3>
+          <div class="shards" id="jShards"></div>
+        </section>
+        <section class="journal__block">
+          <h3>Записи и находки</h3>
+          <ul class="journal__list journal__list--notes" id="jNotes"></ul>
+        </section>
+      </div>
+      <footer class="sheet__foot">
+        <span class="sheet__note">Журнал обновляется по мере прохождения</span>
+        <button class="btn btn--primary" id="jmOk" type="button">Продолжить</button>
       </footer>
     </div>
   </div>

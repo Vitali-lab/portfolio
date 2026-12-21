@@ -60,11 +60,20 @@
       obj('plant', 27, 2, { solid: true }),
       obj('desk_director', 22, 4, { solid: true, id: 'directorDesk' }),
       // Общая зона
-      obj('printer', 25, 13, { solid: true, id: 'printer' }),
+      obj('printer', 25, 13, { solid: true, id: 'printer', prompt: 'Принтер' }),
       obj('couch', 25, 11, { solid: true }),
       obj('plant', 28, 15, { solid: true }), obj('plant', 1, 15, { solid: true }),
       obj('desk1', 9, 15, { solid: true }), obj('office_chair', 9, 14, {}),
       obj('item_file', 9, 15, { id: 'deskFile', prompt: 'Посмотреть бумаги', hideIf: 'fileRead' }),
+      // Живой офис: кофемашина, доска задач, окно, кулер, шкафы, коробки, лампа
+      obj('coffee_machine', 27, 13, { solid: true, id: 'coffeeMachine', prompt: 'Кофемашина' }),
+      obj('whiteboard', 12, 7, { solid: true, id: 'whiteboard', prompt: 'Изучить доску задач' }),
+      obj('office_window', 7, 1, { solid: true, id: 'officeWindow', prompt: 'Посмотреть в окно' }),
+      obj('water_cooler', 28, 10, { solid: true, id: 'waterCooler', prompt: 'Кулер с водой' }),
+      obj('filing_cabinet', 17, 15, { solid: true, id: 'filingCabinet', prompt: 'Шкаф с документами' }),
+      obj('box_stack', 12, 4, { solid: true, id: 'boxStack', prompt: 'Коробки со старым релизом' }),
+      obj('floor_lamp', 24, 9, { solid: true }),
+      obj('item_shard', 2, 16, { id: 'shardOffice', prompt: 'Подобрать осколок памяти', hideIf: 'shardOffice' }),
       // Портал появляется после глюка
       obj('portal', 13, 9, { id: 'portal', showIf: 'portalOpen', prompt: 'Войти в портал', portal: true }),
     ]
@@ -73,6 +82,7 @@
       { id: 'maxim', art: 'npc_maxim', tx: 15, ty: 9, name: 'Максим' },
       { id: 'igor', art: 'npc_igor', tx: 20, ty: 9, name: 'Игорь' },
       { id: 'director', art: 'npc_director', tx: 22, ty: 3, name: 'Александр Сергеевич' },
+      { id: 'sonya', art: 'npc_sonya', tx: 26, ty: 10, name: 'Соня' },
     ]
     return {
       id: 'office', title: 'Офис «Вектор»', subtitle: 'Пятница · 18:47', scene: 'office', music: 'office',
@@ -116,6 +126,7 @@
     const used = new Set()
     const avoid = [
       [2, 16, 15, 23], [14, 6, 28, 17], [16, 14, 25, 23], [29, 8, 39, 16], [0, 0, 39, 1], [0, 25, 39, 25],
+      [34, 21, 36, 24], [11, 22, 13, 24],
     ]
     const objects = []
     // Деревья вдоль внешних границ
@@ -168,6 +179,10 @@
     objects.push(obj('bush', 3, 19, {}), obj('rock', 7, 21, {}), obj('bush', 13, 16, {}), obj('rock', 26, 16, {}), obj('bush', 17, 9, {}))
     // Трава-подсказка (необязательный декор)
     objects.push(obj('bush', 36, 10, {}), obj('rock', 36, 15, {}))
+    // Живой лес: поваленное бревно, грибы и осколок памяти
+    objects.push(obj('log', 34, 21, { solid: true }))
+    objects.push(obj('mushrooms', 12, 23, { id: 'glowMushrooms', prompt: 'Рассмотреть грибы' }))
+    objects.push(obj('item_shard', 35, 23, { id: 'shardForest', prompt: 'Подобрать осколок памяти', hideIf: 'shardForest' }))
 
     const npcs = [
       { id: 'bit', art: 'npc_bit', tx: 10, ty: 18, name: 'Бит' },
@@ -232,6 +247,15 @@
     objects.push(obj('sign', 15, 11, { solid: true, id: 'villageSign', prompt: 'Прочитать указатель' }))
     objects.push(obj('plant', 22, 16, { solid: true }), obj('plant', 28, 16, { solid: true }))
     objects.push(obj('bush', 14, 18, {}), obj('bush', 24, 9, {}), obj('rock', 34, 11, {}), obj('bush', 35, 12, {}))
+    // Живая деревня: доска объявлений, скамейка, фонари, клумба, прилавок, утварь и кот
+    objects.push(obj('notice_board', 25, 10, { solid: true, id: 'noticeBoard', prompt: 'Прочитать объявления' }))
+    objects.push(obj('bench', 12, 14, { solid: true, id: 'villageBench', prompt: 'Присесть на скамейку' }))
+    objects.push(obj('street_lamp', 17, 15, { solid: true }), obj('street_lamp', 26, 13, { solid: true }))
+    objects.push(obj('flowerbed', 15, 7, { solid: true, id: 'villageFlowerbed', prompt: 'Полюбоваться клумбой' }))
+    objects.push(obj('market_stall', 25, 19, { solid: true, id: 'villageMarket', prompt: 'Осмотреть прилавок' }))
+    objects.push(obj('barrel', 30, 15, { solid: true }), obj('crate', 10, 14, { solid: true }), obj('hay_bale', 33, 20, { solid: true }))
+    objects.push(obj('cat', 14, 14, { id: 'catKuzia', prompt: 'Погладить кота Кузю' }))
+    objects.push(obj('item_shard', 35, 6, { id: 'shardVillage', prompt: 'Подобрать осколок памяти', hideIf: 'shardVillage' }))
 
     // Деревья по краям и свободным местам
     const scatter = (count, arts, solid) => {
@@ -261,6 +285,8 @@
       { id: 'gregor', art: 'npc_gregor', tx: 29, ty: 11, name: 'Грегор' },
       { id: 'keeper', art: 'npc_villager2', tx: 32, ty: 19, name: 'Трактирщик Фома' },
       { id: 'mira', art: 'npc_villager1', tx: 17, ty: 9, name: 'Мира', showIf: 'miraRescued' },
+      { id: 'nika', art: 'npc_nika', tx: 23, ty: 14, name: 'Ника', wander: 14 },
+      { id: 'marta', art: 'npc_marta', tx: 27, ty: 15, name: 'Марта', wander: 12 },
     ]
     return {
       id: 'village', title: 'Деревня Кодерия', subtitle: 'Дом под открытым небом', scene: 'village', music: 'village',
@@ -428,6 +454,9 @@
       obj('chest', 34, 9, { id: 'archiveChest', prompt: 'Открыть архивный сундук', solid: true }),
       obj('terminal_on', 38, 10, { id: 'labDoor', prompt: 'Гермодверь лаборатории', solid: true }),
       obj('crystal_glow', 37, 12, { solid: true }),
+      obj('lantern_mine', 12, 14, { solid: true }),
+      obj('item_shard', 24, 14, { id: 'shardMine', prompt: 'Подобрать осколок памяти', hideIf: 'shardMine' }),
+      obj('crate', 4, 15, { solid: true }),
     ]
     const enemies = [
       { type: 'bat', tx: 8, ty: 17 }, { type: 'wisp', tx: 15, ty: 14 }, { type: 'wisp', tx: 21, ty: 14 },
@@ -485,6 +514,8 @@
       // Пульт гермодвери и сама дверь
       obj('lab_console', 31, 10, { id: 'arenaConsole', prompt: 'Пульт гермодвери' }),
       obj('terminal_on', 35, 12, { solid: true, id: 'arenaDoor', prompt: 'Гермодверь в ядро утечки' }),
+      obj('lab_tank', 11, 9, { solid: true, id: 'labTank', prompt: 'Осмотреть колбу' }),
+      obj('item_shard', 10, 17, { id: 'shardLab', prompt: 'Подобрать осколок памяти', hideIf: 'shardLab' }),
     ]
     const enemies = [
       { type: 'wisp', tx: 16, ty: 16 }, { type: 'wisp', tx: 22, ty: 14 }, { type: 'pixel', tx: 19, ty: 8 },
