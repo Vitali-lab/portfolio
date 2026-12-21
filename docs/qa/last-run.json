@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T07:51:56.877Z",
+  "startedAt": "2026-12-21T08:34:47.971Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,133 +15,138 @@
     "perf"
   ],
   "summary": {
-    "total": 396,
-    "passed": 396,
+    "total": 425,
+    "passed": 425,
     "failed": 0,
-    "durationMs": 252429
+    "durationMs": 283934
   },
   "metrics": {
     "load-desktop": {
       "fcp": 92,
       "lt": [
         {
-          "s": 408,
-          "d": 118
+          "s": 718,
+          "d": 201
         },
         {
-          "s": 526,
-          "d": 86
+          "s": 919,
+          "d": 101
         }
       ],
       "nav": {
-        "dcl": 58,
-        "load": 59
+        "dcl": 61,
+        "load": 61
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 8
+          "duration": 12
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 8
-        },
-        {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 8
-        },
-        {
-          "name": "closed.webp",
-          "size": 14344,
-          "duration": 11
+          "duration": 12
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 9
+          "duration": 14
+        },
+        {
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
+          "duration": 17
         },
         {
           "name": "half.webp",
           "size": 15508,
-          "duration": 13
+          "duration": 15
         },
         {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 10
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 16
         },
         {
           "name": "js.webp",
           "size": 3608,
-          "duration": 12
+          "duration": 19
+        },
+        {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 19
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 13
-        },
-        {
-          "name": "react.webp",
-          "size": 4948,
-          "duration": 13
-        },
-        {
-          "name": "python.webp",
-          "size": 3314,
-          "duration": 15
-        },
-        {
-          "name": "node.webp",
-          "size": 3252,
-          "duration": 15
+          "duration": 20
         },
         {
           "name": "figma.webp",
           "size": 3352,
-          "duration": 15
+          "duration": 21
         },
         {
-          "name": "mascot-brain.js",
-          "size": 5595,
-          "duration": 15
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 22
         },
         {
           "name": "chat-config.js",
           "size": 1251,
-          "duration": 15
+          "duration": 16
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 22
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 23
+        },
+        {
+          "name": "music-config.js",
+          "size": 1134,
+          "duration": 20
+        },
+        {
+          "name": "mascot-brain.js",
+          "size": 5595,
+          "duration": 21
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 14
+          "duration": 30
         },
         {
           "name": "mascot.glb",
           "size": 2685831,
-          "duration": 177
+          "duration": 408
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 7
+          "duration": 17
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 3
-        },
-        {
-          "name": "portal.glb",
-          "size": 306885,
-          "duration": 28
+          "duration": 5
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 9
+          "duration": 16
+        },
+        {
+          "name": "portal.glb",
+          "size": 306885,
+          "duration": 41
         }
       ],
       "canvas": [
@@ -149,129 +154,134 @@
         900
       ],
       "dpr": 1,
-      "loaderMs": 625
+      "loaderMs": 1047
     },
     "load-mobile": {
-      "fcp": 44,
+      "fcp": 60,
       "lt": [
         {
-          "s": 344,
-          "d": 88
+          "s": 491,
+          "d": 148
         },
         {
-          "s": 432,
-          "d": 73
+          "s": 640,
+          "d": 77
         }
       ],
       "nav": {
-        "dcl": 38,
-        "load": 38
+        "dcl": 49,
+        "load": 50
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 4
+          "duration": 15
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 5
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 7
+          "duration": 15
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 6
+          "duration": 14
         },
         {
-          "name": "js.webp",
-          "size": 3608,
-          "duration": 8
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 14
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 8
-        },
-        {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 8
+          "duration": 21
         },
         {
           "name": "half.webp",
           "size": 15508,
-          "duration": 8
+          "duration": 19
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 8
+          "duration": 20
         },
         {
-          "name": "react.webp",
-          "size": 4948,
-          "duration": 9
+          "name": "js.webp",
+          "size": 3608,
+          "duration": 20
         },
         {
-          "name": "figma.webp",
-          "size": 3352,
-          "duration": 9
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 20
         },
         {
           "name": "node.webp",
           "size": 3252,
-          "duration": 9
+          "duration": 22
         },
         {
-          "name": "python.webp",
-          "size": 3314,
-          "duration": 9
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 22
+        },
+        {
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 22
         },
         {
           "name": "chat-config.js",
           "size": 1251,
-          "duration": 7
+          "duration": 17
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 21
+        },
+        {
+          "name": "music-config.js",
+          "size": 1134,
+          "duration": 21
         },
         {
           "name": "mascot-brain.js",
           "size": 5595,
-          "duration": 9
+          "duration": 24
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 15
+          "duration": 24
         },
         {
           "name": "mascot-mobile.glb",
           "size": 2159766,
-          "duration": 131
+          "duration": 224
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 8
+          "duration": 14
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 3
+          "duration": 6
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 27
+          "duration": 41
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 9
+          "duration": 15
         }
       ],
       "canvas": [
@@ -279,11 +289,11 @@
         1688
       ],
       "dpr": 3,
-      "loaderMs": 526
+      "loaderMs": 728
     },
-    "suite-load-ms": 2111,
+    "suite-load-ms": 2837,
     "intro-portal": {
-      "elapsedMs": 8244,
+      "elapsedMs": 8251,
       "states": [
         "ready",
         "portal_opening",
@@ -309,11 +319,11 @@
       ]
     },
     "head-tracking": {
-      "samples": 85,
-      "maxStepRad": 0.0222
+      "samples": 84,
+      "maxStepRad": 0.0227
     },
     "intro-replay": {
-      "elapsedMs": 7894,
+      "elapsedMs": 7952,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -329,7 +339,7 @@
       ]
     },
     "intro-portal-mobile": {
-      "elapsedMs": 8215,
+      "elapsedMs": 8219,
       "quotes": [
         "Привет, я Виталий.",
         "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
@@ -354,43 +364,39 @@
         }
       }
     },
-    "suite-intro-ms": 39819,
-    "suite-menu-ms": 15943,
-    "suite-dock-ms": 104588,
-    "suite-pages-ms": 26434,
-    "suite-tv-ms": 2821,
+    "suite-intro-ms": 40813,
+    "suite-menu-ms": 16392,
+    "suite-dock-ms": 133898,
+    "suite-pages-ms": 26559,
+    "suite-tv-ms": 2855,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 4358,
-    "suite-prank-ms": 2674,
-    "suite-responsive-ms": 27418,
-    "suite-reduced-ms": 9845,
+    "suite-sofa-ms": 4352,
+    "suite-prank-ms": 2691,
+    "suite-responsive-ms": 27247,
+    "suite-reduced-ms": 9848,
     "perf-mobile": {
-      "loaderMs": 1075,
-      "fcp": 148,
+      "loaderMs": 1001,
+      "fcp": 100,
       "longTasks": [
         {
-          "s": 60,
-          "d": 60
+          "s": 232,
+          "d": 68
         },
         {
-          "s": 230,
-          "d": 74
+          "s": 498,
+          "d": 102
         },
         {
-          "s": 530,
-          "d": 119
+          "s": 754,
+          "d": 75
         },
         {
-          "s": 807,
-          "d": 78
-        },
-        {
-          "s": 886,
-          "d": 155
+          "s": 829,
+          "d": 143
         }
       ],
       "idle": {
@@ -402,14 +408,14 @@
       "projectsPage": {
         "frames": 144,
         "avg": 16.7,
-        "p95": 16.7,
+        "p95": 16.8,
         "max": 16.8
       },
       "canvas": [
         780,
         1688
       ],
-      "totalTransfer": 3422610,
+      "totalTransfer": 3432683,
       "host": {
         "baselineAvgFrameMs": 16.7,
         "hostBusy": false,
@@ -421,10 +427,10 @@
     },
     "perf-desktop": {
       "hover": {
-        "frames": 142,
-        "avg": 16.9,
-        "p95": 16.8,
-        "max": 33.4
+        "frames": 144,
+        "avg": 16.7,
+        "p95": 16.7,
+        "max": 16.8
       },
       "host": {
         "baselineAvgFrameMs": 16.7,
@@ -432,7 +438,7 @@
         "hoverLimitMs": 22.2
       }
     },
-    "suite-perf-ms": 16418
+    "suite-perf-ms": 16442
   },
   "failures": [],
   "results": [
@@ -1794,7 +1800,7 @@
     },
     {
       "suite": "dock",
-      "name": "music: fourth MUSIC icon sits on the iOS home row with its own note icon",
+      "name": "music: MUSIC icon sits on the iOS home row with its own note icon next to the games/chat",
       "ok": true,
       "details": ""
     },
@@ -1885,6 +1891,180 @@
     {
       "suite": "dock",
       "name": "music app test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: no widget on the home screen before music starts",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: bar appears on the home screen when music keeps playing (height 92, title/artist, note sleeve, no gradients)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: design tokens are mapped locally on the component root and do not leak globally",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: home page with the bar still fits vertically (no clipping/scroll required at 390×844)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: tapping the bar morphs it into the open card (height ~209, heart, transport, clock, open corner)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: heart toggles its filled state locally and keeps the track playing",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: pause from the widget keeps the widget (now paused), flips the mark and freezes time",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: play from the widget resumes the same track",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: next control switches the widget to the next track and keeps playing",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: back-to-start control seeks the current track to 0:00 without changing it",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: closing the phone keeps the music playing in the session",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing: reopening the phone restores the widget with the current track and live progress",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "phone home with now playing: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "phone home with now playing: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "now playing widget test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: playlist opens from config with oEmbed title, artwork, 3 tracks, queue, SoundCloud link and source tabs",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: Play drives the official Widget API (no synth AudioContext), time advances and status/equalizer follow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: seek and volume map to Widget seekTo/setVolume and update state/time labels",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: next advances to the second track, swaps metadata and duration",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: selecting a queue row skips to that track in the playlist",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: home Now Playing widget shows the SoundCloud track and artwork",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: widget pause pauses the SoundCloud widget and keeps the widget visible",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: closing the phone keeps the external playlist playing",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: reopening the phone restores the SoundCloud Now Playing widget while music continues",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: switching to «Встроенный синтез» pauses SoundCloud and shows the 4 built-in playlists",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud: switching back reuses the same Widget instance and restores the selected track paused",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud music app: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud music app: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "soundcloud provider test has zero console errors",
       "ok": true,
       "details": ""
     },

@@ -545,3 +545,30 @@ dock/toast variants.
   в `reduced` — MUSIC без анимаций/звука. Полный прогон: **396/396** (`dock` 131, `reduced` 14).
 - Документация: `docs/MASCOT.md`, `docs/MUSIC.md`, обновлены `README.md`, `docs/QA.md`,
   `docs/VITALI_LAB_ROADMAP.md`.
+
+
+## VITALI.LAB · MUSIC API (SoundCloud) + Now Playing (Bencho) + плоский стиль
+- SoundCloud Widget API (`viewer/music-config.js`): `provider` (`auto|synth|soundcloud`),
+  `soundcloudPlaylistUrl` (публичный плейлист), опциональные title/author. Без API-ключей:
+  ленивая загрузка `w.soundcloud.com/player/api.js`, один скрытый iframe + `SC.Widget`,
+  события READY/PLAY/PAUSE/PLAY_PROGRESS/FINISH/ERROR, `getSounds/getCurrentSound/index/
+  duration`, `play/pause/next/prev/skip/seekTo/setVolume`, oEmbed для названия/автора/обложки,
+  прогресс с троттлингом ~180мс, очередь окном до 30 треков, fallback на синтез.
+- `MusicPlayer` получил `source` и состояние `soundcloud`; переключение источника через
+  табы «SoundCloud / Встроенный синтез» ставит текущий источник на паузу, не создаёт второй
+  виджет; один экземпляр сохраняется при закрытии приложения/телефона.
+- `NowPlaying.tsx` (Bencho Sound, MIT · bencho.dev/licence): исходник/комментарии сохранены,
+  название/исполнитель/обложка/прогресс/кнопки подключены к реальному плееру; на главной
+  виджет `.phone-home__now` показывается при играющей или поставленной на паузу музыке,
+  закрытая полоса 92px раскрывается в карточку 209px (сердце, время/остаток, prev/play/next/
+  restart), пауза не скрывает виджет; токены Bencho замаплены локально на `.now-playing`
+  (без глобальных объявлений), градиенты убраны.
+- `MusicApp` переоформлен в плоскую светлую тему без градиентов (solid ink/paper, hairline,
+  плоские рельсы прогресса/громкости, плоские обложки/точки плейлистов); иконка MUSIC —
+  плоская тёмная плитка. `NowPlaying`/MUSIC прошли ревизию на отсутствие CSS-градиентов.
+- QA: +29 проверок в `dock` (блоки `now playing` и `soundcloud`), всего **425/425**
+  (`dock` 160, `reduced` 14). Обновлены `docs/MUSIC.md`, `README.md`, `docs/QA.md`,
+  `docs/VITALI_LAB_ROADMAP.md`, `docs/ANIMATION_SYSTEM.md`.
+- В сборку также вошла параллельная работа по игре «Кодерия» (5-я иконка на home); QA
+  ожидания обновлены на 5 приложений. Реальный SoundCloud Widget API проверен вручную на
+  публичном плейлисте (416 треков, play/next/seek работают).

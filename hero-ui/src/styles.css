@@ -1228,9 +1228,9 @@
 /* app grid */
 .phone-home__apps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-content: start;
-  gap: clamp(14px, 4vw, 22px) clamp(8px, 2.2vw, 16px);
+  gap: clamp(14px, 4vw, 22px) clamp(4px, 1.8vw, 16px);
   margin-top: clamp(18px, 4vh, 30px);
   padding: 0 2px;
 }
@@ -1287,7 +1287,7 @@
 .phone-app__tile {
   display: grid;
   place-items: center;
-  width: clamp(62px, 17vw, 72px);
+  width: clamp(48px, 15vw, 72px);
   aspect-ratio: 1;
   border: 1px solid rgba(255, 255, 255, 0.97);
   border-radius: 22%;
@@ -1319,7 +1319,8 @@
 }
 
 .phone-app--game .phone-app__tile img,
-.phone-app--kosmo .phone-app__tile img {
+.phone-app--kosmo .phone-app__tile img,
+.phone-app--coderia .phone-app__tile img {
   display: block;
   width: 76%;
   height: 76%;
@@ -1330,6 +1331,7 @@
 }
 
 .phone-app--kosmo .phone-app__tile img { width: 86%; height: 86%; }
+.phone-app--coderia .phone-app__tile img { width: 88%; height: 88%; border-radius: 18%; }
 
 .phone-app--chat .phone-app__tile svg,
 .phone-app--music .phone-app__tile svg {
@@ -1340,22 +1342,18 @@
 }
 
 .phone-app--music .phone-app__tile {
-  border-color: rgba(255, 255, 255, 0.42);
-  background:
-    radial-gradient(120% 120% at 14% 0%, rgba(255, 255, 255, 0.42), transparent 46%),
-    linear-gradient(145deg, #2a1b6b 0%, #7a3fd0 46%, #ff5fae 100%);
+  border-color: rgba(255, 255, 255, 0.36);
+  background: #17181a;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 0 20px rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
     0 2px 5px rgba(15, 18, 22, 0.08),
-    0 10px 22px rgba(122, 63, 208, 0.28);
+    0 10px 22px rgba(15, 18, 22, 0.16);
 }
 
 .phone-app--music .phone-app__tile svg {
   width: 60%;
   height: 60%;
   color: #ffffff;
-  filter: drop-shadow(0 2px 4px rgba(26, 9, 58, 0.3));
 }
 
 .phone-app__label {
@@ -1804,8 +1802,8 @@
 
   .phone-home__apps {
     flex: 1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 30px 24px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 30px 22px;
     margin-top: 0;
     padding: 0;
   }
@@ -1935,6 +1933,12 @@ body.is-phone-exiting .replay {
     radial-gradient(64% 52% at 80% 4%, rgba(118, 86, 255, 0.3), transparent 64%),
     radial-gradient(50% 44% at 8% 10%, rgba(40, 170, 230, 0.2), transparent 66%),
     #050712;
+}
+.game-page--coderia {
+  background:
+    radial-gradient(60% 52% at 84% 4%, rgba(110, 231, 255, 0.2), transparent 64%),
+    radial-gradient(52% 46% at 10% 90%, rgba(155, 123, 255, 0.22), transparent 66%),
+    #070a1b;
 }
 
 .game-page__frame {
@@ -3595,10 +3599,335 @@ body.is-phone-exiting .replay {
   }
 }
 
-/* ── MUSIC app: full-screen player inside the phone ─────────────────────── */
+/* ── Now Playing widget on the phone home (Bencho Sound, MIT ────────────────
+   bencho.dev/licence). Design tokens are mapped from this project's ink /
+   surfaces / Onest onto the component's own root so nothing leaks out. The
+   gradient fallbacks from the original stylesheet are removed: flat surfaces
+   only. Comments from the original component are kept below. */
+.phone-home__right {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2.6vh, 20px);
+  margin-top: clamp(18px, 4vh, 30px);
+}
+
+.phone-home__right .phone-home__apps {
+  margin-top: 0;
+  width: 100%;
+}
+
+.phone-home__now {
+  flex: none;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.now-playing {
+  /* Bencho's token names mapped to the project's light phone-home surface. */
+  --card: #ffffff;
+  --fill-on: #0c0e10;
+  --fill-slab: #ffffff;
+  --font-ui: 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --ink-3: rgba(12, 14, 16, 0.44);
+  --ink-4: rgba(12, 14, 16, 0.6);
+  --ink-5: rgba(12, 14, 16, 0.36);
+  --ink-rgb: 12, 14, 16;
+  --on-ink: #ffffff;
+  --on-slab: #0c0e10;
+  --pane: rgba(255, 255, 255, 0.78);
+  --pane-edge: rgba(12, 14, 16, 0.1);
+  --slab: rgba(255, 255, 255, 0.88);
+  --surface-2: #eef2f6;
+  --surface-3: #f8fafc;
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ui);
+}
+
+/* ══ Sound ══════════════════════════════════════════════════
+   A now-playing bar that opens into a player.
+
+   There is almost nothing here, and that is deliberate: every
+   position, size and radius in this component is written by
+   the spring in NowPlaying.tsx and arrives as an inline style. A
+   transition on any of these rules would be a SECOND opinion
+   about where a thing is, fighting the first one every frame.
+
+   What is left is the material — the surfaces, the type and
+   the two hover states — which never animates with the shape
+   and so has nothing to fight. */
+.snd-box {
+  position: relative;
+  background: var(--pane);
+  -webkit-backdrop-filter: blur(2px) saturate(150%);
+  backdrop-filter: blur(2px) saturate(150%);
+  overflow: hidden;}
+
+/* NO BORDER of its own. The hairline is the Stroke control's
+   to give, the way it is for every other block — a spread
+   shadow rather than a border, because the box has
+   `overflow: hidden` and a border would be one more thing the
+   morph has to carry through every frame. See the Stroke
+   section above. */
+[data-stroke="on"] .snd-box {
+  box-shadow: 0 0 0 1px var(--pane-edge), 0 10px 24px rgba(15, 18, 22, 0.07);
+}
+
+/* ── the cover ──────────────────────────────────────────────
+   A real sleeve. `cover`, not `contain`: the square is the
+   fixed thing here and the picture is cropped to it, so the
+   sleeve is never letterboxed at either end of the morph.
+
+   The solid surface stays underneath as the ground. It is what
+   shows before artwork has decoded, and it is what the shape
+   is if the artwork is missing — no gradient fallback. */
+.snd-art {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: var(--surface-2);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;}
+
+.snd-art__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;}
+
+.snd-art__note { color: #ffffff; opacity: 0.9; pointer-events: none; }
+
+/* ── the words ──────────────────────────────────────────────
+   Centred by the BOX, not by a number. It is given the sleeve's
+   own height and told to centre inside it, so the two are level
+   at every size the morph passes through and nothing has to be
+   kept in step by hand. */
+.snd-say {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  pointer-events: none;}
+
+.snd-title {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;}
+
+.snd-by {
+  color: var(--ink-4);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;}
+
+/* ── the track ──────────────────────────────────────────────
+   A rail and a run, and the times at either end under it.
+   Nothing here is interactable: a scrubber you can drag is a
+   different component that happens to live in the same box. */
+.snd-bar {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;}
+
+.snd-rail {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-on, #17181a) 12%, transparent);
+  overflow: hidden;}
+
+.snd-run {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink);}
+
+.snd-clock {
+  display: flex;
+  justify-content: space-between;
+  /* ── the interface face, with tabular figures ─────────────
+     `tabular-nums` stops the digits moving while you watch. */
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  /* 12, the caption step (2026-11-19, from 11) */
+  font-size: 12px;
+  /* 1, so the row is the height of the digits and not of the
+     font's own leading — nineteen pixels for a ten pixel
+     number is eight of empty space the layout above has to
+     find room for */
+  line-height: 1;
+  letter-spacing: 0em;
+  color: var(--ink-4);}
+
+/* ── the transport ──────────────────────────────────────────
+   Placed by its CENTRE — the row's own width changes between
+   the two states, so an edge would move even when the middle
+   of it did not. */
+.snd-ops {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  translate: -50% -50%;}
+
+.snd-op {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  overflow: hidden;
+  transition: color 160ms ease, background 160ms ease, scale 160ms cubic-bezier(0.22, 1, 0.36, 1);}
+
+.snd-op:hover { color: var(--ink); background: color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent); }
+
+.snd-op:disabled { opacity: 0.4; cursor: default; }
+.snd-op:disabled:hover { background: transparent; color: var(--ink-3); }
+
+/* ── the press ──────────────────────────────────────────────
+   It yields before it acts. A control that only changes state
+   reads as having been triggered; one that gives under the
+   finger first reads as having been pushed, and the whole
+   difference is about 40ms and four per cent.
+
+   `scale` as its own property, not inside a transform: the
+   row is placed with `translate` and the play button's size
+   is written by the tween, so anything sharing the transform
+   shorthand here would be overwritten every frame. */
+.snd-op:active { scale: 0.96; }
+
+/* the one you press most, and the only one that is filled */
+.snd-op[data-lead] {
+  background: var(--ink);
+  color: var(--on-ink);}
+
+.snd-op[data-lead]:hover { background: var(--ink); opacity: 0.88; }
+
+.snd-op:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(var(--ink-rgb), 0.35);}
+
+/* ── the heart ──────────────────────────────────────────────
+   Built off .snd-op rather than sharing it: it is the same
+   size and the same give, but it is not in the transport row
+   and it is the only control here that stays on after you let
+   go — so it needs a state the row has no use for.
+
+   Ink when it is on, not red. A heart is already the shape
+   that carries the meaning, so the colour has only one job
+   left — to say FILLED — and the loudest ink on the block is
+   what does that without introducing a hue nothing else here
+   uses. */
+.snd-like {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  /* Heart rate's mute grey (2026-11-19), so the two hearts match */
+  color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #fff));
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease,
+    scale 160ms cubic-bezier(0.22, 1, 0.36, 1);}
+
+.snd-like:hover { color: var(--ink); background: color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent); }
+
+.snd-like:active { scale: 0.96; }
+
+.snd-like[data-on] { color: var(--ink); }
+
+.snd-like[data-on]:hover { color: var(--ink); background: color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent); }
+
+/* ── the beat ───────────────────────────────────────────────
+   On the way ON only, which is why it is keyed to the state
+   and not to the press: unliking something does not deserve a
+   flourish, and one that plays both ways reads as a button
+   animating rather than as a thing being liked.
+
+   Overshoot is the whole effect — 1.34 and back, on a curve
+   that passes its target — so it lands as a pulse rather than
+   as a grow. */
+.snd-like[data-on] .lucide {
+  animation: snd-beat 340ms cubic-bezier(0.3, 1.4, 0.5, 1);}
+
+.snd-like:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(var(--ink-rgb), 0.35);}
+
+/* the hit area, and nothing else — see the note in NowPlaying.tsx */
+.snd-tap {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;}
+
+/* the cover gives too — it is the thing you press to change
+   the shape, so it should answer the same way the transport
+   does. Scoped to the ART, not to this: the hit area is
+   invisible and scaling nothing looks like nothing. */
+.snd-box:has(.snd-tap:active) .snd-art { scale: 0.96; }
+
+.snd-art { transition: scale 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+.snd-tap:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(var(--ink-rgb), 0.35);}
+
+@keyframes snd-beat {
+  0% { scale: 1; }
+  38% { scale: 1.34; }
+  100% { scale: 1; }
+}
+
+@media (min-width: 761px) {
+  .phone-home__right {
+    flex: 1;
+    min-width: 0;
+    align-items: stretch;
+    gap: 26px;
+    margin-top: 0;
+    padding-top: clamp(26px, 5vh, 48px);
+  }
+  .phone-home__right .now-playing { align-self: center; }
+  .phone-home__right .phone-home__apps { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snd-op, .snd-art, .snd-like { transition-duration: 160ms; }
+  .snd-like[data-on] .lucide { animation: none; }
+}
+
+/* ── MUSIC app: full-screen player inside the phone ───────────────────────
+   Flat monochrome pane surfaces matched to the NowPlaying widget and the
+   phone home: solid ink, hairline rules, Onest — no decorative gradients. */
 .phone-music-app {
-  background: #0b0c1e;
-  color: #f5f2ff;
+  background: #f4f7fb;
+  color: var(--ink);
 }
 
 .music-app {
@@ -3611,12 +3940,8 @@ body.is-phone-exiting .replay {
   margin: 0 auto;
   padding: 10px 18px 12px;
   overflow: hidden;
-  color: #f5f2ff;
-  background:
-    radial-gradient(70% 46% at 84% 0%, rgba(125, 90, 255, 0.3), transparent 68%),
-    radial-gradient(58% 42% at 4% 100%, rgba(255, 90, 190, 0.16), transparent 70%),
-    radial-gradient(44% 36% at 90% 88%, rgba(70, 200, 255, 0.1), transparent 72%),
-    linear-gradient(165deg, #0d0e22 0%, #130b29 48%, #070812 100%);
+  color: var(--ink);
+  background: #f4f7fb;
 }
 
 .music-app__nav {
@@ -3637,14 +3962,14 @@ body.is-phone-exiting .replay {
   padding: 8px 10px 8px 0;
   border: 0;
   background: none;
-  color: #f5f2ff;
+  color: var(--ink);
   font: 500 16px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
 .music-app__back svg { display: block; width: 22px; height: 22px; margin-left: -4px; }
-.music-app__back:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; border-radius: 8px; }
+.music-app__back:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
 
 .music-app__heading {
   justify-self: center;
@@ -3656,7 +3981,7 @@ body.is-phone-exiting .replay {
 
 .music-app__title {
   margin: 0;
-  color: #ffffff;
+  color: var(--ink);
   font: 600 15px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.16em;
 }
@@ -3665,7 +3990,7 @@ body.is-phone-exiting .replay {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: rgba(245, 242, 255, 0.58);
+  color: var(--ink-3);
   font: 500 10.5px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   white-space: nowrap;
 }
@@ -3677,8 +4002,8 @@ body.is-phone-exiting .replay {
   background: currentColor;
 }
 
-.music-app__status[data-status='playing'] { color: #7df5c8; }
-.music-app__status[data-status='error'] { color: #ff9ab8; }
+.music-app__status[data-status='playing'] { color: #1f7a4d; }
+.music-app__status[data-status='error'] { color: #a43c52; }
 .music-app__status[data-status='loading'] i { animation: music-status-pulse 850ms ease-in-out infinite; }
 
 @keyframes music-status-pulse {
@@ -3692,10 +4017,10 @@ body.is-phone-exiting .replay {
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(12, 14, 16, 0.12);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.07);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.66);
+  color: var(--ink);
 }
 
 .music-app__badge svg { display: block; width: 17px; height: 17px; }
@@ -3711,8 +4036,49 @@ body.is-phone-exiting .replay {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: rgba(12, 14, 16, 0.2) transparent;
 }
+
+/* Source switch: shown only when a SoundCloud playlist is configured. */
+.music-sources {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid rgba(12, 14, 16, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.music-source {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 11px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.music-source i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.music-source.is-active { background: var(--ink); color: #ffffff; }
+.music-source.is-active i { opacity: 1; }
+.music-source:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .music-now {
   display: flex;
@@ -3727,19 +4093,21 @@ body.is-phone-exiting .replay {
   width: clamp(112px, 31vw, 142px);
   aspect-ratio: 1;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(12, 14, 16, 0.12);
   border-radius: 26px;
-  background:
-    radial-gradient(circle at 24% 16%, rgba(255, 255, 255, 0.3), transparent 36%),
-    linear-gradient(var(--music-shift, 0deg), var(--music-a) 0%, var(--music-b) 54%, var(--music-c) 100%);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background-color: var(--music-b);
+  box-shadow: 0 12px 26px rgba(15, 18, 22, 0.14);
 }
 
-.music-cover__glow {
-  position: absolute;
-  inset: -20%;
-  background: radial-gradient(circle at 70% 74%, rgba(255, 255, 255, 0.24), transparent 44%);
-  pointer-events: none;
+.music-cover__glow { display: none; }
+
+.music-cover.has-artwork { background-color: #1f1a33; }
+
+.music-cover__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .music-cover__disc {
@@ -3750,11 +4118,8 @@ body.is-phone-exiting .replay {
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background:
-    radial-gradient(circle, transparent 0 14%, rgba(255, 255, 255, 0.12) 14.5% 15.5%, transparent 16% 30%, rgba(255, 255, 255, 0.09) 30.5% 31.5%, transparent 32% 46%, rgba(255, 255, 255, 0.07) 46.5% 47.5%, transparent 48%),
-    repeating-radial-gradient(circle at 50% 50%, rgba(9, 8, 22, 0.58) 0 2px, rgba(255, 255, 255, 0.06) 2px 3px),
-    conic-gradient(from 20deg, #17132f, #38205c, #17132f, #4a2471, #17132f);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  background: #171a21;
+  box-shadow: inset 0 0 0 4px #232733, inset 0 0 0 8px #171a21, inset 0 0 0 12px #232733, inset 0 0 0 16px #171a21, 0 8px 18px rgba(0, 0, 0, 0.28);
   animation: music-disc-spin 16s linear infinite;
   animation-play-state: paused;
 }
@@ -3778,9 +4143,9 @@ body.is-phone-exiting .replay {
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: linear-gradient(145deg, #ffffff, #e5d9ff);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  color: #1a1030;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  color: #17181a;
   text-align: center;
 }
 
@@ -3793,10 +4158,10 @@ body.is-phone-exiting .replay {
   bottom: 9px;
   max-width: calc(100% - 18px);
   padding: 5px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
-  background: rgba(10, 8, 24, 0.42);
-  color: rgba(255, 255, 255, 0.9);
+  background: rgba(12, 14, 16, 0.72);
+  color: #ffffff;
   font: 600 9px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3805,6 +4170,8 @@ body.is-phone-exiting .replay {
   text-overflow: ellipsis;
 }
 
+.music-cover__tag--sc { background: #ff5500; border-color: transparent; }
+
 .music-cover .music-eq--cover {
   position: absolute;
   right: 10px;
@@ -3812,6 +4179,8 @@ body.is-phone-exiting .replay {
   height: 16px;
   color: #ffffff;
 }
+
+.music-cover.has-artwork .music-eq--cover { display: none; }
 
 .music-meta {
   flex: 1;
@@ -3824,7 +4193,7 @@ body.is-phone-exiting .replay {
 
 .music-meta__kicker {
   max-width: 100%;
-  color: rgba(245, 242, 255, 0.6);
+  color: var(--ink-3);
   font: 600 9.5px/1.2 'Onest', ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -3835,7 +4204,7 @@ body.is-phone-exiting .replay {
 
 .music-track__title {
   margin: 0;
-  color: #ffffff;
+  color: var(--ink);
   font: 600 clamp(21px, 6vw, 26px)/1.1 'Onest', ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
@@ -3843,7 +4212,7 @@ body.is-phone-exiting .replay {
 
 .music-track__artist {
   margin: 0;
-  color: rgba(245, 242, 255, 0.68);
+  color: var(--ink-2);
   font: 500 12.5px/1.3 'Onest', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -3853,7 +4222,7 @@ body.is-phone-exiting .replay {
   gap: 2.5px;
   height: 20px;
   margin-top: 5px;
-  color: var(--music-c);
+  color: var(--ink);
 }
 
 .music-eq i {
@@ -3889,10 +4258,10 @@ body.is-phone-exiting .replay {
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(12, 14, 16, 0.1);
   border-radius: 26px;
-  background: rgba(255, 255, 255, 0.065);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 12px 26px rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 8px 20px rgba(15, 18, 22, 0.05);
 }
 
 .music-seek {
@@ -3904,14 +4273,50 @@ body.is-phone-exiting .replay {
 
 .music-time {
   min-width: 31px;
-  color: rgba(245, 242, 255, 0.6);
+  color: var(--ink-3);
   font: 500 10.5px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
 .music-time:last-child { text-align: right; }
 
+.music-range-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  height: 22px;
+}
+
+.music-range-wrap::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(12, 14, 16, 0.14);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.music-range-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 5px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--ink);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 .music-range {
+  position: relative;
+  z-index: 1;
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
@@ -3924,10 +4329,12 @@ body.is-phone-exiting .replay {
   -webkit-tap-highlight-color: transparent;
 }
 
+.music-range:disabled { opacity: 0.5; cursor: default; }
+
 .music-range::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ffffff 0 var(--music-progress), rgba(255, 255, 255, 0.18) var(--music-progress) 100%);
+  background: transparent;
 }
 
 .music-range::-webkit-slider-thumb {
@@ -3938,20 +4345,14 @@ body.is-phone-exiting .replay {
   margin-top: -4.5px;
   border: 0;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+  background: var(--ink);
+  box-shadow: 0 1px 4px rgba(12, 14, 16, 0.3);
 }
 
 .music-range::-moz-range-track {
   height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.music-range::-moz-range-progress {
-  height: 5px;
-  border-radius: 999px;
-  background: #ffffff;
+  background: transparent;
 }
 
 .music-range::-moz-range-thumb {
@@ -3959,14 +4360,16 @@ body.is-phone-exiting .replay {
   height: 14px;
   border: 0;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--ink);
 }
 
-.music-range:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; border-radius: 999px; }
+.music-range:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 999px; }
 
-.music-range--volume::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0 var(--music-volume), rgba(255, 255, 255, 0.18) var(--music-volume) 100%);
-}
+.music-range-wrap--volume::before,
+.music-range-wrap--volume .music-range-fill { height: 4px; }
+.music-range--volume::-webkit-slider-runnable-track { height: 4px; }
+.music-range--volume::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4px; }
+.music-range--volume::-moz-range-track { height: 4px; }
 
 .music-transport {
   display: flex;
@@ -3984,34 +4387,35 @@ body.is-phone-exiting .replay {
   border: 0;
   border-radius: 50%;
   cursor: pointer;
-  color: #ffffff;
+  color: var(--ink);
   -webkit-tap-highlight-color: transparent;
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease, opacity 180ms ease;
 }
 
 .music-btn svg { display: block; }
+.music-btn:disabled { opacity: 0.4; cursor: default; }
 
 .music-btn--skip {
   width: 42px;
   height: 42px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(12, 14, 16, 0.12);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 .music-btn--skip svg { width: 19px; height: 19px; }
-.music-btn--skip:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.14); }
+.music-btn--skip:active:not(:disabled) { transform: scale(0.9); background: rgba(12, 14, 16, 0.06); }
 
 .music-btn--play {
   width: 62px;
   height: 62px;
-  background: linear-gradient(145deg, #ffffff, #e8dcff);
-  box-shadow: 0 12px 28px rgba(102, 63, 208, 0.38), inset 0 1px 0 #ffffff;
-  color: #1a1030;
-  transition: transform 190ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 190ms ease, background 190ms ease;
+  background: var(--ink);
+  box-shadow: 0 10px 22px rgba(15, 18, 22, 0.2);
+  color: #ffffff;
+  transition: transform 190ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 190ms ease, opacity 180ms ease;
 }
 
 .music-btn--play svg { width: 25px; height: 25px; }
-.music-btn--play:active { transform: scale(0.94); }
+.music-btn--play:active:not(:disabled) { transform: scale(0.94); }
 .music-app[data-status='loading'] .music-btn--play svg { animation: music-play-pulse 720ms ease-in-out infinite; }
 
 @keyframes music-play-pulse {
@@ -4021,7 +4425,7 @@ body.is-phone-exiting .replay {
 
 .music-btn:focus-visible,
 .music-app__back:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -4032,24 +4436,22 @@ body.is-phone-exiting .replay {
   min-width: 0;
 }
 
-.music-volume__icon { flex: none; display: inline-flex; color: rgba(245, 242, 255, 0.68); }
+.music-volume__icon { flex: none; display: inline-flex; color: var(--ink-2); }
 .music-volume__icon svg { display: block; width: 17px; height: 17px; }
 .music-volume__value {
   flex: none;
   width: 33px;
-  color: rgba(245, 242, 255, 0.56);
+  color: var(--ink-3);
   font: 500 10.5px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.music-range--volume { flex: 1; height: 20px; }
-.music-range--volume::-webkit-slider-runnable-track { height: 4px; }
-.music-range--volume::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4px; }
+.music-range-wrap--volume { height: 20px; }
 
 .music-app__error {
   margin: 2px 0 0;
-  color: #ff9ab8;
+  color: #a43c52;
   font: 500 11.5px/1.35 'Onest', ui-sans-serif, system-ui, sans-serif;
   text-align: center;
 }
@@ -4064,14 +4466,14 @@ body.is-phone-exiting .replay {
 
 .music-section__head h3 {
   margin: 0;
-  color: rgba(245, 242, 255, 0.58);
+  color: var(--ink-3);
   font: 600 10px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
 
 .music-section__head span {
-  color: rgba(245, 242, 255, 0.36);
+  color: var(--ink-3);
   font: 500 10px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -4088,10 +4490,10 @@ body.is-phone-exiting .replay {
   gap: 8px;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(12, 14, 16, 0.1);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #f5f2ff;
+  background: rgba(255, 255, 255, 0.56);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -4100,32 +4502,79 @@ body.is-phone-exiting .replay {
 
 .music-playlist:active { transform: scale(0.97); }
 .music-playlist.is-active {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 18px rgba(0, 0, 0, 0.16);
+  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 16px rgba(15, 18, 22, 0.06);
 }
-.music-playlist:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.music-playlist:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .music-playlist__dot {
   flex: none;
   width: 30px;
   height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  border: 1px solid rgba(12, 14, 16, 0.12);
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.45), transparent 34%),
-    linear-gradient(145deg, var(--p-a), var(--p-b) 54%, var(--p-c));
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  background: var(--p-b);
+  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.2);
 }
 
 .music-playlist__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .music-playlist__text b { font: 600 12.5px/1.1 'Onest', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.01em; }
-.music-playlist__text small { color: rgba(245, 242, 255, 0.54); font: 400 10px/1.15 'Onest', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-playlist__text small { color: var(--ink-3); font: 400 10px/1.15 'Onest', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .music-playlists__desc {
   margin: 8px 2px 0;
-  color: rgba(245, 242, 255, 0.56);
+  color: var(--ink-2);
   font: 400 11.5px/1.35 'Onest', ui-sans-serif, system-ui, sans-serif;
+}
+
+.music-sc-source { min-width: 0; }
+
+.music-sc-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(12, 14, 16, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+}
+
+.music-sc-link:hover { background: rgba(255, 255, 255, 0.92); }
+.music-sc-link:active { transform: scale(0.985); }
+.music-sc-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.music-sc-link__mark {
+  flex: none;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 30px;
+  height: 30px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  background: #ff5500;
+}
+
+.music-sc-link__mark i { display: block; width: 3px; border-radius: 99px; background: #ffffff; }
+.music-sc-link__mark i:nth-child(1) { height: 8px; }
+.music-sc-link__mark i:nth-child(2) { height: 15px; }
+.music-sc-link__mark i:nth-child(3) { height: 11px; }
+
+.music-sc-link__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.music-sc-link__text b { font: 600 12.5px/1.2 'Onest', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-sc-link__text small { color: var(--ink-3); font: 400 10px/1.2 'Onest', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-sc-link__icon { flex: none; display: inline-flex; color: var(--ink-3); }
+.music-sc-link__icon svg { display: block; width: 16px; height: 16px; }
+
+.music-sc-window {
+  margin: 8px 2px 0;
+  color: var(--ink-3);
+  font: 400 11px/1.35 'Onest', ui-sans-serif, system-ui, sans-serif;
 }
 
 .music-queue__list { display: flex; flex-direction: column; gap: 5px; }
@@ -4140,8 +4589,8 @@ body.is-phone-exiting .replay {
   padding: 7px 10px;
   border: 1px solid transparent;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #f5f2ff;
+  background: rgba(255, 255, 255, 0.44);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -4150,30 +4599,30 @@ body.is-phone-exiting .replay {
 
 .music-queue__item:active { transform: scale(0.985); }
 .music-queue__item.is-current {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(12, 14, 16, 0.16);
+  background: rgba(255, 255, 255, 0.9);
 }
-.music-queue__item:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.music-queue__item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .music-queue__num {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
-  color: rgba(245, 242, 255, 0.44);
+  color: var(--ink-3);
   font: 500 9.5px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
 .music-queue__pulse { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
-.music-queue__pulse i { display: block; width: 2.5px; height: 100%; border-radius: 99px; background: var(--music-c); animation: music-eq-bounce 680ms ease-in-out infinite alternate; }
+.music-queue__pulse i { display: block; width: 2.5px; height: 100%; border-radius: 99px; background: var(--ink); animation: music-eq-bounce 680ms ease-in-out infinite alternate; }
 .music-queue__pulse i:nth-child(2) { animation-delay: -220ms; }
 .music-queue__pulse i:nth-child(3) { animation-delay: -440ms; }
 
 .music-queue__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .music-queue__text b { font: 600 12.5px/1.15 'Onest', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.music-queue__text small { color: rgba(245, 242, 255, 0.5); font: 400 10px/1.2 'Onest', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.music-queue__dur { color: rgba(245, 242, 255, 0.42); font: 500 10px/1 'Onest', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.music-queue__text small { color: var(--ink-3); font: 400 10px/1.2 'Onest', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-queue__dur { color: var(--ink-3); font: 500 10px/1 'Onest', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 761px) {
   .music-app { max-width: 860px; padding: 22px clamp(26px, 4vw, 52px) 20px; }

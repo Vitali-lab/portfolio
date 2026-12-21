@@ -34,7 +34,7 @@ RADAR, статус текущей разработки и активность 
 | `MascotDialogue` | Контекстные реплики (погода, время суток, день недели, возвращение, действия), случайный выбор без частых повторов | готово (`viewer/mascot-brain.js`, `docs/MASCOT.md`) |
 | `MascotMemory` | `localStorage`: первый визит, дата последнего, последняя реплика, открытые приложения/игры, показанные сообщения | готово (`viewer/mascot-brain.js`) |
 | `MascotAppearance` | Выбор образа по погоде/температуре (зима < +5°, демисезон +5…+20°, лето > +20°, дождь) | Этап 2 |
-| `MusicPlayer` | Единый экземпляр плеера на всё приложение: плейлисты Focus/Chill/Arcade/Night Drive, WebAudio/аудио, состояние в сессии | готово (`lib/music-player.ts`, `components/MusicApp.tsx`, `docs/MUSIC.md`) |
+| `MusicPlayer` | Единый экземпляр плеера на всё приложение: плейлисты Focus/Chill/Arcade/Night Drive, WebAudio/аудио, SoundCloud Widget API (свой плейлист), состояние в сессии | готово (`lib/music-player.ts`, `components/MusicApp.tsx`, `NowPlaying.tsx`, `docs/MUSIC.md`) |
 | `RadarFeed` | Новости: Habr RSS (через кэш/прокси), DEV.to API, Hacker News API, категории, карточки, кэш/ошибки | Этап 5 |
 | `DevFeed` | Отдельное приложение телефона: вертикальная видеолента YouTube (категории, свайп, автозагрузка, кэш, официальный iframe-плеер) | Этап 5b |
 | `DeveloperStatus` | Карточка NOW WORKING ON из конфигурации (проект, описание, стек, статус, дата, ссылка) | Этап 6 |
@@ -90,9 +90,13 @@ Google Cloud); без новых зависимостей, если хватае
 ### Этап 4. MUSIC в телефоне — готово (2026-12-21)
 - Сделано: `hero-ui/src/lib/music-player.ts` (WebAudio-синтез 12 треков 4 плейлистов,
   один AudioContext/AudioBufferSource, кэш буферов, sessionStorage, автопереход), `MusicApp.tsx`
-  (обложка, эквалайзер, прогресс, громкость, плейлисты, очередь), 4-я иконка MUSIC в
-  `PhoneHome`, iOS-зум листа в `PortfolioMenu`, тёмная тема + reduced-motion; QA `dock`
-  (блок `music`, 15 проверок) и `reduced`. Подробности — `docs/MUSIC.md`.
+  (обложка, эквалайзер, прогресс, громкость, плейлисты, очередь), иконка MUSIC в
+  `PhoneHome`, iOS-зум листа в `PortfolioMenu`, плоская светлая тема без градиентов +
+  reduced-motion; QA `dock` (блоки `music`, `now playing`, `soundcloud`) и `reduced`.
+  Дополнение: SoundCloud-провайдер через официальный Widget API (`viewer/music-config.js`,
+  без ключей; переключение «SoundCloud / Встроенный синтез») и Now Playing виджет на
+  главной телефоне (Bencho Sound MIT, плоская полоса → карточка, токены локально).
+  Подробности — `docs/MUSIC.md`.
 - Новое приложение MUSIC рядом с «Багмен», «Космобаг», «Чат» (на странице приложений).
 - Обложка, трек/исполнитель, play/pause, next/prev, прогресс, громкость, анимированный
   эквалайзер; плейлисты Focus (спокойная электроника), Chill (lo-fi), Arcade (ретро/8-bit),

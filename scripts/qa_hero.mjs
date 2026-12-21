@@ -779,7 +779,14 @@ suites.dock = async () => {
     // At the screen-filling peak the interactive in-phone menu opens.
     await page.waitForSelector('.phone-menu-layer.is-open', { timeout: 8000 })
     await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 4000 })
-    await page.waitForTimeout(260)
+    // Let the unlock reveal (text scale/blur + status fades) finish even on a busy host.
+    await page.waitForFunction(() => {
+      const main = document.querySelector('.phone-home__main')
+      if (!main) return true
+      const anims = typeof main.getAnimations === 'function' ? main.getAnimations({ subtree: true }) : []
+      return anims.every((anim) => anim.playState === 'finished')
+    }, null, { timeout: 3000 }).catch(() => {})
+    await page.waitForTimeout(80)
     const menu = await page.evaluate(() => {
       const layer = document.querySelector('.phone-menu-layer')
       const home = document.querySelector('.phone-home')
@@ -830,7 +837,7 @@ suites.dock = async () => {
     const layoutOk = mobile
       ? menu?.home.width === width && menu?.island === 'block' && menu?.statusDate === 'none'
       : !!menu && menu.home.width <= 1180 && menu.home.width >= 900 && menu.island === 'none' && menu.statusDate !== 'none'
-    expect(`${label}: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels`, !!menu && menu.layerAnim === 'none' && menu.glowAnim === 'none' && menu.homeAnim === 'none' && menu.homeTransform === 'none' && menu.mainAnim === 'phone-unlock-home' && menu.mainTransform === 'none' && menu.mainOpacity === '1' && menu.veil === 0 && menu.homeCanvases === 0 && menu.z === 6 && menu.rect.width === width && menu.rect.height === height && menu.home.height === height && layoutOk && menu.backLabel === 'назад' && menu.status && menu.widgets.length === 2 && menu.widgets.every((w) => w.width >= 150 && w.left >= 0 && w.right <= width + 1) && clockNear(menu.clockText, menu.expectedClock) && clockNear(menu.statusClock, menu.expectedClock) && /\d/.test(menu.dayText) && menu.dots === 2 && menu.homebar && !/Виталий/i.test(menu.homeText) && !/портфолио/i.test(menu.homeText) && menu.apps.length === 4 && menu.apps[0].label === 'Багмен' && menu.apps[1].label === 'Космобаг' && menu.apps[2].label === 'Чат' && menu.apps[3].label === 'MUSIC' && menu.apps.every((a) => a.tile.width >= tileMin && a.tile.width <= tileMax && a.rect.left >= 0 && a.rect.right <= width + 1) && menu.dive === 'inside' && menu.face === 'front' && menu.screen && /is-phone-menu-mode/.test(menu.uiCls) && /is-phone-diving/.test(menu.bodyCls) && menu.slabOpacity < 0.05 && menu.dockHidden && menu.replayHidden && menu.panelInert && !menu.oldGameLayer, menu)
+    expect(`${label}: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels`, !!menu && menu.layerAnim === 'none' && menu.glowAnim === 'none' && menu.homeAnim === 'none' && menu.homeTransform === 'none' && menu.mainAnim === 'phone-unlock-home' && menu.mainTransform === 'none' && menu.mainOpacity === '1' && menu.veil === 0 && menu.homeCanvases === 0 && menu.z === 6 && menu.rect.width === width && menu.rect.height === height && menu.home.height === height && layoutOk && menu.backLabel === 'назад' && menu.status && menu.widgets.length === 2 && menu.widgets.every((w) => w.width >= 150 && w.left >= 0 && w.right <= width + 1) && clockNear(menu.clockText, menu.expectedClock) && clockNear(menu.statusClock, menu.expectedClock) && /\d/.test(menu.dayText) && menu.dots === 2 && menu.homebar && !/Виталий/i.test(menu.homeText) && !/портфолио/i.test(menu.homeText) && menu.apps.length === 5 && menu.apps[0].label === 'Багмен' && menu.apps[1].label === 'Космобаг' && menu.apps[2].label === 'Кодерия' && menu.apps[3].label === 'Чат' && menu.apps[4].label === 'MUSIC' && menu.apps.every((a) => a.tile.width >= tileMin && a.tile.width <= tileMax && a.rect.left >= 0 && a.rect.right <= width + 1) && menu.dive === 'inside' && menu.face === 'front' && menu.screen && /is-phone-menu-mode/.test(menu.uiCls) && /is-phone-diving/.test(menu.bodyCls) && menu.slabOpacity < 0.05 && menu.dockHidden && menu.replayHidden && menu.panelInert && !menu.oldGameLayer, menu)
     const handoff = await page.evaluate(() => window.__qaHandoff)
     expect(`${label}: phone handoff is hidden behind the opaque veil and the home screen unlocks in place (no flash, no late shift)`, !!handoff && handoff.veilAtOpen !== null && handoff.veilAtOpen >= 0.95 && handoff.homeAnim === 'none' && handoff.homeTransform === 'none' && handoff.mainAnim === 'phone-unlock-home' && handoff.layerAfterAnim === 'none', handoff)
     await screenshot(page, `phone-menu-${label}`)
@@ -1253,7 +1260,7 @@ suites.dock = async () => {
         apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
       }
     })
-    expect('phone home: two horizontally swipeable pages (home + widgets) with page dots', pages0.scrollLeft === 0 && Math.abs(pages0.scrollW - pages0.clientW * 2) <= 2 && pages0.dots[0] === 'is-active' && pages0.dots[1] === '' && pages0.widgets === 2 && pages0.apps.join('|') === 'Багмен|Космобаг|Чат|MUSIC', pages0)
+    expect('phone home: two horizontally swipeable pages (home + widgets) with page dots', pages0.scrollLeft === 0 && Math.abs(pages0.scrollW - pages0.clientW * 2) <= 2 && pages0.dots[0] === 'is-active' && pages0.dots[1] === '' && pages0.widgets === 2 && pages0.apps.join('|') === 'Багмен|Космобаг|Кодерия|Чат|MUSIC', pages0)
     await expectNoOverflow(page, 'phone home pages', 390)
 
     // Native horizontal touch swipe to the widget gallery page.
@@ -1339,7 +1346,7 @@ suites.dock = async () => {
       apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
       stored: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-apps-v1') || '[]') } catch { return null } })(),
     }))
-    expect('phone home: dragging an icon onto another swaps their places and persists the new order', dragState.dragging === 'bagmen' && dragState.target === 'kosmo' && reordered.editing && reordered.apps.join('|') === 'Космобаг|Багмен|Чат|MUSIC' && reordered.stored.join('|') === 'kosmo|bagmen|chat|music', { dragState, reordered })
+    expect('phone home: dragging an icon onto another swaps their places and persists the new order', dragState.dragging === 'bagmen' && dragState.target === 'kosmo' && reordered.editing && reordered.apps.join('|') === 'Космобаг|Багмен|Кодерия|Чат|MUSIC' && reordered.stored.join('|') === 'kosmo|bagmen|coderia|chat|music', { dragState, reordered })
     await page.locator('.phone-home__done').tap()
     await page.waitForTimeout(160)
     const doneState = await page.evaluate(() => ({
@@ -1360,7 +1367,7 @@ suites.dock = async () => {
       widgets: [...document.querySelectorAll('.phone-widget')].map((w) => w.className),
       editing: document.querySelector('.phone-home').classList.contains('is-editing'),
     }))
-    expect('phone home: closing and reopening the phone restores the icon order and added widgets', restored.apps.join('|') === 'Космобаг|Багмен|Чат|MUSIC' && restored.widgets.length === 3 && /phone-widget--battery/.test(restored.widgets.join(' ')) && !/phone-widget--weather/.test(restored.widgets.join(' ')) && !restored.editing, restored)
+    expect('phone home: closing and reopening the phone restores the icon order and added widgets', restored.apps.join('|') === 'Космобаг|Багмен|Кодерия|Чат|MUSIC' && restored.widgets.length === 3 && /phone-widget--battery/.test(restored.widgets.join(' ')) && !/phone-widget--weather/.test(restored.widgets.join(' ')) && !restored.editing, restored)
     await expectNoOverflow(page, 'phone home after edits', 390)
     expect('phone home interactions have zero console errors', errors.length === 0, errors)
   })
@@ -1507,7 +1514,7 @@ suites.dock = async () => {
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       }
     })
-    expect('weather: failed API still allows adding the widget, which shows a fallback instead of fake data', /…/.test(errorWidget.text) && /Погода недоступна/.test(errorWidget.text) && errorWidget.state === 'error' && errorWidget.apps === 4 && !errorWidget.overflow, errorWidget)
+    expect('weather: failed API still allows adding the widget, which shows a fallback instead of fake data', /…/.test(errorWidget.text) && /Погода недоступна/.test(errorWidget.text) && errorWidget.state === 'error' && errorWidget.apps === 5 && !errorWidget.overflow, errorWidget)
     const pageErrors = errors.filter((e) => /PAGEERROR/.test(e))
     expect('weather: API failure causes no uncaught page errors', pageErrors.length === 0, pageErrors)
   })
@@ -1585,7 +1592,7 @@ suites.dock = async () => {
       quoteShown: document.getElementById('quote')?.classList.contains('show'),
       apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
     }))
-    expect('memory: opening the phone dismisses the transient greeting without blocking or duplicating apps', interrupted.phoneOpen && !interrupted.quoteShown && interrupted.apps.join('|') === 'Багмен|Космобаг|Чат|MUSIC', interrupted)
+    expect('memory: opening the phone dismisses the transient greeting without blocking or duplicating apps', interrupted.phoneOpen && !interrupted.quoteShown && interrupted.apps.join('|') === 'Багмен|Космобаг|Кодерия|Чат|MUSIC', interrupted)
 
     // Open Chat, close it and the phone: memory records the app and the mascot reacts to the action.
     await page.locator('.phone-app--chat').click()
@@ -1688,7 +1695,7 @@ suites.dock = async () => {
       musicIcon: !!document.querySelector('[data-app="music"] .phone-app__tile svg'),
       orderStored: localStorage.getItem('vitaly-phone-apps-v1'),
     }))
-    expect('music: fourth MUSIC icon sits on the iOS home row with its own note icon', homeMusic.apps.length === 4 && homeMusic.apps[3].id === 'music' && homeMusic.apps[3].label === 'MUSIC' && homeMusic.musicIcon && homeMusic.orderStored === null, homeMusic)
+    expect('music: MUSIC icon sits on the iOS home row with its own note icon next to the games/chat', homeMusic.apps.length === 5 && homeMusic.apps[4].id === 'music' && homeMusic.apps[4].label === 'MUSIC' && homeMusic.musicIcon && homeMusic.orderStored === null, homeMusic)
     await page.locator('[data-app="music"] .phone-app__tile').tap()
     await page.waitForSelector('.phone-music-app.is-open', { timeout: 4000 })
     await page.waitForTimeout(650)
@@ -1715,12 +1722,14 @@ suites.dock = async () => {
         status: app?.getAttribute('data-status') || '',
         statusText: document.querySelector('.music-app__status')?.textContent?.trim() || '',
         audioElements: document.querySelectorAll('audio').length,
+        gradientCount: [...document.querySelectorAll('.music-app, .music-app *')].filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).length,
+        musicTileGradient: getComputedStyle(document.querySelector('[data-app="music"] .phone-app__tile')).backgroundImage,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         scroll: body ? { sh: body.scrollHeight, ch: body.clientHeight, sw: body.scrollWidth, cw: body.clientWidth } : null,
         appOpenClass: document.querySelector('.phone-home')?.classList.contains('is-app-open') || false,
       }
     })
-    expect('music: app opens full-screen in the phone with cover, title/artist, controls, 4 playlists, 3 tracks and equalizer', opened.layerCls.includes('phone-music-app') && opened.aria === 'MUSIC' && Math.abs(opened.appRect.width - 390) < 1 && Math.abs(opened.appRect.height - 844) < 1 && opened.title === 'MUSIC' && opened.back === 'назад' && opened.trackTitle === 'Тихий фокус' && opened.artist === 'Vitali.LAB Synth' && opened.cover && opened.playlists.join('|') === 'focus|chill|arcade|nightdrive' && opened.tracks.join('|') === '0|1|2' && opened.eqBars === 7 && opened.seek && opened.volume && opened.status === 'paused' && opened.statusText === 'пауза' && opened.playLabel === 'Воспроизвести' && opened.aria.includes('MUSIC') && opened.audioElements === 0 && !opened.overflow && opened.scroll && opened.scroll.sw <= opened.scroll.cw + 1, opened)
+    expect('music: app opens full-screen in the phone with cover, title/artist, controls, 4 playlists, 3 tracks and equalizer', opened.layerCls.includes('phone-music-app') && opened.aria === 'MUSIC' && Math.abs(opened.appRect.width - 390) < 1 && Math.abs(opened.appRect.height - 844) < 1 && opened.title === 'MUSIC' && opened.back === 'назад' && opened.trackTitle === 'Тихий фокус' && opened.artist === 'Vitali.LAB Synth' && opened.cover && opened.playlists.join('|') === 'focus|chill|arcade|nightdrive' && opened.tracks.join('|') === '0|1|2' && opened.eqBars === 7 && opened.seek && opened.volume && opened.status === 'paused' && opened.statusText === 'пауза' && opened.playLabel === 'Воспроизвести' && opened.aria.includes('MUSIC') && opened.audioElements === 0 && opened.gradientCount === 0 && opened.musicTileGradient === 'none' && !opened.overflow && opened.scroll && opened.scroll.sw <= opened.scroll.cw + 1, opened)
     // Ensure any page level phone app-open marker is present for blur/scale behind sheet.
     expect('music: opening the app marks the phone home as app-open (blur/scale behind the sheet)', await page.evaluate(() => document.querySelector('.phone-menu-layer')?.classList.contains('is-app-open') === true), opened)
 
@@ -1890,6 +1899,286 @@ suites.dock = async () => {
     await page.locator('.music-app .music-btn--play').tap()
     await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'paused', null, { timeout: 4000 })
     expect('music app test has zero console errors', errors.length === 0, errors)
+  })
+
+  // Now Playing widget (Bencho Sound): lives on the phone home while music is active.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(450)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(650)
+    expect('now playing: no widget on the home screen before music starts', await page.evaluate(() => !document.querySelector('.now-playing') && !document.querySelector('.phone-home__now')), await page.evaluate(() => ({ widget: !!document.querySelector('.now-playing') })))
+    await page.locator('[data-app="music"] .phone-app__tile').tap()
+    await page.waitForSelector('.phone-music-app.is-open', { timeout: 4000 })
+    await page.waitForTimeout(550)
+    await page.locator('.music-app .music-btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 15000 })
+    await page.waitForTimeout(650)
+    await page.locator('.music-app__back').tap()
+    await page.waitForFunction(() => !document.querySelector('.music-app'), null, { timeout: 3000 })
+    await page.waitForSelector('.phone-home__now .now-playing', { timeout: 3000 })
+    await page.waitForTimeout(300)
+    const closed = await page.evaluate(() => {
+      const root = document.querySelector('.now-playing')
+      const box = root?.querySelector('.snd-box')
+      const tokens = root ? getComputedStyle(root) : null
+      return {
+        title: root?.querySelector('.snd-title')?.textContent?.trim() || '',
+        by: root?.querySelector('.snd-by')?.textContent?.trim() || '',
+        source: root?.getAttribute('data-source') || '',
+        open: root?.getAttribute('data-open') || '',
+        height: Math.round(root?.getBoundingClientRect().height || 0),
+        boxHeight: Math.round(box?.getBoundingClientRect().height || 0),
+        rect: root?.getBoundingClientRect().toJSON(),
+        clock: root?.querySelector('.snd-clock')?.textContent || '',
+        progress: root?.querySelector('.snd-run')?.style.width || '',
+        note: !!root?.querySelector('.snd-art__note'),
+        img: !!root?.querySelector('.snd-art__img'),
+        tokens: {
+          font: tokens?.getPropertyValue('--font-ui').trim() || '',
+          pane: tokens?.getPropertyValue('--pane').trim() || '',
+          inkRgb: tokens?.getPropertyValue('--ink-rgb').trim() || '',
+          globalPane: getComputedStyle(document.documentElement).getPropertyValue('--pane').trim(),
+        },
+        gradients: [...document.querySelectorAll('.now-playing, .now-playing *')].filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).length,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+        scroll: (() => { const p = document.querySelector('.phone-page--home'); return p ? { sh: p.scrollHeight, ch: p.clientHeight } : null })(),
+      }
+    })
+    expect('now playing: bar appears on the home screen when music keeps playing (height 92, title/artist, note sleeve, no gradients)', closed.title === 'Тихий фокус' && closed.by === 'Vitali.LAB Synth' && closed.source === 'synth' && closed.open === '' && Math.abs(closed.height - 92) <= 1 && Math.abs(closed.boxHeight - 92) <= 1 && closed.note && !closed.img && /^\d+:\d{2}−\d+:\d{2}$/.test(closed.clock.replace(/\s+/g, '')) && parseFloat(closed.progress) > 0 && closed.gradients === 0 && !closed.overflow, closed)
+    expect('now playing: design tokens are mapped locally on the component root and do not leak globally', /Onest/.test(closed.tokens.font) && closed.tokens.pane.length > 0 && closed.tokens.inkRgb === '12, 14, 16' && closed.tokens.globalPane === '', closed.tokens)
+    expect('now playing: home page with the bar still fits vertically (no clipping/scroll required at 390×844)', !!closed.scroll && closed.scroll.sh <= closed.scroll.ch + 1, closed.scroll)
+    await screenshot(page, 'phone-now-playing-closed')
+    await page.locator('.now-playing .snd-tap').tap()
+    await page.waitForFunction(() => document.querySelector('.now-playing')?.getAttribute('data-open') === 'true' && document.querySelector('.now-playing').getBoundingClientRect().height > 190, null, { timeout: 2500 })
+    await page.waitForTimeout(620)
+    const opened = await page.evaluate(() => {
+      const root = document.querySelector('.now-playing')
+      const heart = root?.querySelector('.snd-like')
+      return {
+        open: root?.getAttribute('data-open'),
+        height: Math.round(root?.getBoundingClientRect().height || 0),
+        boxHeight: Math.round(root?.querySelector('.snd-box')?.getBoundingClientRect().height || 0),
+        heartOpacity: heart ? getComputedStyle(heart).opacity : '',
+        heartTab: heart?.getAttribute('tabindex'),
+        ops: [...(root?.querySelectorAll('.snd-op') || [])].map((b) => b.getAttribute('aria-label')),
+        playPressed: root?.querySelector('.snd-op[data-lead]')?.getAttribute('aria-pressed'),
+        clock: (root?.querySelector('.snd-clock')?.textContent || '').replace(/\s+/g, ' ').trim(),
+        radius: root?.querySelector('.snd-box') ? parseFloat(getComputedStyle(root.querySelector('.snd-box')).borderTopLeftRadius) : 0,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      }
+    })
+    expect('now playing: tapping the bar morphs it into the open card (height ~209, heart, transport, clock, open corner)', opened.open === 'true' && Math.abs(opened.height - 209) <= 2 && Math.abs(opened.boxHeight - 209) <= 2 && parseFloat(opened.heartOpacity) > 0.9 && opened.heartTab === '0' && opened.ops.length === 3 && opened.ops[1] === 'Пауза' && opened.playPressed === 'true' && /^\d+:\d{2}\s*−\d+:\d{2}$/.test(opened.clock) && opened.radius >= 25 && !opened.overflow, opened)
+    // Heart toggles filled state without touching playback.
+    await page.locator('.now-playing .snd-like').tap()
+    await page.waitForTimeout(150)
+    const liked = await page.evaluate(() => ({ pressed: document.querySelector('.now-playing .snd-like')?.getAttribute('aria-pressed'), filled: document.querySelector('.now-playing .snd-like svg')?.getAttribute('fill'), playing: window.__vitaliMusic?.getState()?.isPlaying }))
+    expect('now playing: heart toggles its filled state locally and keeps the track playing', liked.pressed === 'true' && liked.filled === 'currentColor' && liked.playing === true, liked)
+    await screenshot(page, 'phone-now-playing-open')
+    // Pause from the widget: widget stays visible at current time and freezes; resume works.
+    await page.locator('.now-playing .snd-op[data-lead]').tap()
+    await page.waitForFunction(() => window.__vitaliMusic?.getState()?.isPlaying === false, null, { timeout: 3000 })
+    const pausedA = await page.evaluate(() => ({
+      widget: !!document.querySelector('.now-playing'),
+      pressed: document.querySelector('.now-playing .snd-op[data-lead]')?.getAttribute('aria-pressed'),
+      label: document.querySelector('.now-playing .snd-op[data-lead]')?.getAttribute('aria-label'),
+      time: window.__vitaliMusic?.getState()?.currentTime || 0,
+      sheet: document.querySelector('.music-app')?.getAttribute('data-playing') || 'none',
+    }))
+    await page.waitForTimeout(420)
+    const pausedB = await page.evaluate(() => window.__vitaliMusic?.getState()?.currentTime || 0)
+    expect('now playing: pause from the widget keeps the widget (now paused), flips the mark and freezes time', pausedA.widget && pausedA.pressed === 'false' && pausedA.label === 'Воспроизвести' && pausedA.time > 0.5 && Math.abs(pausedB - pausedA.time) < 0.03, { pausedA, pausedB })
+    await page.locator('.now-playing .snd-op[data-lead]').tap()
+    await page.waitForFunction(() => window.__vitaliMusic?.getState()?.isPlaying === true, null, { timeout: 3000 })
+    await page.waitForTimeout(200)
+    expect('now playing: play from the widget resumes the same track', await page.evaluate(() => document.querySelector('.now-playing .snd-op[data-lead]')?.getAttribute('aria-pressed') === 'true' && window.__vitaliMusic?.getState()?.isPlaying === true), await page.evaluate(() => window.__vitaliMusic?.debug()))
+    // Next from the widget updates title in place; back-to-start seeks to zero.
+    await page.locator('.now-playing .snd-op').nth(2).tap()
+    await page.waitForFunction(() => document.querySelector('.now-playing .snd-title')?.textContent === 'Глубина' && window.__vitaliMusic?.getState()?.track?.id === 'focus-2' && window.__vitaliMusic?.getState()?.isPlaying === true, null, { timeout: 15000 })
+    await page.waitForTimeout(350)
+    const nextWidget = await page.evaluate(() => ({ title: document.querySelector('.now-playing .snd-title')?.textContent?.trim(), by: document.querySelector('.now-playing .snd-by')?.textContent?.trim(), time: window.__vitaliMusic?.getState()?.currentTime || 0 }))
+    expect('now playing: next control switches the widget to the next track and keeps playing', nextWidget.title === 'Глубина' && /Vitali/.test(nextWidget.by || '') && nextWidget.time > 0.05, nextWidget)
+    await page.locator('.now-playing .snd-op').nth(0).tap()
+    await page.waitForTimeout(180)
+    const restarted = await page.evaluate(() => ({ time: window.__vitaliMusic?.getState()?.currentTime || 0, playing: window.__vitaliMusic?.getState()?.isPlaying, title: document.querySelector('.now-playing .snd-title')?.textContent?.trim() }))
+    expect('now playing: back-to-start control seeks the current track to 0:00 without changing it', restarted.playing === true && restarted.time < 0.6 && restarted.title === 'Глубина', restarted)
+    // Close/reopen phone: the widget comes back with the still-playing track.
+    await page.locator('.phone-home__back').tap()
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'idle' && document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 6000 })
+    await page.waitForTimeout(600)
+    expect('now playing: closing the phone keeps the music playing in the session', await page.evaluate(() => window.__vitaliMusic?.getState()?.isPlaying === true && window.__vitaliMusic?.getState()?.track?.id === 'focus-2'), await page.evaluate(() => window.__vitaliMusic?.debug()))
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(650)
+    const restoredWidget = await page.evaluate(() => ({ widget: !!document.querySelector('.now-playing'), title: document.querySelector('.now-playing .snd-title')?.textContent?.trim(), progress: parseFloat(document.querySelector('.now-playing .snd-run')?.style.width || '0'), source: document.querySelector('.now-playing')?.getAttribute('data-source') }))
+    expect('now playing: reopening the phone restores the widget with the current track and live progress', restoredWidget.widget && restoredWidget.title === 'Глубина' && restoredWidget.progress > 0 && restoredWidget.source === 'synth', restoredWidget)
+    await expectNoOverflow(page, 'phone home with now playing', 390)
+    await page.locator('.now-playing .snd-op[data-lead]').tap()
+    await page.waitForFunction(() => window.__vitaliMusic?.getState()?.isPlaying === false, null, { timeout: 3000 })
+    expect('now playing widget test has zero console errors', errors.length === 0, errors)
+  })
+
+  // SoundCloud provider (mocked Widget API): custom playlist, source switch, widget metadata.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
+    await page.route('**/music-config.js', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `window.MUSIC_CONFIG = { provider: 'soundcloud', soundcloudPlaylistUrl: 'https://soundcloud.com/demo/sets/my-playlist' };`,
+    }))
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=', 'base64')
+    await page.route('https://i1.sndcdn.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }))
+    await page.route(/^https:\/\/soundcloud\.com\/oembed/, (route) => route.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ title: 'Мой плейлист', author_name: 'Vitali', thumbnail_url: 'https://i1.sndcdn.com/artworks-playlist-t500x500.jpg' }),
+    }))
+    await page.route(/^https:\/\/w\.soundcloud\.com\/player\//, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>SC stub</title>' }))
+    await page.addInitScript(() => {
+      const fixture = [
+        { id: 101, title: 'Ночной Минск', user: { username: 'Vitali' }, artwork_url: 'https://i1.sndcdn.com/artworks-demo-large.jpg', duration: 180000, permalink_url: 'https://soundcloud.com/demo/night' },
+        { id: 102, title: 'Второй трек', user: { username: 'Vitali' }, artwork_url: null, duration: 210000, permalink_url: 'https://soundcloud.com/demo/second' },
+        { id: 103, title: 'Третий трек', user: { username: 'Vitali' }, artwork_url: null, duration: 150000, permalink_url: 'https://soundcloud.com/demo/third' },
+      ]
+      const listeners = {}
+      const st = { sounds: fixture, current: 0, position: 0, playing: false, volume: 72 }
+      const emit = (name, data) => { for (const cb of listeners[name] || []) { try { cb(data) } catch (err) { window.__scErrors = (window.__scErrors || []).concat(String(err)) } } }
+      const widget = {
+        bind(name, cb) { (listeners[name] = listeners[name] || []).push(cb) },
+        play() { st.playing = true; emit('PLAY') },
+        pause() { st.playing = false; emit('PAUSE') },
+        next() { st.current = (st.current + 1) % st.sounds.length; st.position = 0; st.playing = true; emit('PLAY') },
+        prev() { st.current = (st.current - 1 + st.sounds.length) % st.sounds.length; st.position = 0; st.playing = true; emit('PLAY') },
+        skip(i) { if (i >= 0 && i < st.sounds.length) { st.current = i; st.position = 0; st.playing = true; emit('PLAY') } },
+        seekTo(ms) { st.position = Math.max(0, Math.min(st.sounds[st.current].duration - 100, Number(ms) || 0)); emit('PLAY_PROGRESS', { currentPosition: st.position }) },
+        setVolume(v) { st.volume = Number(v); window.__scVolume = st.volume },
+        getSounds(cb) { setTimeout(() => cb(st.sounds), 0) },
+        getCurrentSound(cb) { setTimeout(() => cb(st.sounds[st.current]), 0) },
+        getCurrentSoundIndex(cb) { setTimeout(() => cb(st.current), 0) },
+        getDuration(cb) { setTimeout(() => cb(st.sounds[st.current].duration), 0) },
+        getPosition(cb) { setTimeout(() => cb(st.position), 0) },
+        getVolume(cb) { setTimeout(() => cb(st.volume), 0) },
+        isPaused(cb) { setTimeout(() => cb(!st.playing), 0) },
+      }
+      function SCWidget() { setTimeout(() => emit('READY'), 20); return widget }
+      SCWidget.Events = { READY: 'READY', PLAY: 'PLAY', PAUSE: 'PAUSE', PLAY_PROGRESS: 'PLAY_PROGRESS', FINISH: 'FINISH', ERROR: 'ERROR' }
+      window.SC = { Widget: SCWidget }
+      window.__scStub = { state: st, listeners }
+      setInterval(() => {
+        if (!st.playing) return
+        st.position += 200
+        if (st.position >= st.sounds[st.current].duration) { st.position = 0; st.current = (st.current + 1) % st.sounds.length; emit('PLAY') }
+        emit('PLAY_PROGRESS', { currentPosition: st.position })
+      }, 200)
+    })
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(450)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(650)
+    await page.locator('[data-app="music"] .phone-app__tile').tap()
+    await page.waitForSelector('.music-app[data-source="soundcloud"]', { timeout: 5000 })
+    await page.waitForFunction(() => window.__vitaliMusic?.debug()?.soundcloud?.ready === true, null, { timeout: 8000 })
+    await page.waitForTimeout(350)
+    const scOpen = await page.evaluate(() => {
+      const app = document.querySelector('.music-app')
+      const tabs = [...document.querySelectorAll('.music-source')].map((b) => ({ id: b.getAttribute('data-music-source'), active: b.classList.contains('is-active'), text: b.textContent.trim() }))
+      const img = document.querySelector('.music-cover__img')
+      return {
+        source: app?.getAttribute('data-source'),
+        status: app?.getAttribute('data-status'),
+        title: document.querySelector('.music-track__title')?.textContent?.trim(),
+        artist: document.querySelector('.music-track__artist')?.textContent?.trim(),
+        kicker: document.querySelector('.music-meta__kicker')?.textContent?.trim(),
+        tabs,
+        coverImg: img?.getAttribute('src') || '',
+        imgLoaded: !!img && img.complete && img.naturalWidth > 0,
+        link: document.querySelector('.music-sc-link')?.getAttribute('href'),
+        linkTitle: document.querySelector('.music-sc-link b')?.textContent?.trim(),
+        queue: [...document.querySelectorAll('.music-queue__item')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()),
+        debug: window.__vitaliMusic?.debug(),
+        gradients: [...document.querySelectorAll('.music-app, .music-app *')].filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).length,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      }
+    })
+    expect('soundcloud: playlist opens from config with oEmbed title, artwork, 3 tracks, queue, SoundCloud link and source tabs', scOpen.source === 'soundcloud' && scOpen.status === 'paused' && scOpen.title === 'Ночной Минск' && scOpen.artist === 'Vitali' && scOpen.kicker === 'SoundCloud · Мой плейлист' && scOpen.tabs.length === 2 && scOpen.tabs[0].id === 'soundcloud' && scOpen.tabs[0].active && scOpen.tabs[1].id === 'synth' && !scOpen.tabs[1].active && scOpen.coverImg.includes('artworks-demo-t500x500.jpg') && scOpen.imgLoaded && scOpen.link === 'https://soundcloud.com/demo/sets/my-playlist' && scOpen.linkTitle === 'Мой плейлист' && scOpen.queue.length === 3 && /Ночной Минск/.test(scOpen.queue[0]) && /Второй трек/.test(scOpen.queue[1]) && /Третий трек/.test(scOpen.queue[2]) && scOpen.debug?.soundcloud?.widgetInstances === 1 && scOpen.debug?.soundcloud?.iframe === true && scOpen.debug?.contextsCreated === 0 && scOpen.gradients === 0 && !scOpen.overflow, scOpen)
+    await screenshot(page, 'phone-music-soundcloud')
+    await page.locator('.music-app .music-btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 4000 })
+    await page.waitForTimeout(850)
+    const scPlaying = await page.evaluate(() => ({
+      status: document.querySelector('.music-app')?.getAttribute('data-status'),
+      pressed: document.querySelector('.music-app .music-btn--play')?.getAttribute('aria-pressed'),
+      sc: window.__vitaliMusic?.getState()?.soundcloud,
+      stubPlaying: window.__scStub?.state?.playing,
+      contextsCreated: window.__vitaliMusic?.debug()?.contextsCreated,
+      debug: window.__vitaliMusic?.debug(),
+    }))
+    expect('soundcloud: Play drives the official Widget API (no synth AudioContext), time advances and status/equalizer follow', scPlaying.status === 'playing' && scPlaying.pressed === 'true' && scPlaying.sc?.isPlaying === true && scPlaying.sc.currentTime > 0.35 && scPlaying.stubPlaying === true && scPlaying.contextsCreated === 0 && scPlaying.debug?.soundcloud?.widgetInstances === 1, scPlaying)
+    await page.locator('.music-range--seek').fill('500')
+    await page.waitForTimeout(420)
+    await page.locator('.music-range--volume').fill('40')
+    await page.waitForTimeout(160)
+    const scSeek = await page.evaluate(() => ({ time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0, duration: window.__vitaliMusic?.getState()?.soundcloud?.duration || 0, volume: window.__vitaliMusic?.getState()?.volume || 0, stubVolume: window.__scStub?.state?.volume, currentLabel: document.querySelector('.music-seek [data-current]')?.textContent?.trim(), volumeLabel: document.querySelector('.music-volume__value')?.textContent?.trim() }))
+    expect('soundcloud: seek and volume map to Widget seekTo/setVolume and update state/time labels', Math.abs(scSeek.time - scSeek.duration * 0.5) < 6 && Math.abs(scSeek.time - scSeek.duration * 0.5) > 0.2 && scSeek.volume === 0.4 && Math.abs((scSeek.stubVolume || 0) - 40) <= 1 && scSeek.volumeLabel === '40%' && /^\d+:\d{2}$/.test(scSeek.currentLabel || ''), scSeek)
+    await page.locator('.music-btn--skip').nth(1).tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-track') === '102', null, { timeout: 4000 })
+    await page.waitForTimeout(280)
+    const scNext = await page.evaluate(() => ({ title: document.querySelector('.music-track__title')?.textContent?.trim(), art: document.querySelector('.music-cover__img')?.getAttribute('src') || '', duration: document.querySelector('.music-seek [data-duration]')?.textContent?.trim(), index: window.__vitaliMusic?.getState()?.soundcloud?.currentIndex }))
+    expect('soundcloud: next advances to the second track, swaps metadata and duration', scNext.title === 'Второй трек' && scNext.index === 1 && scNext.duration === '3:30' && scNext.art.includes('artworks-playlist-t500x500.jpg'), scNext)
+    await page.locator('.music-queue__item[data-track-index="2"]').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-track') === '103', null, { timeout: 4000 })
+    const scQueue = await page.evaluate(() => ({ title: document.querySelector('.music-track__title')?.textContent?.trim(), index: window.__vitaliMusic?.getState()?.soundcloud?.currentIndex, currentRow: document.querySelector('.music-queue__item.is-current')?.getAttribute('data-track-index') }))
+    expect('soundcloud: selecting a queue row skips to that track in the playlist', scQueue.title === 'Третий трек' && scQueue.index === 2 && scQueue.currentRow === '2', scQueue)
+    await page.locator('.music-app__back').tap()
+    await page.waitForFunction(() => !document.querySelector('.music-app'), null, { timeout: 3000 })
+    await page.waitForSelector('.phone-home__now .now-playing', { timeout: 3000 })
+    await page.waitForTimeout(300)
+    const scWidget = await page.evaluate(() => ({
+      title: document.querySelector('.now-playing .snd-title')?.textContent?.trim(),
+      by: document.querySelector('.now-playing .snd-by')?.textContent?.trim(),
+      source: document.querySelector('.now-playing')?.getAttribute('data-source'),
+      img: document.querySelector('.now-playing .snd-art__img')?.getAttribute('src') || '',
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }))
+    expect('soundcloud: home Now Playing widget shows the SoundCloud track and artwork', scWidget.title === 'Третий трек' && scWidget.by === 'Vitali' && scWidget.source === 'soundcloud' && scWidget.img.includes('artworks-playlist-t500x500.jpg') && !scWidget.overflow, scWidget)
+    await page.locator('.now-playing .snd-tap').tap()
+    await page.waitForFunction(() => document.querySelector('.now-playing')?.getAttribute('data-open') === 'true', null, { timeout: 2500 })
+    await page.waitForTimeout(550)
+    await page.locator('.now-playing .snd-op[data-lead]').tap()
+    await page.waitForFunction(() => document.querySelector('.now-playing .snd-op[data-lead]')?.getAttribute('aria-pressed') === 'false', null, { timeout: 2500 })
+    const scWidgetPause = await page.evaluate(() => ({ playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying, stub: window.__scStub?.state?.playing, widget: !!document.querySelector('.now-playing') }))
+    expect('soundcloud: widget pause pauses the SoundCloud widget and keeps the widget visible', scWidgetPause.playing === false && scWidgetPause.stub === false && scWidgetPause.widget, scWidgetPause)
+    await page.locator('.now-playing .snd-op[data-lead]').tap()
+    await page.waitForFunction(() => window.__vitaliMusic?.getState()?.soundcloud?.isPlaying === true, null, { timeout: 2500 })
+    await page.locator('.phone-home__back').tap()
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'idle' && document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 6000 })
+    await page.waitForTimeout(500)
+    const scClosed = await page.evaluate(() => ({ playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying, stub: window.__scStub?.state?.playing, time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0 }))
+    expect('soundcloud: closing the phone keeps the external playlist playing', scClosed.playing === true && scClosed.stub === true && scClosed.time > 0.2, scClosed)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(650)
+    const scReopen = await page.evaluate(() => ({ widget: !!document.querySelector('.now-playing'), title: document.querySelector('.now-playing .snd-title')?.textContent?.trim(), playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying }))
+    expect('soundcloud: reopening the phone restores the SoundCloud Now Playing widget while music continues', scReopen.widget && scReopen.title === 'Третий трек' && scReopen.playing === true, scReopen)
+    await page.locator('[data-app="music"] .phone-app__tile').tap()
+    await page.waitForSelector('.music-app[data-source="soundcloud"]', { timeout: 4000 })
+    await page.waitForTimeout(350)
+    await page.locator('[data-music-source="synth"]').tap()
+    await page.waitForSelector('.music-app[data-source="synth"]', { timeout: 2000 })
+    const scToSynth = await page.evaluate(() => ({ source: document.querySelector('.music-app')?.getAttribute('data-source'), playlists: document.querySelectorAll('.music-playlist').length, stubPlaying: window.__scStub?.state?.playing, status: document.querySelector('.music-app')?.getAttribute('data-status') }))
+    expect('soundcloud: switching to «Встроенный синтез» pauses SoundCloud and shows the 4 built-in playlists', scToSynth.source === 'synth' && scToSynth.playlists === 4 && scToSynth.stubPlaying === false && scToSynth.status === 'paused', scToSynth)
+    await page.locator('[data-music-source="soundcloud"]').tap()
+    await page.waitForSelector('.music-app[data-source="soundcloud"]', { timeout: 2000 })
+    const scBack = await page.evaluate(() => ({ source: document.querySelector('.music-app')?.getAttribute('data-source'), title: document.querySelector('.music-track__title')?.textContent?.trim(), index: window.__vitaliMusic?.getState()?.soundcloud?.currentIndex, widgetInstances: window.__vitaliMusic?.debug()?.soundcloud?.widgetInstances, iframes: document.querySelectorAll('.sc-player-frame').length, status: document.querySelector('.music-app')?.getAttribute('data-status') }))
+    expect('soundcloud: switching back reuses the same Widget instance and restores the selected track paused', scBack.source === 'soundcloud' && scBack.title === 'Третий трек' && scBack.index === 2 && scBack.widgetInstances === 1 && scBack.iframes === 1 && scBack.status === 'paused', scBack)
+    await expectNoOverflow(page, 'soundcloud music app', 390)
+    expect('soundcloud provider test has zero console errors', errors.length === 0, errors)
   })
 
   await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
@@ -2679,7 +2968,7 @@ suites.reduced = async () => {
         mainAnim: getComputedStyle(document.querySelector('.phone-home__main')).animationName,
       }
     })
-    expect('reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions', reducedPhone.layerAnim === 'none' && reducedPhone.layerOpacity === 1 && parseFloat(reducedPhone.tileTransition) <= 0.001 && parseFloat(reducedPhone.homeTransition) <= 0.001 && reducedPhone.widgets === 2 && !/Виталий|портфолио/i.test(reducedPhone.homeText) && reducedPhone.apps.join('|') === 'Багмен|Космобаг|Чат|MUSIC' && reducedPhone.dive === 'idle' && reducedPhone.phase === 'idle' && !reducedPhone.phone && reducedPhone.veil === 0 && reducedPhone.mainAnim === 'none', reducedPhone)
+    expect('reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions', reducedPhone.layerAnim === 'none' && reducedPhone.layerOpacity === 1 && parseFloat(reducedPhone.tileTransition) <= 0.001 && parseFloat(reducedPhone.homeTransition) <= 0.001 && reducedPhone.widgets === 2 && !/Виталий|портфолио/i.test(reducedPhone.homeText) && reducedPhone.apps.join('|') === 'Багмен|Космобаг|Кодерия|Чат|MUSIC' && reducedPhone.dive === 'idle' && reducedPhone.phase === 'idle' && !reducedPhone.phone && reducedPhone.veil === 0 && reducedPhone.mainAnim === 'none', reducedPhone)
     // Reduced chat app: opens instantly full-screen with no clip-path animation.
     await page.locator('.phone-app--chat').click()
     await page.waitForSelector('.phone-chat-app.is-open', { timeout: 2000 })

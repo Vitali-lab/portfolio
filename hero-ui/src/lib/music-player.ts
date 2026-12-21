@@ -10,6 +10,34 @@
 export type MusicPlaylistId = 'focus' | 'chill' | 'arcade' | 'nightdrive'
 export type MusicStyle = MusicPlaylistId
 export type MusicStatus = 'paused' | 'loading' | 'playing' | 'error'
+export type MusicSource = 'synth' | 'soundcloud'
+
+export type ExternalTrack = {
+  id: string
+  title: string
+  artist: string
+  artwork: string | null
+  duration: number
+  permalinkUrl: string
+}
+
+export type SoundCloudState = {
+  available: boolean
+  playlistUrl: string
+  playlistTitle: string
+  author: string
+  artwork: string | null
+  tracks: ExternalTrack[]
+  currentIndex: number
+  currentTime: number
+  duration: number
+  status: MusicStatus
+  isPlaying: boolean
+  ready: boolean
+  loading: boolean
+  error: string | null
+  trackCount: number
+}
 
 export type MusicTrack = {
   id: string
@@ -36,6 +64,7 @@ export type MusicPlaylist = {
 
 export type MusicState = {
   instanceId: string
+  source: MusicSource
   playlistId: MusicPlaylistId
   playlist: MusicPlaylist
   trackIndex: number
@@ -46,6 +75,7 @@ export type MusicState = {
   duration: number
   volume: number
   error: string | null
+  soundcloud: SoundCloudState
 }
 
 type TrackInput = Omit<MusicTrack, 'duration' | 'style'> & { style?: MusicStyle }
@@ -109,6 +139,69 @@ export const MUSIC_PLAYLISTS: MusicPlaylist[] = [
 const SESSION_KEY = 'vitaly-music-session-v1'
 const SAMPLE_RATE = 44100
 const INSTANCE_ID = `music-${Math.random().toString(36).slice(2, 10)}`
+const SOUNDCLOUD_API_URL = 'https://w.soundcloud.com/player/api.js'
+
+type RawMusicConfig = {
+  provider?: string
+  soundcloudPlaylistUrl?: string
+  soundcloudPlaylistTitle?: string
+  soundcloudPlaylistAuthor?: string
+}
+
+type MusicConfig = {
+  provider: 'auto' | 'synth' | 'soundcloud'
+  playlistUrl: string
+  title: string
+  author: string
+}
+
+function validSoundCloudPlaylistUrl(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const raw = value.trim()
+  if (!raw) return ''
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'https:') return ''
+    if (!/(^|\.)soundcloud\.com$/i.test(url.hostname)) return ''
+    if (!url.pathname || url.pathname === '/') return ''
+    return url.toString()
+  } catch {
+    return ''
+  }
+}
+
+function readMusicConfig(): MusicConfig {
+  const raw: RawMusicConfig = (typeof window !== 'undefined' && (window as unknown as { MUSIC_CONFIG?: RawMusicConfig }).MUSIC_CONFIG) || {}
+  const provider = raw.provider === 'synth' || raw.provider === 'soundcloud' ? raw.provider : 'auto'
+  return {
+    provider,
+    playlistUrl: validSoundCloudPlaylistUrl(raw.soundcloudPlaylistUrl),
+    title: typeof raw.soundcloudPlaylistTitle === 'string' ? raw.soundcloudPlaylistTitle.trim().slice(0, 80) : '',
+    author: typeof raw.soundcloudPlaylistAuthor === 'string' ? raw.soundcloudPlaylistAuthor.trim().slice(0, 80) : '',
+  }
+}
+
+const MUSIC_CONFIG = readMusicConfig()
+
+function baseSoundCloudState(): SoundCloudState {
+  return {
+    available: !!MUSIC_CONFIG.playlistUrl,
+    playlistUrl: MUSIC_CONFIG.playlistUrl,
+    playlistTitle: MUSIC_CONFIG.title || 'Мой плейлист',
+    author: MUSIC_CONFIG.author || '',
+    artwork: null,
+    tracks: [],
+    currentIndex: 0,
+    currentTime: 0,
+    duration: 0,
+    status: 'paused',
+    isPlaying: false,
+    ready: false,
+    loading: false,
+    error: null,
+    trackCount: 0,
+  }
+}
 
 export function findPlaylist(id: string): MusicPlaylist | undefined {
   return MUSIC_PLAYLISTS.find((playlist) => playlist.id === id)
@@ -121,7 +214,7 @@ export function formatMusicTime(seconds: number): string {
 
 /* ── session storage (state survives a page reload, paused) ─────────────── */
 
-type SavedSession = { playlistId: MusicPlaylistId; trackIndex: number; currentTime: number; volume: number }
+type SavedSession = { playlistId: MusicPlaylistId; trackIndex: number; currentTime: number; volume: number; source?: MusicSource }
 
 function loadSession(): Partial<SavedSession> {
   try {
@@ -133,11 +226,13 @@ function loadSession(): Partial<SavedSession> {
     const trackIndex = Number.isInteger(index) && index >= 0 && index < playlist.tracks.length ? index : 0
     const volume = Number(raw.volume)
     const time = Number(raw.currentTime)
+    const source: MusicSource | undefined = raw.source === 'soundcloud' || raw.source === 'synth' ? raw.source : undefined
     return {
       playlistId: playlist.id,
       trackIndex,
       currentTime: Number.isFinite(time) ? Math.max(0, Math.min(playlist.tracks[trackIndex].duration - 0.05, time)) : 0,
       volume: Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.72,
+      source,
     }
   } catch {
     return {}
@@ -149,8 +244,15 @@ function createInitialState(): MusicState {
   const playlist = (saved.playlistId && findPlaylist(saved.playlistId)) || MUSIC_PLAYLISTS[0]
   const trackIndex = saved.trackIndex && saved.trackIndex < playlist.tracks.length ? saved.trackIndex : 0
   const track = playlist.tracks[trackIndex]
+  const soundcloud = baseSoundCloudState()
+  const configuredDefault: MusicSource = soundcloud.available && MUSIC_CONFIG.provider !== 'synth' ? 'soundcloud' : 'synth'
+  const source: MusicSource =
+    soundcloud.available && saved.source === 'soundcloud' ? 'soundcloud' :
+    saved.source === 'synth' || !soundcloud.available ? 'synth' :
+    configuredDefault
   return {
     instanceId: INSTANCE_ID,
+    source,
     playlistId: playlist.id,
     playlist,
     trackIndex,
@@ -161,6 +263,7 @@ function createInitialState(): MusicState {
     duration: track.duration,
     volume: saved.volume ?? 0.72,
     error: null,
+    soundcloud,
   }
 }
 
@@ -445,6 +548,14 @@ let contextsCreated = 0
 const bufferCache = new Map<string, AudioBuffer>()
 const bufferPromises = new Map<string, Promise<AudioBuffer>>()
 
+let scApiPromise: Promise<any> | null = null
+let scInitPromise: Promise<void> | null = null
+let scWidget: any = null
+let scIframe: HTMLIFrameElement | null = null
+let scWidgetInstances = 0
+let scProgressEmitAt = 0
+let scPendingPlay = false
+
 function emit() {
   for (const listener of listeners) {
     try { listener(state) } catch {}
@@ -463,6 +574,7 @@ function saveSession() {
       trackIndex: state.trackIndex,
       currentTime: state.currentTime,
       volume: state.volume,
+      source: state.source,
     }))
   } catch {}
 }
@@ -609,6 +721,301 @@ async function advanceTrack(delta: number) {
   if (wasPlaying) await startCurrentTrack(0)
 }
 
+/* ── SoundCloud Widget API provider ────────────────────────────────────── */
+
+function setSoundCloud(patch: Partial<SoundCloudState>) {
+  state = { ...state, soundcloud: { ...state.soundcloud, ...patch } }
+  emit()
+}
+
+function upgradeArtwork(url: unknown): string | null {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return null
+  return url.replace(/-large(?=\.(?:jpe?g|png|webp))/i, '-t500x500')
+}
+
+function loadSoundCloudApi(): Promise<any> {
+  if (typeof window === 'undefined') return Promise.reject(new Error('SoundCloud недоступен'))
+  const existing = (window as unknown as { SC?: { Widget?: unknown } }).SC
+  if (existing && typeof existing.Widget === 'function') return Promise.resolve(existing)
+  if (scApiPromise) return scApiPromise
+  scApiPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = SOUNDCLOUD_API_URL
+    script.async = true
+    script.dataset.vitaliSoundcloud = '1'
+    const timer = window.setTimeout(() => {
+      script.onload = null
+      script.onerror = null
+      scApiPromise = null
+      reject(new Error('SoundCloud API не загрузился'))
+    }, 12000)
+    script.onload = () => {
+      window.clearTimeout(timer)
+      const SC = (window as unknown as { SC?: { Widget?: unknown } }).SC
+      if (SC && typeof SC.Widget === 'function') resolve(SC)
+      else {
+        scApiPromise = null
+        reject(new Error('SoundCloud API недоступен'))
+      }
+    }
+    script.onerror = () => {
+      window.clearTimeout(timer)
+      scApiPromise = null
+      reject(new Error('SoundCloud API не загрузился'))
+    }
+    document.head.appendChild(script)
+  })
+  return scApiPromise
+}
+
+function callSc<T = unknown>(method: string, ...args: unknown[]): Promise<T | undefined> {
+  return new Promise((resolve) => {
+    try {
+      const fn = scWidget && scWidget[method]
+      if (typeof fn !== 'function') {
+        resolve(undefined)
+        return
+      }
+      fn.call(scWidget, ...args, (value: T) => resolve(value))
+    } catch {
+      resolve(undefined)
+    }
+  })
+}
+
+function mapExternalTrack(
+  sound: Record<string, unknown>,
+  index: number,
+  fallbackAuthor: string,
+  fallbackArtwork: string | null,
+): ExternalTrack {
+  const user = sound.user && typeof sound.user === 'object' ? sound.user as Record<string, unknown> : {}
+  const title = typeof sound.title === 'string' && sound.title.trim() ? sound.title.trim() : 'Без названия'
+  const artist =
+    (typeof user.username === 'string' && user.username.trim()) ||
+    (typeof user.full_name === 'string' && user.full_name.trim()) ||
+    fallbackAuthor ||
+    'SoundCloud'
+  const durationMs = Number(sound.duration)
+  return {
+    id: String(sound.id ?? index),
+    title: title.slice(0, 180),
+    artist: artist.slice(0, 120),
+    artwork: upgradeArtwork(sound.artwork_url) || fallbackArtwork || null,
+    duration: Number.isFinite(durationMs) && durationMs > 0 ? durationMs / 1000 : 0,
+    permalinkUrl: typeof sound.permalink_url === 'string' ? sound.permalink_url : '',
+  }
+}
+
+async function fetchSoundCloudOEmbed(url: string) {
+  try {
+    const res = await fetch(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`)
+    if (!res.ok) return
+    const json = (await res.json()) as { title?: unknown; author_name?: unknown; thumbnail_url?: unknown }
+    const patch: Partial<SoundCloudState> = {}
+    if (!MUSIC_CONFIG.title && typeof json.title === 'string' && json.title.trim()) patch.playlistTitle = json.title.trim().slice(0, 120)
+    if (!MUSIC_CONFIG.author && typeof json.author_name === 'string' && json.author_name.trim()) patch.author = json.author_name.trim().slice(0, 80)
+    const art = upgradeArtwork(json.thumbnail_url)
+    if (art) {
+      patch.artwork = art
+      if (state.soundcloud.tracks.length) {
+        patch.tracks = state.soundcloud.tracks.map((track) => track.artwork ? track : { ...track, artwork: art })
+      }
+    }
+    if (Object.keys(patch).length) setSoundCloud(patch)
+  } catch {}
+}
+
+async function syncSoundCloudCurrent(preservePosition: boolean) {
+  if (!scWidget) return
+  const [soundsRaw, currentRaw, indexRaw, durationRaw, positionRaw] = await Promise.all([
+    callSc<unknown[]>('getSounds'),
+    callSc<Record<string, unknown>>('getCurrentSound'),
+    callSc<number>('getCurrentSoundIndex'),
+    callSc<number>('getDuration'),
+    callSc<number>('getPosition'),
+  ])
+  const sc = state.soundcloud
+  const author = sc.author || 'SoundCloud'
+  let tracks = sc.tracks
+  if (Array.isArray(soundsRaw) && soundsRaw.length) {
+    tracks = soundsRaw.map((sound, index) => mapExternalTrack(
+      sound && typeof sound === 'object' ? sound as Record<string, unknown> : {},
+      index,
+      author,
+      sc.artwork,
+    ))
+  } else if (!tracks.length && currentRaw && typeof currentRaw === 'object') {
+    tracks = [mapExternalTrack(currentRaw, 0, author, sc.artwork)]
+  }
+  let index = Number(indexRaw)
+  if (!Number.isInteger(index) || index < 0 || index >= Math.max(1, tracks.length)) index = sc.currentIndex
+  if (tracks.length && index >= tracks.length) index = 0
+  const current = tracks[index]
+  const previous = sc.tracks[sc.currentIndex]
+  const changed = index !== sc.currentIndex || (current?.id || '') !== (previous?.id || '')
+  const durationMs = Number(durationRaw)
+  const duration = Number.isFinite(durationMs) && durationMs > 0 ? durationMs / 1000 : (current?.duration || sc.duration)
+  const positionMs = Number(positionRaw)
+  const currentTime = preservePosition && !changed && Number.isFinite(positionMs) && positionMs >= 0
+    ? positionMs / 1000
+    : (changed ? 0 : sc.currentTime)
+  setSoundCloud({
+    tracks,
+    trackCount: tracks.length,
+    currentIndex: index,
+    duration,
+    currentTime,
+    ready: true,
+    loading: false,
+    error: null,
+  })
+}
+
+export function ensureSoundCloud(): Promise<void> {
+  if (!state.soundcloud.available) return Promise.resolve()
+  if (scInitPromise) return scInitPromise
+  setSoundCloud({ loading: true, error: null })
+  const run = (async () => {
+    const SC = await loadSoundCloudApi()
+    const url = state.soundcloud.playlistUrl
+    if (!scIframe) {
+      const iframe = document.createElement('iframe')
+      iframe.className = 'sc-player-frame'
+      iframe.setAttribute('aria-hidden', 'true')
+      iframe.setAttribute('tabindex', '-1')
+      iframe.setAttribute('allow', 'autoplay; encrypted-media')
+      iframe.title = 'SoundCloud player'
+      iframe.src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%237b2cbf&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&single_active=false`
+      iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;height:180px;border:0;opacity:0;pointer-events:none;'
+      document.body.appendChild(iframe)
+      scIframe = iframe
+    }
+    const widget = SC.Widget(scIframe)
+    scWidget = widget
+    scWidgetInstances++
+    const events = (SC.Widget && SC.Widget.Events) || {}
+    await new Promise<void>((resolve, reject) => {
+      let settled = false
+      const timer = window.setTimeout(() => {
+        if (settled) return
+        settled = true
+        reject(new Error('SoundCloud не ответил вовремя'))
+      }, 18000)
+      const ready = () => {
+        if (settled) return
+        settled = true
+        window.clearTimeout(timer)
+        resolve()
+      }
+      const bind = (name: string, handler: (event?: unknown) => void) => {
+        try { widget.bind(events[name] || name, handler) } catch {}
+      }
+      bind('READY', ready)
+      bind('PLAY', () => {
+        setSoundCloud({ isPlaying: true, status: 'playing', error: null })
+        void syncSoundCloudCurrent(false)
+      })
+      bind('PAUSE', () => {
+        setSoundCloud({ isPlaying: false, status: 'paused' })
+        void callSc<number>('getPosition').then((pos) => {
+          const value = Number(pos)
+          if (Number.isFinite(value) && value >= 0) setSoundCloud({ currentTime: value / 1000 })
+        })
+      })
+      bind('PLAY_PROGRESS', (event) => {
+        const data = event && typeof event === 'object' ? event as { currentPosition?: unknown; relativePosition?: unknown } : {}
+        const pos = Number(data.currentPosition ?? data.relativePosition)
+        if (!Number.isFinite(pos) || pos < 0) return
+        const now = Date.now()
+        if (now - scProgressEmitAt < 180) return
+        scProgressEmitAt = now
+        setSoundCloud({ currentTime: pos / 1000, isPlaying: true, status: 'playing' })
+      })
+      bind('FINISH', () => {
+        setSoundCloud({ isPlaying: false, status: 'paused' })
+      })
+      bind('ERROR', () => {
+        setSoundCloud({ isPlaying: false, status: 'error', error: 'SoundCloud не смог воспроизвести плейлист' })
+      })
+    })
+    await syncSoundCloudCurrent(false)
+    try { widget.setVolume(Math.round(state.volume * 100)) } catch {}
+    setSoundCloud({
+      ready: true,
+      loading: false,
+      error: null,
+      status: state.soundcloud.isPlaying ? 'playing' : 'paused',
+    })
+    if (scPendingPlay) {
+      scPendingPlay = false
+      try {
+        widget.play()
+        setSoundCloud({ isPlaying: true, status: 'playing' })
+      } catch {}
+    }
+    void fetchSoundCloudOEmbed(url)
+  })()
+  scInitPromise = run.then(
+    () => {},
+    (err: unknown) => {
+      scInitPromise = null
+      setSoundCloud({
+        loading: false,
+        ready: false,
+        isPlaying: false,
+        status: 'error',
+        error: err instanceof Error ? err.message : 'SoundCloud недоступен',
+      })
+    },
+  )
+  return scInitPromise
+}
+
+function soundCloudTogglePlay() {
+  if (state.source !== 'soundcloud') return
+  if (!state.soundcloud.available) return
+  if (!state.soundcloud.ready || !scWidget) {
+    scPendingPlay = !state.soundcloud.isPlaying
+    setSoundCloud({ loading: true, status: 'loading', error: null })
+    if (!scInitPromise) void ensureSoundCloud()
+    return
+  }
+  if (state.soundcloud.isPlaying) {
+    try { scWidget.pause() } catch {}
+    setSoundCloud({ isPlaying: false, status: 'paused' })
+  } else {
+    setSoundCloud({ isPlaying: true, status: 'playing', error: null })
+    try { scWidget.play() } catch {
+      setSoundCloud({ isPlaying: false, status: 'error', error: 'SoundCloud не смог запустить трек' })
+    }
+  }
+}
+
+export function selectSource(next: MusicSource): void {
+  if (next === state.source) return
+  if (next === 'soundcloud' && !state.soundcloud.available) return
+  if (state.source === 'synth') {
+    if (state.isPlaying || state.status === 'loading') {
+      desiredPlaying = false
+      playToken++
+      const position = Math.min(state.duration, currentPosition())
+      stopSource()
+      stopTicker()
+      state = { ...state, isPlaying: false, status: 'paused', currentTime: position }
+    }
+  } else if (scWidget) {
+    try {
+      if (state.soundcloud.isPlaying) scWidget.pause()
+    } catch {}
+    setSoundCloud({ isPlaying: false, status: state.soundcloud.status === 'error' ? 'error' : 'paused' })
+  }
+  state = { ...state, source: next }
+  emit()
+  saveSession()
+  if (next === 'soundcloud' && !state.soundcloud.ready && !scInitPromise) void ensureSoundCloud()
+}
+
 /* ── public API ─────────────────────────────────────────────────────────── */
 
 export function getMusicState(): MusicState {
@@ -620,13 +1027,24 @@ export function subscribeMusic(listener: (next: MusicState) => void): () => void
   return () => listeners.delete(listener)
 }
 
-export function playMusic(): Promise<void> {
+export function playMusic(): Promise<void> | void {
+  if (state.source === 'soundcloud') {
+    if (!state.soundcloud.isPlaying) soundCloudTogglePlay()
+    return
+  }
   desiredPlaying = true
   const from = state.currentTime >= state.duration - 0.06 ? 0 : state.currentTime
   return startCurrentTrack(from)
 }
 
 export function pauseMusic(): void {
+  if (state.source === 'soundcloud') {
+    if (scWidget && state.soundcloud.isPlaying) {
+      try { scWidget.pause() } catch {}
+    }
+    setSoundCloud({ isPlaying: false, status: state.soundcloud.status === 'error' ? 'error' : 'paused' })
+    return
+  }
   if (!state.isPlaying && state.status !== 'loading') return
   desiredPlaying = false
   playToken++
@@ -639,6 +1057,10 @@ export function pauseMusic(): void {
 }
 
 export function togglePlay(): Promise<void> | void {
+  if (state.source === 'soundcloud') {
+    soundCloudTogglePlay()
+    return
+  }
   if (state.isPlaying || state.status === 'loading') {
     pauseMusic()
     return
@@ -647,10 +1069,22 @@ export function togglePlay(): Promise<void> | void {
 }
 
 export function nextTrack(): Promise<void> | void {
+  if (state.source === 'soundcloud') {
+    if (scWidget && state.soundcloud.ready) {
+      try { scWidget.next() } catch {}
+    }
+    return
+  }
   return advanceTrack(1)
 }
 
 export function prevTrack(): Promise<void> | void {
+  if (state.source === 'soundcloud') {
+    if (scWidget && state.soundcloud.ready) {
+      try { scWidget.prev() } catch {}
+    }
+    return
+  }
   return advanceTrack(-1)
 }
 
@@ -681,6 +1115,12 @@ export function selectPlaylist(id: MusicPlaylistId): Promise<void> | void {
 }
 
 export function selectTrack(index: number): Promise<void> | void {
+  if (state.source === 'soundcloud') {
+    if (scWidget && state.soundcloud.ready && Number.isInteger(index) && index >= 0 && index < state.soundcloud.tracks.length) {
+      try { scWidget.skip(index) } catch {}
+    }
+    return
+  }
   const track = state.playlist.tracks[index]
   if (!track || index === state.trackIndex) return
   const wasPlaying = state.isPlaying || state.status === 'loading'
@@ -705,6 +1145,15 @@ export function selectTrack(index: number): Promise<void> | void {
 
 export function seekTo(ratio: number): Promise<void> | void {
   const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0))
+  if (state.source === 'soundcloud') {
+    const duration = state.soundcloud.duration || 0
+    const ms = Math.round(clamped * duration * 1000)
+    if (scWidget && state.soundcloud.ready) {
+      try { scWidget.seekTo(ms) } catch {}
+    }
+    setSoundCloud({ currentTime: clamped * duration })
+    return
+  }
   const time = clamped * state.duration
   if (state.isPlaying || state.status === 'loading') {
     desiredPlaying = true
@@ -721,13 +1170,18 @@ export function setVolume(ratio: number): void {
   if (audioCtx && masterGain) {
     masterGain.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.02)
   }
+  if (scWidget) {
+    try { scWidget.setVolume(Math.round(volume * 100)) } catch {}
+  }
   emit()
   saveSession()
 }
 
 export function musicDebug() {
+  const sc = state.soundcloud
   return {
     instanceId: INSTANCE_ID,
+    source: state.source,
     contextsCreated,
     bufferCacheSize: bufferCache.size,
     pendingBuffers: bufferPromises.size,
@@ -735,6 +1189,20 @@ export function musicDebug() {
     tickerRunning: tickTimer !== null,
     status: state.status,
     currentTime: state.currentTime,
+    soundcloud: {
+      available: sc.available,
+      ready: sc.ready,
+      loading: sc.loading,
+      status: sc.status,
+      isPlaying: sc.isPlaying,
+      currentIndex: sc.currentIndex,
+      currentTime: sc.currentTime,
+      duration: sc.duration,
+      tracks: sc.tracks.length,
+      error: sc.error,
+      widgetInstances: scWidgetInstances,
+      iframe: !!scIframe,
+    },
   }
 }
 
@@ -743,6 +1211,7 @@ if (typeof window !== 'undefined') {
     getState: getMusicState,
     debug: musicDebug,
     playlists: MUSIC_PLAYLISTS,
+    config: MUSIC_CONFIG,
     togglePlay,
     nextTrack,
     prevTrack,
@@ -750,5 +1219,11 @@ if (typeof window !== 'undefined') {
     setVolume,
     selectPlaylist,
     selectTrack,
+    selectSource,
+  }
+  if (state.source === 'soundcloud' && state.soundcloud.available) {
+    window.setTimeout(() => {
+      if (state.source === 'soundcloud') void ensureSoundCloud()
+    }, 350)
   }
 }

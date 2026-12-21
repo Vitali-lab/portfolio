@@ -21,6 +21,7 @@ import {
   type WeatherCity,
   type WeatherState,
 } from '../lib/weather'
+import { NowPlayingWidget } from './NowPlaying'
 import {
   CHAT_MAX_HISTORY,
   CHAT_MAX_MESSAGE_CHARS,
@@ -61,10 +62,10 @@ const musicIcon = (
   </svg>
 )
 
-type HomeAppId = 'bagmen' | 'kosmo' | 'chat' | 'music'
+type HomeAppId = 'bagmen' | 'kosmo' | 'coderia' | 'chat' | 'music'
 type ExtraWidgetId = 'weather' | 'battery' | 'note'
 
-const HOME_APPS: HomeAppId[] = ['bagmen', 'kosmo', 'chat', 'music']
+const HOME_APPS: HomeAppId[] = ['bagmen', 'kosmo', 'coderia', 'chat', 'music']
 const EXTRA_WIDGET_IDS: ExtraWidgetId[] = ['weather', 'battery', 'note']
 const HOME_ORDER_KEY = 'vitaly-phone-apps-v1'
 const HOME_WIDGETS_KEY = 'vitaly-phone-widgets-v1'
@@ -79,6 +80,7 @@ const EXTRA_WIDGET_META: Record<ExtraWidgetId, { title: string; desc: string; pr
 const SHAKE_LINES: Record<HomeAppId, string> = {
   bagmen: 'Эй, не тряси! У Багмена сейчас баги посыпятся 🤢',
   kosmo: 'Осторожно, турбулентность! Корабль просит ремни 🚀',
+  coderia: 'Тише! Пиксели рассыпаются, а Бит ещё не проснулся 🕹️',
   chat: 'Сообщения перемешались… но я всё видел 🙂',
   music: 'Тише! Пластинка сейчас поедет, а я ещё не допел 🎧',
 }
@@ -201,7 +203,7 @@ function tileRect(event: ReactMouseEvent<HTMLButtonElement>) {
   return tile ? tile.getBoundingClientRect() : event.currentTarget.getBoundingClientRect()
 }
 
-export type GameId = 'bagmen' | 'kosmo'
+export type GameId = 'bagmen' | 'kosmo' | 'coderia'
 
 type PhoneHomeProps = {
   onBack: () => void
@@ -567,6 +569,7 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
     }
     if (id === 'bagmen') onGame('bagmen', tileRect(event))
     else if (id === 'kosmo') onGame('kosmo', tileRect(event))
+    else if (id === 'coderia') onGame('coderia', tileRect(event))
     else if (id === 'music') onMusic(tileRect(event))
     else onChat(tileRect(event))
   }
@@ -588,8 +591,8 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
       `phone-app phone-app--${id === 'bagmen' ? 'game' : id}` +
       (editing ? ' is-jiggling' : '') +
       (dropTarget === id ? ' is-drop-target' : '')
-    const label = id === 'bagmen' ? 'Багмен' : id === 'kosmo' ? 'Космобаг' : id === 'music' ? 'MUSIC' : 'Чат'
-    const aria = id === 'bagmen' ? 'Багмен — открыть игру' : id === 'kosmo' ? 'Космобаг — открыть игру' : id === 'music' ? 'MUSIC — открыть плеер' : 'Чат — открыть приложение'
+    const label = id === 'bagmen' ? 'Багмен' : id === 'kosmo' ? 'Космобаг' : id === 'coderia' ? 'Кодерия' : id === 'music' ? 'MUSIC' : 'Чат'
+    const aria = id === 'bagmen' ? 'Багмен — открыть игру' : id === 'kosmo' ? 'Космобаг — открыть игру' : id === 'coderia' ? 'Кодерия — открыть игру «За пределами кода»' : id === 'music' ? 'MUSIC — открыть плеер' : 'Чат — открыть приложение'
     return (
       <button
         key={id}
@@ -608,6 +611,7 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
         <span className="phone-app__tile" aria-hidden="true">
           {id === 'bagmen' && <img src="./game/assets/vitaly/closed.webp" alt="" width={256} height={256} draggable={false} />}
           {id === 'kosmo' && <img src="./kosmo/assets/sprites/ship.png" alt="" width={300} height={182} draggable={false} />}
+          {id === 'coderia' && <img src="./coderia/assets/gemini/ui/icon.png" alt="" width={256} height={256} draggable={false} />}
           {id === 'chat' && chatIcon}
           {id === 'music' && musicIcon}
         </span>
@@ -697,8 +701,11 @@ export function PhoneHome({ onBack, onGame, onChat, onMusic }: PhoneHomeProps) {
               {addedWidgets.map(renderExtraWidget)}
             </div>
 
-            <div className={`phone-home__apps${editing ? ' is-editing' : ''}`} role="group" aria-label="Приложения">
-              {order.map(renderApp)}
+            <div className="phone-home__right">
+              <NowPlayingWidget />
+              <div className={`phone-home__apps${editing ? ' is-editing' : ''}`} role="group" aria-label="Приложения">
+                {order.map(renderApp)}
+              </div>
             </div>
           </div>
         </section>

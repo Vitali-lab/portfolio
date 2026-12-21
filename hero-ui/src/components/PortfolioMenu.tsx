@@ -1144,15 +1144,15 @@ export function PortfolioMenu() {
           className={`portfolio-page-layer game-page-layer${gameOpen ? ' is-open' : ' is-closing'}${gameSettled ? ' is-settled' : ''}`}
           role="dialog"
           aria-modal="true"
-          aria-label={gameId === 'kosmo' ? 'Игра «Космобаг»' : 'Игра «Багмен»'}
+          aria-label={gameId === 'kosmo' ? 'Игра «Космобаг»' : gameId === 'coderia' ? 'Игра «За пределами кода»' : 'Игра «Багмен»'}
         >
           <div className={`game-page game-page--${gameId}`}>
             <iframe
               ref={gameFrameRef}
               key={gameId}
               className="game-page__frame"
-              src={gameId === 'kosmo' ? './kosmo/?embed=1' : './game/?embed=1'}
-              title={gameId === 'kosmo' ? 'Космобаг — неоновая космобитва' : 'Багмен — классическая аркада'}
+              src={gameId === 'kosmo' ? './kosmo/?embed=1' : gameId === 'coderia' ? './coderia/?embed=1' : './game/?embed=1'}
+              title={gameId === 'kosmo' ? 'Космобаг — неоновая космобитва' : gameId === 'coderia' ? 'За пределами кода — пиксельная RPG о Кодерии' : 'Багмен — классическая аркада'}
               allow="autoplay; fullscreen"
               onLoad={() => { try { gameFrameRef.current?.contentWindow?.focus() } catch (e) {} }}
             />

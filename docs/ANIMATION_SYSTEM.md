@@ -706,6 +706,8 @@ Story & scene facts:
 (`hero-ui/src/lib/music-player.ts`), который не зависит от жизненного цикла React-листа.
 Подробности — `docs/MASCOT.md`, `docs/MUSIC.md`.
 
+**Now Playing widget + SoundCloud:** `NowPlaying.tsx` — адаптация Bencho Sound (MIT): один `useTween` ведёт морф полосы 300×92 в карточку 300×209 по всем позициям/размерам/радиусам, `Mark` непрерывно перетекает между паузой и play; виджет на главной появляется, пока музыка играет/стоит на паузе, и управляет синглтоном `music-player`. MUSIC и виджет — плоские monochrome-поверхности без градиентов; SoundCloud-плейлист идёт через официальный Widget API (`viewer/music-config.js`), синтез остаётся переключаемым источником.
+
 ### Startup / initial load optimization
 
 - **What made the old start slow:** the hero awaited all eight original GLBs before hiding the loader
