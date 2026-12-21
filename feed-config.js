@@ -13,7 +13,7 @@
 // «не настроено» и не делает сетевых запросов, не ломая сайт.
 // Результаты поиска кэшируются в localStorage на 6 часов (экономия квоты).
 window.FEED_CONFIG = {
-  apiKey: '',
+  apiKey: 'AIzaSyCuncFonLDtngDyzb6u0iQ6F9y0NMdA1yw',
   regionCode: 'BY',
   relevanceLanguage: 'ru',
   maxResults: 12,
