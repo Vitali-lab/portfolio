@@ -455,6 +455,7 @@
 
 <!-- Runtime chat config: OpenRouter/Groq key or Cloudflare Worker proxy URL (see comments inside). -->
 <script src="./chat-config.js"></script>
+<script src="./mascot-brain.js"></script>
 <script type="module">
 
 const stage = document.getElementById('stage');
@@ -472,6 +473,40 @@ const loaderTextEl = document.getElementById('loaderText');
 const loaderPctEl = document.getElementById('loaderPct');
 
 const params = new URLSearchParams(location.search);
+const mascotBrain = window.VitaliMascotBrain || null;
+let mascotVisit = null;
+try { mascotVisit = mascotBrain ? mascotBrain.rememberVisit() : null; } catch (e) {}
+const sessionActions = new Set();
+let latestWeatherContext = null;
+function readWeatherContext() {
+  if (latestWeatherContext) return latestWeatherContext;
+  try {
+    const state = window.__vitaliWeatherState ? window.__vitaliWeatherState() : null;
+    if (state && state.data) {
+      return { kind: state.kind, temperature: state.data.temperature, weatherCode: state.data.weatherCode, isDay: state.data.isDay };
+    }
+  } catch (e) {}
+  const kind = document.documentElement.dataset.weather || '';
+  const temp = parseFloat(document.documentElement.dataset.weatherTemp || '');
+  return kind ? { kind, temperature: Number.isFinite(temp) ? temp : null } : null;
+}
+addEventListener('vitali:weather', (event) => {
+  const detail = event && event.detail;
+  if (detail && detail.data) {
+    latestWeatherContext = { kind: detail.kind, temperature: detail.data.temperature, weatherCode: detail.data.weatherCode, isDay: detail.data.isDay };
+  }
+});
+addEventListener('vitali:action', (event) => {
+  const detail = event && event.detail;
+  if (!mascotBrain || !detail || typeof detail.id !== 'string') return;
+  if (detail.type === 'game') {
+    mascotBrain.recordGameLaunch(detail.id);
+    sessionActions.add('game:' + detail.id);
+  } else if (detail.type === 'app') {
+    mascotBrain.recordAppOpen(detail.id);
+    sessionActions.add('app:' + detail.id);
+  }
+});
 const TIME_SCALE = Math.max(0.05, Math.min(20, parseFloat(params.get('speed') || '1') || 1));
 const CHARACTER_SPEED = 1.22; // snappier character animation & movement (clips + root motion)
 const IDLE_DELAY = Math.max(0.5, parseFloat(params.get('idle') || '60') || 60) * 1000;
@@ -886,7 +921,13 @@ const dlg = {
   mode: 'dialogue', // dialogue | single
   script: DIALOGUE,
   onDone: null,
+  transient: false, // contextual greeting bubble that never blocks phone/page controls
+  lineId: null,
+  lineCategory: null,
 };
+let greetingTimer = 0;
+let actionLineTimer = 0;
+let lastContextLineAt = 0;
 
 const clock = new THREE.Clock();
 const mouse = new THREE.Vector2(0, 0);
@@ -1776,6 +1817,9 @@ function startLine(index) {
   const line = dlg.script[index];
   if (!line) return;
   dlg.mode = 'dialogue';
+  dlg.transient = false;
+  dlg.lineId = line.id || null;
+  dlg.lineCategory = line.category || line.look || null;
   dlg.index = index;
   dlg.full = line.text;
   dlg.shown = 0;
@@ -1798,8 +1842,13 @@ function startLine(index) {
   }
 }
 
-function startSingleLine(text) {
+function startSingleLine(text, options) {
+  const opts = options || {};
   dlg.mode = 'single';
+  dlg.transient = !!opts.transient;
+  dlg.lineId = opts.lineId || null;
+  dlg.lineCategory = opts.category || null;
+  dlg.onDone = null;
   dlg.index = -1;
   dlg.full = text;
   dlg.shown = 0;
@@ -1814,6 +1863,72 @@ function startSingleLine(text) {
   if (isPageCoverOpen() && !isMissionPageOpen()) setStageCovered(true);
   stage.dataset.line = '';
   stage.dataset.quoteMode = 'single';
+  stage.dataset.mascotLine = dlg.lineId || '';
+  stage.dataset.mascotCategory = dlg.lineCategory || '';
+}
+
+// A contextual bubble (restored greeting / after-phone reaction) must never
+// block or delay the phone, page sheets or a new intro. Dismiss it cleanly.
+function cancelTransientLine() {
+  if (greetingTimer) { window.clearTimeout(greetingTimer); greetingTimer = 0; }
+  if (actionLineTimer) { window.clearTimeout(actionLineTimer); actionLineTimer = 0; }
+  if (!dlg.transient) return;
+  dlg.transient = false;
+  dlg.phase = 'done';
+  dlg.onDone = null;
+  dlg.lineId = null;
+  dlg.lineCategory = null;
+  quote.classList.remove('show');
+  bubbleIdle = 0;
+  stage.dataset.mascotLine = '';
+  stage.dataset.mascotCategory = '';
+}
+
+function showContextGreeting() {
+  if (!mascotBrain || !appLaunched || !model || state !== 'idle' || dlg.phase !== 'done' || dlg.transient) return false;
+  if (isPageCoverOpen() || phoneDive.phase !== 'idle') return false;
+  if (document.visibilityState !== 'visible') return false;
+  let line = null;
+  try {
+    line = mascotBrain.composeGreeting({
+      weather: readWeatherContext(),
+      now: Date.now(),
+      isReturning: !!(mascotVisit && mascotVisit.isReturning),
+      daysAway: mascotVisit ? mascotVisit.daysAway : 0,
+    });
+  } catch (e) { line = null; }
+  if (!line) return false;
+  lastContextLineAt = Date.now();
+  startSingleLine(line.text, { transient: true, lineId: line.id, category: line.category });
+  stage.dataset.mascotSubcategory = line.subcategory || '';
+  stage.dataset.mascotGreeting = String((Number(stage.dataset.mascotGreeting) || 0) + 1);
+  return true;
+}
+
+function scheduleRestoredGreeting(delay) {
+  if (!mascotBrain) return;
+  if (greetingTimer) window.clearTimeout(greetingTimer);
+  greetingTimer = window.setTimeout(() => {
+    greetingTimer = 0;
+    showContextGreeting();
+  }, Number.isFinite(delay) ? delay : 1800);
+}
+
+function scheduleActionReaction(delay) {
+  if (!mascotBrain || !sessionActions.size) return;
+  if (actionLineTimer) window.clearTimeout(actionLineTimer);
+  actionLineTimer = window.setTimeout(() => {
+    actionLineTimer = 0;
+    if (!appLaunched || !model || state !== 'idle' || dlg.phase !== 'done' || dlg.transient) return;
+    if (isPageCoverOpen() || phoneDive.phase !== 'idle' || document.visibilityState !== 'visible') return;
+    let line = null;
+    try { line = mascotBrain.composeActionReaction(Array.from(sessionActions), Date.now()); } catch (e) { line = null; }
+    if (!line) return;
+    lastContextLineAt = Date.now();
+    startSingleLine(line.text, { transient: true, lineId: line.id, category: line.category });
+    stage.dataset.mascotSubcategory = line.subcategory || '';
+    stage.dataset.mascotGreeting = String((Number(stage.dataset.mascotGreeting) || 0) + 1);
+  }, Number.isFinite(delay) ? delay : 1500);
 }
 
 function nextLine() {
@@ -1902,6 +2017,9 @@ function onQuoteClick(e) {
   } else if (dlg.mode === 'single') {
     quote.classList.remove('show');
     dlg.phase = 'done';
+    dlg.transient = false;
+    dlg.lineId = null;
+    dlg.lineCategory = null;
     bubbleIdle = 0;
   }
 }
@@ -1941,8 +2059,13 @@ function resetDialogue() {
   dlg.mode = 'dialogue';
   dlg.script = DIALOGUE;
   dlg.onDone = null;
+  dlg.transient = false;
+  dlg.lineId = null;
+  dlg.lineCategory = null;
   bubbleIdle = 0;
   gestureActive = false;
+  if (greetingTimer) { window.clearTimeout(greetingTimer); greetingTimer = 0; }
+  if (actionLineTimer) { window.clearTimeout(actionLineTimer); actionLineTimer = 0; }
   quote.classList.remove('show', 'done');
   quote.style.width = '';
   quote.style.minHeight = '';
@@ -1952,6 +2075,8 @@ function resetDialogue() {
   stage.dataset.shown = '0';
   stage.dataset.total = '0';
   stage.dataset.quoteMode = 'dialogue';
+  stage.dataset.mascotLine = '';
+  stage.dataset.mascotCategory = '';
 }
 
 // ---------------------------------------------------------------- prop placement
@@ -2033,6 +2158,7 @@ function phoneShouldShow() {
 // ── Dock orb ("Игра / Чат"): phone out while the dock is open, put away on close ──
 function startDockPhone() {
   if (!model || !phoneLoaded || !actions['PhoneTake'] || !actions['PhoneHold']) return;
+  cancelTransientLine();
   if (isPageCoverOpen()) return;
   const menuOpenHost = portfolioUi.classList.contains('is-open');
   const talkingInMenu = state === 'talking' && menuOpenHost;
@@ -2107,6 +2233,7 @@ function requestPhoneMenu() {
     if (phoneVeil) phoneVeil.style.opacity = '0';
     window.dispatchEvent(new CustomEvent('portfolio:phone-menu-open'));
   };
+  cancelTransientLine();
   if (!appLaunched || !model || !phoneLoaded) { openMenu(); return; }
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { openMenu(); return; }
@@ -2316,6 +2443,7 @@ function startPhoneDive() {
 }
 
 function startPhoneExit() {
+  cancelTransientLine();
   if (!phoneRoot || !phoneLoaded) return;
   if (phoneVeil) phoneVeil.style.opacity = '0';
   if (phoneDive.phase === 'in') {
@@ -2356,6 +2484,7 @@ function finishPhoneDive() {
   }
   drawPhoneScreen('home');
   lastActivity = performance.now();
+  if (state === 'idle' && sessionActions.size) scheduleActionReaction(1500);
 }
 
 function updatePhoneCinema(dt) {
@@ -3270,6 +3399,7 @@ function startRestoredState() {
   model.updateMatrixWorld(true);
   setMenuOpen(true);
   lastActivity = performance.now();
+  scheduleRestoredGreeting();
 }
 
 function startRestoredTvScene() {
@@ -3318,6 +3448,7 @@ function startRestoredTvScene() {
   showTvOnWall();
   setMenuOpen(true);
   lastActivity = performance.now();
+  scheduleRestoredGreeting();
 }
 
 function startTvWakeSequence() {
@@ -3439,6 +3570,7 @@ function isPageCoverOpen() {
 }
 
 function setStageCovered(covered, opts) {
+  if (covered) cancelTransientLine();
   if (covered && !(opts && opts.keepPhone)) abortDockPhone();
   if (stage) stage.classList.toggle('is-page-hidden', !!covered);
   if (quoteAnchor) quoteAnchor.classList.toggle('is-page-hidden', !!covered);

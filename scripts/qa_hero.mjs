@@ -830,7 +830,7 @@ suites.dock = async () => {
     const layoutOk = mobile
       ? menu?.home.width === width && menu?.island === 'block' && menu?.statusDate === 'none'
       : !!menu && menu.home.width <= 1180 && menu.home.width >= 900 && menu.island === 'none' && menu.statusDate !== 'none'
-    expect(`${label}: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels`, !!menu && menu.layerAnim === 'none' && menu.glowAnim === 'none' && menu.homeAnim === 'none' && menu.homeTransform === 'none' && menu.mainAnim === 'phone-unlock-home' && menu.mainTransform === 'none' && menu.mainOpacity === '1' && menu.veil === 0 && menu.homeCanvases === 0 && menu.z === 6 && menu.rect.width === width && menu.rect.height === height && menu.home.height === height && layoutOk && menu.backLabel === 'назад' && menu.status && menu.widgets.length === 2 && menu.widgets.every((w) => w.width >= 150 && w.left >= 0 && w.right <= width + 1) && clockNear(menu.clockText, menu.expectedClock) && clockNear(menu.statusClock, menu.expectedClock) && /\d/.test(menu.dayText) && menu.dots === 2 && menu.homebar && !/Виталий/i.test(menu.homeText) && !/портфолио/i.test(menu.homeText) && menu.apps.length === 3 && menu.apps[0].label === 'Багмен' && menu.apps[1].label === 'Космобаг' && menu.apps[2].label === 'Чат' && menu.apps.every((a) => a.tile.width >= tileMin && a.tile.width <= tileMax && a.rect.left >= 0 && a.rect.right <= width + 1) && menu.dive === 'inside' && menu.face === 'front' && menu.screen && /is-phone-menu-mode/.test(menu.uiCls) && /is-phone-diving/.test(menu.bodyCls) && menu.slabOpacity < 0.05 && menu.dockHidden && menu.replayHidden && menu.panelInert && !menu.oldGameLayer, menu)
+    expect(`${label}: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels`, !!menu && menu.layerAnim === 'none' && menu.glowAnim === 'none' && menu.homeAnim === 'none' && menu.homeTransform === 'none' && menu.mainAnim === 'phone-unlock-home' && menu.mainTransform === 'none' && menu.mainOpacity === '1' && menu.veil === 0 && menu.homeCanvases === 0 && menu.z === 6 && menu.rect.width === width && menu.rect.height === height && menu.home.height === height && layoutOk && menu.backLabel === 'назад' && menu.status && menu.widgets.length === 2 && menu.widgets.every((w) => w.width >= 150 && w.left >= 0 && w.right <= width + 1) && clockNear(menu.clockText, menu.expectedClock) && clockNear(menu.statusClock, menu.expectedClock) && /\d/.test(menu.dayText) && menu.dots === 2 && menu.homebar && !/Виталий/i.test(menu.homeText) && !/портфолио/i.test(menu.homeText) && menu.apps.length === 4 && menu.apps[0].label === 'Багмен' && menu.apps[1].label === 'Космобаг' && menu.apps[2].label === 'Чат' && menu.apps[3].label === 'MUSIC' && menu.apps.every((a) => a.tile.width >= tileMin && a.tile.width <= tileMax && a.rect.left >= 0 && a.rect.right <= width + 1) && menu.dive === 'inside' && menu.face === 'front' && menu.screen && /is-phone-menu-mode/.test(menu.uiCls) && /is-phone-diving/.test(menu.bodyCls) && menu.slabOpacity < 0.05 && menu.dockHidden && menu.replayHidden && menu.panelInert && !menu.oldGameLayer, menu)
     const handoff = await page.evaluate(() => window.__qaHandoff)
     expect(`${label}: phone handoff is hidden behind the opaque veil and the home screen unlocks in place (no flash, no late shift)`, !!handoff && handoff.veilAtOpen !== null && handoff.veilAtOpen >= 0.95 && handoff.homeAnim === 'none' && handoff.homeTransform === 'none' && handoff.mainAnim === 'phone-unlock-home' && handoff.layerAfterAnim === 'none', handoff)
     await screenshot(page, `phone-menu-${label}`)
@@ -1253,7 +1253,7 @@ suites.dock = async () => {
         apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
       }
     })
-    expect('phone home: two horizontally swipeable pages (home + widgets) with page dots', pages0.scrollLeft === 0 && Math.abs(pages0.scrollW - pages0.clientW * 2) <= 2 && pages0.dots[0] === 'is-active' && pages0.dots[1] === '' && pages0.widgets === 2 && pages0.apps.join('|') === 'Багмен|Космобаг|Чат', pages0)
+    expect('phone home: two horizontally swipeable pages (home + widgets) with page dots', pages0.scrollLeft === 0 && Math.abs(pages0.scrollW - pages0.clientW * 2) <= 2 && pages0.dots[0] === 'is-active' && pages0.dots[1] === '' && pages0.widgets === 2 && pages0.apps.join('|') === 'Багмен|Космобаг|Чат|MUSIC', pages0)
     await expectNoOverflow(page, 'phone home pages', 390)
 
     // Native horizontal touch swipe to the widget gallery page.
@@ -1339,7 +1339,7 @@ suites.dock = async () => {
       apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
       stored: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-apps-v1') || '[]') } catch { return null } })(),
     }))
-    expect('phone home: dragging an icon onto another swaps their places and persists the new order', dragState.dragging === 'bagmen' && dragState.target === 'kosmo' && reordered.editing && reordered.apps.join('|') === 'Космобаг|Багмен|Чат' && reordered.stored.join('|') === 'kosmo|bagmen|chat', { dragState, reordered })
+    expect('phone home: dragging an icon onto another swaps their places and persists the new order', dragState.dragging === 'bagmen' && dragState.target === 'kosmo' && reordered.editing && reordered.apps.join('|') === 'Космобаг|Багмен|Чат|MUSIC' && reordered.stored.join('|') === 'kosmo|bagmen|chat|music', { dragState, reordered })
     await page.locator('.phone-home__done').tap()
     await page.waitForTimeout(160)
     const doneState = await page.evaluate(() => ({
@@ -1360,7 +1360,7 @@ suites.dock = async () => {
       widgets: [...document.querySelectorAll('.phone-widget')].map((w) => w.className),
       editing: document.querySelector('.phone-home').classList.contains('is-editing'),
     }))
-    expect('phone home: closing and reopening the phone restores the icon order and added widgets', restored.apps.join('|') === 'Космобаг|Багмен|Чат' && restored.widgets.length === 3 && /phone-widget--battery/.test(restored.widgets.join(' ')) && !/phone-widget--weather/.test(restored.widgets.join(' ')) && !restored.editing, restored)
+    expect('phone home: closing and reopening the phone restores the icon order and added widgets', restored.apps.join('|') === 'Космобаг|Багмен|Чат|MUSIC' && restored.widgets.length === 3 && /phone-widget--battery/.test(restored.widgets.join(' ')) && !/phone-widget--weather/.test(restored.widgets.join(' ')) && !restored.editing, restored)
     await expectNoOverflow(page, 'phone home after edits', 390)
     expect('phone home interactions have zero console errors', errors.length === 0, errors)
   })
@@ -1507,7 +1507,7 @@ suites.dock = async () => {
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       }
     })
-    expect('weather: failed API still allows adding the widget, which shows a fallback instead of fake data', /…/.test(errorWidget.text) && /Погода недоступна/.test(errorWidget.text) && errorWidget.state === 'error' && errorWidget.apps === 3 && !errorWidget.overflow, errorWidget)
+    expect('weather: failed API still allows adding the widget, which shows a fallback instead of fake data', /…/.test(errorWidget.text) && /Погода недоступна/.test(errorWidget.text) && errorWidget.state === 'error' && errorWidget.apps === 4 && !errorWidget.overflow, errorWidget)
     const pageErrors = errors.filter((e) => /PAGEERROR/.test(e))
     expect('weather: API failure causes no uncaught page errors', pageErrors.length === 0, pageErrors)
   })
@@ -1549,6 +1549,347 @@ suites.dock = async () => {
     const meta = await page.evaluate(() => ({ kind: document.documentElement.dataset.weather || '', canvases: document.querySelectorAll('.weather-fx').length }))
     expect('weather: rain renders as streaks in the same single canvas (only one effect at a time)', !!rain && rain.kind === 'rain' && rain.lit > 0 && rain.pointerEvents === 'none' && rain.count === 1 && meta.kind === 'rain' && meta.canvases === 1, { rain, meta })
     expect('weather: rain flow has zero console errors', errors.length === 0, errors)
+  })
+
+  // Stage 3: mascot memory + contextual dialogue (greeting, action reactions, no repeats).
+  await withPage({ width: 1200, height: 800 }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForFunction(() => !!document.getElementById('stage')?.dataset.mascotLine && document.getElementById('quote')?.classList.contains('show'), null, { timeout: 6000 })
+    await page.waitForTimeout(260)
+    const greeting = await page.evaluate(() => {
+      const stage = document.getElementById('stage')
+      const quote = document.getElementById('quote')
+      const memory = JSON.parse(localStorage.getItem('vitaly-mascot-memory-v1') || 'null')
+      return {
+        lineId: stage?.dataset.mascotLine || '',
+        category: stage?.dataset.mascotCategory || '',
+        state: stage?.dataset.state || '',
+        quoteShown: quote?.classList.contains('show') || false,
+        quoteText: document.getElementById('quoteText')?.textContent || '',
+        memory,
+        zIndex: getComputedStyle(document.getElementById('quoteAnchor')).zIndex,
+      }
+    })
+    expect('memory: restored visit shows a contextual mascot greeting in the existing quote bubble (no intro replay)', greeting.state === 'idle' && greeting.quoteShown && greeting.lineId.length > 0 && ['weather', 'time', 'weekday', 'action', 'returning'].includes(greeting.category) && greeting.quoteText.length > 0 && greeting.zIndex === '60' && greeting.memory?.visits === 1 && !!greeting.memory.firstVisitAt && greeting.memory.lastVisitAt >= greeting.memory.firstVisitAt && greeting.memory.lastLineId === greeting.lineId && greeting.memory.recentLines.includes(greeting.lineId) && typeof greeting.memory.openedApps === 'object' && typeof greeting.memory.launchedGames === 'object' && (greeting.lineId !== 'action:music-not-heard' || greeting.memory.seenMessages.includes(greeting.lineId)), greeting)
+    await expectNoOverflow(page, 'mascot greeting', 1200)
+
+    // Interrupting the transient greeting with the phone button must not block the phone.
+    await page.locator('.mascot-orb').click()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(600)
+    const interrupted = await page.evaluate(() => ({
+      phoneOpen: !!document.querySelector('.phone-menu-layer.is-open'),
+      quoteShown: document.getElementById('quote')?.classList.contains('show'),
+      apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
+    }))
+    expect('memory: opening the phone dismisses the transient greeting without blocking or duplicating apps', interrupted.phoneOpen && !interrupted.quoteShown && interrupted.apps.join('|') === 'Багмен|Космобаг|Чат|MUSIC', interrupted)
+
+    // Open Chat, close it and the phone: memory records the app and the mascot reacts to the action.
+    await page.locator('.phone-app--chat').click()
+    await page.waitForSelector('.phone-chat-app.is-open', { timeout: 3000 })
+    await page.waitForTimeout(500)
+    const chatMemory = await page.evaluate(() => JSON.parse(localStorage.getItem('vitaly-mascot-memory-v1') || 'null'))
+    expect('memory: opening an app records it in localStorage (openedApps + lastActionAt)', chatMemory?.openedApps?.chat === 1 && chatMemory.lastActionAt > 0, chatMemory)
+    await page.locator('.chat-app__back').click()
+    await page.waitForFunction(() => !document.querySelector('.phone-chat-app'), null, { timeout: 3000 })
+    await page.waitForTimeout(450)
+    await page.locator('.phone-home__back').click()
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'idle' && document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 6000 })
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.mascotLine === 'after:chat' && document.getElementById('quote')?.classList.contains('show'), null, { timeout: 5000 })
+    await page.waitForTimeout(220)
+    const reacted = await page.evaluate(() => ({
+      lineId: document.getElementById('stage')?.dataset.mascotLine || '',
+      category: document.getElementById('stage')?.dataset.mascotCategory || '',
+      quoteText: document.getElementById('quoteText')?.textContent || '',
+      memory: JSON.parse(localStorage.getItem('vitaly-mascot-memory-v1') || 'null'),
+    }))
+    expect('memory: closing the phone after opening Чат triggers a one-off action reaction and remembers it as seen', reacted.lineId === 'after:chat' && reacted.category === 'after-action' && /Чат/.test(reacted.memory?.lastLineText || '') && reacted.quoteText.length > 0 && reacted.memory.seenMessages.includes('after:chat') && reacted.memory.recentLines.includes('after:chat'), reacted)
+
+    // Reload: returning visit increments visits, keeps history, avoids imitating the last bubble.
+    const prevLine = reacted.lineId
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForFunction((previous) => {
+      const stage = document.getElementById('stage')
+      return !!stage?.dataset.mascotLine && stage.dataset.mascotLine !== previous && document.getElementById('quote')?.classList.contains('show')
+    }, prevLine, { timeout: 6500 })
+    const returned = await page.evaluate(() => ({
+      lineId: document.getElementById('stage')?.dataset.mascotLine || '',
+      category: document.getElementById('stage')?.dataset.mascotCategory || '',
+      memory: JSON.parse(localStorage.getItem('vitaly-mascot-memory-v1') || 'null'),
+      quoteShown: document.getElementById('quote')?.classList.contains('show') || false,
+    }))
+    expect('memory: returning reload counts a new visit, preserves opened apps/games and picks a fresh line', returned.quoteShown && returned.memory?.visits === 2 && returned.memory.openedApps?.chat === 1 && returned.memory.lastVisitAt >= returned.memory.firstVisitAt && returned.memory.recentLines.includes(prevLine) && returned.memory.recentLines.includes(returned.lineId) && returned.lineId !== prevLine && ['weather', 'time', 'weekday', 'action', 'returning'].includes(returned.category), returned)
+
+    // Deterministic catalogue checks (weather thresholds, time slots, weekdays, action rules) without touching saved state.
+    const unit = await page.evaluate(() => {
+      const brain = window.VitaliMascotBrain
+      const saved = localStorage.getItem(brain.MEMORY_KEY)
+      const t = (kind, temperature) => brain.composeGreeting({ weather: { kind, temperature }, now: Date.UTC(2026, 0, 5, 10, 0), isReturning: false, random: () => 0 })
+      brain.resetMemory(); const snow = t('snow', -4)
+      brain.resetMemory(); const rain = t('rain', 3)
+      brain.resetMemory(); const cold = t('cloud', 2)
+      brain.resetMemory(); const hot = t('clear', 27)
+      brain.resetMemory()
+      const repeatA = brain.composeGreeting({ weather: { kind: 'snow', temperature: -4 }, now: Date.UTC(2026, 0, 5, 10, 0), isReturning: false, random: () => 0 })
+      const repeatB = brain.composeGreeting({ weather: { kind: 'snow', temperature: -4 }, now: Date.UTC(2026, 0, 5, 10, 0), isReturning: false, random: () => 0 })
+      // Returning + history: cycle through enough lines to hit returning and action categories.
+      brain.resetMemory()
+      brain.recordAppOpen('chat'); brain.recordGameLaunch('bagmen')
+      const seenCats = {}
+      let lines = []
+      for (let i = 0; i < 18; i++) {
+        const line = brain.composeGreeting({ weather: null, now: Date.UTC(2026, 0, 5, 23, 0), isReturning: true, daysAway: 9, random: () => ((i * 37) % 100) / 100 })
+        if (line) { seenCats[line.category] = (seenCats[line.category] || 0) + 1; lines.push(line.id) }
+      }
+      const afterHistory = brain.loadMemory()
+      const actionAfter = brain.composeActionReaction(['app:music', 'game:kosmo'])
+      const actionAfterAgain = brain.composeActionReaction(['game:kosmo'])
+      if (saved) localStorage.setItem(brain.MEMORY_KEY, saved); else brain.resetMemory()
+      return {
+        snow, rain, cold, hot, repeatA, repeatB, seenCats, lines,
+        returningLong: lines.filter((id) => id.indexOf('returning:long:') === 0).length,
+        afterHistory, actionAfter, actionAfterAgain,
+        slots: {
+          snow: brain.weatherSlot({ kind: 'snow', temperature: 0 }), rain: brain.weatherSlot({ kind: 'storm', temperature: 15 }),
+          cold: brain.weatherSlot({ kind: 'cloud', temperature: 4 }), hot: brain.weatherSlot({ kind: 'clear', temperature: 25 }),
+          morning: brain.timeSlot(new Date(2026, 0, 5, 8, 0)), day: brain.timeSlot(new Date(2026, 0, 5, 13, 0)),
+          evening: brain.timeSlot(new Date(2026, 0, 5, 19, 0)), night: brain.timeSlot(new Date(2026, 0, 5, 2, 0)),
+          monday: brain.weekdaySlot(new Date(2026, 0, 5, 13, 0)), friday: brain.weekdaySlot(new Date(2026, 0, 2, 13, 0)),
+          weekend: brain.weekdaySlot(new Date(2026, 0, 3, 13, 0)), wednesday: brain.weekdaySlot(new Date(2026, 0, 7, 13, 0)),
+        },
+      }
+    })
+    const slots = unit.slots
+    expect('dialogue: weather/time/weekday slots map context to the right line categories', slots.snow === 'snow' && slots.rain === 'rain' && slots.cold === 'cold' && slots.hot === 'hot' && slots.morning === 'morning' && slots.day === 'day' && slots.evening === 'evening' && slots.night === 'night' && slots.monday === 'monday' && slots.friday === 'friday' && slots.weekend === 'weekend' && slots.wednesday === 'other', slots)
+    expect('dialogue: weather picks snow/rain/cold/hot phrases from the brief (variants without repeats)', /Слушай, сегодня холодно/.test(unit.snow?.text || '') && unit.snow.category === 'weather' && /зонтик/i.test(unit.rain?.text || '') && unit.rain.subcategory === 'rain' && unit.cold.subcategory === 'cold' && unit.hot.subcategory === 'hot' && unit.repeatA && unit.repeatB && unit.repeatA.id !== unit.repeatB.id, { snow: unit.snow, rain: unit.rain, cold: unit.cold, hot: unit.hot, repeatA: unit.repeatA?.id, repeatB: unit.repeatB?.id })
+    expect('dialogue: returning visitor with history gets returning/action lines and never repeats music-not-heard twice', (unit.seenCats.returning || 0) > 0 && (unit.seenCats.action || 0) > 0 && (unit.seenCats.time || 0) > 0 && unit.returningLong > 0 && unit.afterHistory.seenMessages.filter((id) => id === 'action:music-not-heard').length <= 1, { seenCats: unit.seenCats, returningLong: unit.returningLong, seen: unit.afterHistory.seenMessages })
+    expect('dialogue: after-music/after-game reactions are one-off, saved and not repeated', unit.actionAfter?.id === 'after:game' && unit.actionAfterAgain === null && unit.actionAfter?.category === 'after-action', { first: unit.actionAfter, second: unit.actionAfterAgain })
+    expect('memory/dialogue test has zero console errors', errors.length === 0, errors)
+  })
+
+  // Stage 4: MUSIC app — synthesized playlists, controls, single player surviving app/phone close.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(500)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(700)
+    const homeMusic = await page.evaluate(() => ({
+      apps: [...document.querySelectorAll('.phone-app')].map((b) => ({ id: b.getAttribute('data-app'), label: b.querySelector('.phone-app__label')?.textContent?.trim() })),
+      musicIcon: !!document.querySelector('[data-app="music"] .phone-app__tile svg'),
+      orderStored: localStorage.getItem('vitaly-phone-apps-v1'),
+    }))
+    expect('music: fourth MUSIC icon sits on the iOS home row with its own note icon', homeMusic.apps.length === 4 && homeMusic.apps[3].id === 'music' && homeMusic.apps[3].label === 'MUSIC' && homeMusic.musicIcon && homeMusic.orderStored === null, homeMusic)
+    await page.locator('[data-app="music"] .phone-app__tile').tap()
+    await page.waitForSelector('.phone-music-app.is-open', { timeout: 4000 })
+    await page.waitForTimeout(650)
+    const opened = await page.evaluate(() => {
+      const app = document.querySelector('.music-app')
+      const layer = document.querySelector('.phone-music-app')
+      const rect = app?.getBoundingClientRect()
+      const body = document.querySelector('.music-app__body')
+      return {
+        layerCls: layer?.className || '',
+        aria: layer?.getAttribute('aria-label') || '',
+        appRect: rect?.toJSON(),
+        title: document.querySelector('.music-app__title')?.textContent?.trim() || '',
+        back: document.querySelector('.music-app__back')?.textContent?.trim() || '',
+        trackTitle: document.querySelector('.music-track__title')?.textContent?.trim() || '',
+        artist: document.querySelector('.music-track__artist')?.textContent?.trim() || '',
+        cover: !!document.querySelector('.music-cover'),
+        playlists: [...document.querySelectorAll('.music-playlist')].map((b) => b.getAttribute('data-playlist')),
+        tracks: [...document.querySelectorAll('.music-queue__item')].map((b) => b.getAttribute('data-track-index')),
+        eqBars: document.querySelectorAll('.music-app .music-meta .music-eq i').length,
+        seek: !!document.querySelector('.music-range--seek'),
+        volume: !!document.querySelector('.music-range--volume'),
+        playLabel: document.querySelector('.music-btn--play')?.getAttribute('aria-label') || '',
+        status: app?.getAttribute('data-status') || '',
+        statusText: document.querySelector('.music-app__status')?.textContent?.trim() || '',
+        audioElements: document.querySelectorAll('audio').length,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+        scroll: body ? { sh: body.scrollHeight, ch: body.clientHeight, sw: body.scrollWidth, cw: body.clientWidth } : null,
+        appOpenClass: document.querySelector('.phone-home')?.classList.contains('is-app-open') || false,
+      }
+    })
+    expect('music: app opens full-screen in the phone with cover, title/artist, controls, 4 playlists, 3 tracks and equalizer', opened.layerCls.includes('phone-music-app') && opened.aria === 'MUSIC' && Math.abs(opened.appRect.width - 390) < 1 && Math.abs(opened.appRect.height - 844) < 1 && opened.title === 'MUSIC' && opened.back === 'назад' && opened.trackTitle === 'Тихий фокус' && opened.artist === 'Vitali.LAB Synth' && opened.cover && opened.playlists.join('|') === 'focus|chill|arcade|nightdrive' && opened.tracks.join('|') === '0|1|2' && opened.eqBars === 7 && opened.seek && opened.volume && opened.status === 'paused' && opened.statusText === 'пауза' && opened.playLabel === 'Воспроизвести' && opened.aria.includes('MUSIC') && opened.audioElements === 0 && !opened.overflow && opened.scroll && opened.scroll.sw <= opened.scroll.cw + 1, opened)
+    // Ensure any page level phone app-open marker is present for blur/scale behind sheet.
+    expect('music: opening the app marks the phone home as app-open (blur/scale behind the sheet)', await page.evaluate(() => document.querySelector('.phone-menu-layer')?.classList.contains('is-app-open') === true), opened)
+
+    const t0 = Date.now()
+    await page.locator('.music-app .music-btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 15000 })
+    const readyMs = Date.now() - t0
+    await page.waitForTimeout(850)
+    const playing = await page.evaluate(() => {
+      const state = window.__vitaliMusic?.getState()
+      const debug = window.__vitaliMusic?.debug()
+      const eq = document.querySelector('.music-meta .music-eq i')
+      const disc = document.querySelector('.music-cover__disc')
+      return {
+        status: document.querySelector('.music-app')?.getAttribute('data-status'),
+        playingAttr: document.querySelector('.music-app')?.getAttribute('data-playing'),
+        statusText: document.querySelector('.music-app__status')?.textContent?.trim() || '',
+        playLabel: document.querySelector('.music-btn--play')?.getAttribute('aria-label') || '',
+        pressed: document.querySelector('.music-btn--play')?.getAttribute('aria-pressed') || '',
+        current: document.querySelector('.music-seek [data-current]')?.textContent?.trim() || '',
+        duration: document.querySelector('.music-seek [data-duration]')?.textContent?.trim() || '',
+        currentTime: state?.currentTime ?? 0,
+        isPlaying: state?.isPlaying,
+        debug,
+        eqAnim: eq ? getComputedStyle(eq).animationName : '',
+        discState: disc ? getComputedStyle(disc).animationPlayState : '',
+        coverPlaying: getComputedStyle(document.querySelector('.music-cover')).display,
+      }
+    })
+    expect('music: Play starts WebAudio synthesis in the single context, time advances, equalizer/disc animate', playing.status === 'playing' && playing.playingAttr === 'true' && playing.statusText === 'играет' && playing.playLabel === 'Пауза' && playing.pressed === 'true' && playing.isPlaying === true && playing.currentTime > 0.35 && playing.duration === '0:20' && playing.debug?.contextsCreated === 1 && playing.debug?.hasSource === true && playing.debug?.tickerRunning === true && playing.debug?.bufferCacheSize >= 1 && typeof playing.debug?.instanceId === 'string' && playing.eqAnim === 'music-eq-bounce' && playing.discState === 'running' && readyMs < 12000, { ...playing, readyMs })
+    const instanceId = playing.debug.instanceId
+
+    // Next / previous track
+    await page.locator('.music-btn--skip').nth(1).tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-track') === 'focus-2' && document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 15000 })
+    await page.waitForTimeout(550)
+    const next = await page.evaluate(() => ({
+      track: document.querySelector('.music-app')?.getAttribute('data-track'),
+      title: document.querySelector('.music-track__title')?.textContent?.trim(),
+      currentTime: window.__vitaliMusic?.getState()?.currentTime || 0,
+      debug: window.__vitaliMusic?.debug(),
+    }))
+    expect('music: next track switches to «Глубина», preloads/caches its buffer and keeps one player', next.track === 'focus-2' && next.title === 'Глубина' && next.currentTime > 0.2 && next.debug?.bufferCacheSize >= 2 && next.debug?.contextsCreated === 1, next)
+    await page.locator('.music-btn--skip').nth(0).tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-track') === 'focus-1' && document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 15000 })
+
+    // Playlist switch while playing (Arcade), then select the 3rd track in queue.
+    await page.locator('[data-playlist="arcade"]').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-playlist') === 'arcade' && document.querySelector('.music-app')?.getAttribute('data-track') === 'arcade-1' && document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 15000 })
+    await page.waitForTimeout(250)
+    const arcade = await page.evaluate(() => ({
+      active: document.querySelector('.music-playlist.is-active')?.getAttribute('data-playlist'),
+      title: document.querySelector('.music-track__title')?.textContent?.trim(),
+      duration: document.querySelector('.music-seek [data-duration]')?.textContent?.trim(),
+      pressedActive: document.querySelector('.music-playlist.is-active')?.getAttribute('aria-pressed'),
+      playlistDesc: document.querySelector('.music-playlists__desc')?.textContent?.trim(),
+      tagline: document.querySelector('.music-playlist.is-active small')?.textContent?.trim() || '',
+      coverTag: document.querySelector('.music-cover__tag')?.textContent?.trim(),
+    }))
+    expect('music: choosing a playlist switches to its first track and keeps playing (Arcade)', arcade.active === 'arcade' && arcade.title === 'Восемь бит' && arcade.duration === '0:16' && arcade.pressedActive === 'true' && /ретро/i.test(arcade.tagline) && /арпеджио/i.test(arcade.playlistDesc || '') && arcade.coverTag === 'Arcade', arcade)
+    await page.locator('.music-queue__item[data-track-index="2"]').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-track') === 'arcade-3' && document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 15000 })
+    await page.waitForTimeout(400)
+    const queued = await page.evaluate(() => ({
+      track: document.querySelector('.music-app')?.getAttribute('data-track'),
+      title: document.querySelector('.music-track__title')?.textContent?.trim(),
+      current: document.querySelector('.music-queue__item.is-current')?.getAttribute('data-track-index'),
+      pulse: document.querySelectorAll('.music-queue__pulse i').length,
+      currentTime: window.__vitaliMusic?.getState()?.currentTime || 0,
+    }))
+    expect('music: selecting a track in the queue plays it (Бонус-жизнь) and marks the row with an equalizer pulse', queued.track === 'arcade-3' && queued.title === 'Бонус-жизнь' && queued.current === '2' && queued.pulse === 3 && queued.currentTime > 0.1, queued)
+
+    // Volume + seek
+    await page.locator('.music-range--volume').fill('35')
+    await page.waitForTimeout(120)
+    const volume = await page.evaluate(() => ({
+      value: document.querySelector('.music-range--volume')?.value,
+      label: document.querySelector('.music-volume__value')?.textContent?.trim(),
+      state: window.__vitaliMusic?.getState()?.volume,
+      playing: window.__vitaliMusic?.getState()?.isPlaying,
+    }))
+    expect('music: volume slider updates the master gain state and label without interrupting playback', volume.value === '35' && volume.label === '35%' && Math.abs((volume.state || 0) - 0.35) < 0.001 && volume.playing === true, volume)
+    await page.locator('.music-range--seek').fill('300')
+    await page.waitForTimeout(650)
+    const seek = await page.evaluate(() => {
+      const state = window.__vitaliMusic?.getState()
+      return {
+        stateTime: state?.currentTime || 0,
+        duration: state?.duration || 0,
+        uiCurrent: document.querySelector('.music-seek [data-current]')?.textContent?.trim(),
+        slider: document.querySelector('.music-range--seek')?.value,
+        playing: state?.isPlaying,
+      }
+    })
+    expect('music: progress slider seeks within the track and keeps playing (about 30%)', seek.playing === true && Math.abs(seek.stateTime - seek.duration * 0.3) < 1.6 && Number(seek.slider) > 250 && Number(seek.slider) < 520 && /^0:0[3-6]$/.test(seek.uiCurrent || ''), seek)
+
+    // Pause freezes time and animations; resume continues same track.
+    await page.locator('.music-app .music-btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'paused', null, { timeout: 4000 })
+    const pausedA = await page.evaluate(() => {
+      const state = window.__vitaliMusic?.getState()
+      return {
+        status: document.querySelector('.music-app')?.getAttribute('data-status'),
+        playingAttr: document.querySelector('.music-app')?.getAttribute('data-playing'),
+        statusText: document.querySelector('.music-app__status')?.textContent?.trim(),
+        playLabel: document.querySelector('.music-btn--play')?.getAttribute('aria-label'),
+        pressed: document.querySelector('.music-btn--play')?.getAttribute('aria-pressed'),
+        currentTime: state?.currentTime || 0,
+        isPlaying: state?.isPlaying,
+        debug: window.__vitaliMusic?.debug(),
+        eqAnim: getComputedStyle(document.querySelector('.music-meta .music-eq i')).animationName,
+        discState: getComputedStyle(document.querySelector('.music-cover__disc')).animationPlayState,
+      }
+    })
+    await page.waitForTimeout(450)
+    const pausedB = await page.evaluate(() => window.__vitaliMusic?.getState()?.currentTime || 0)
+    expect('music: Pause stops the source, freezes time, equalizer, disc and flips the button back', pausedA.status === 'paused' && pausedA.playingAttr === 'false' && pausedA.statusText === 'пауза' && pausedA.playLabel === 'Воспроизвести' && pausedA.pressed === 'false' && pausedA.isPlaying === false && pausedA.debug?.hasSource === false && pausedA.debug?.tickerRunning === false && pausedA.eqAnim === 'none' && pausedA.discState !== 'running' && Math.abs(pausedB - pausedA.currentTime) < 0.03, { pausedA, pausedB })
+    await page.locator('.music-app .music-btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 6000 })
+
+    // Close the app: playback continues on the home screen.
+    const beforeBack = await page.evaluate(() => window.__vitaliMusic?.getState()?.currentTime || 0)
+    await page.locator('.music-app__back').tap()
+    await page.waitForFunction(() => !document.querySelector('.music-app'), null, { timeout: 3000 })
+    await page.waitForTimeout(750)
+    const afterBack = await page.evaluate(() => ({
+      appGone: !document.querySelector('.music-app'),
+      layerGone: !document.querySelector('.phone-music-app'),
+      state: window.__vitaliMusic?.getState(),
+      debug: window.__vitaliMusic?.debug(),
+    }))
+    expect('music: closing the app leaves the single player running on the home screen (time keeps advancing)', afterBack.appGone && afterBack.layerGone && afterBack.state.isPlaying === true && afterBack.state.status === 'playing' && afterBack.state.currentTime > beforeBack + 0.35 && afterBack.debug.instanceId === instanceId && afterBack.debug.contextsCreated === 1, { beforeBack, afterBack })
+
+    // Close the whole phone: music keeps playing.
+    const beforePhone = afterBack.state.currentTime
+    await page.locator('.phone-home__back').tap()
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'idle' && document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 6000 })
+    await page.waitForTimeout(800)
+    const afterPhone = await page.evaluate(() => ({
+      state: window.__vitaliMusic?.getState(),
+      debug: window.__vitaliMusic?.debug(),
+      phoneOpen: !!document.querySelector('.phone-menu-layer.is-open'),
+    }))
+    expect('music: closing the whole phone does not stop playback (WebAudio lives outside the React sheet)', afterPhone.phoneOpen === false && afterPhone.state.isPlaying === true && afterPhone.state.currentTime > beforePhone + 0.4 && afterPhone.debug.instanceId === instanceId && afterPhone.debug.contextsCreated === 1, { beforePhone, afterPhone })
+
+    // Reopen the phone and the app: same instance, same playlist/track, still playing.
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(700)
+    await page.locator('[data-app="music"] .phone-app__tile').tap()
+    await page.waitForSelector('.phone-music-app.is-open', { timeout: 4000 })
+    await page.waitForTimeout(600)
+    const reopened = await page.evaluate(() => ({
+      status: document.querySelector('.music-app')?.getAttribute('data-status'),
+      playlist: document.querySelector('.music-app')?.getAttribute('data-playlist'),
+      track: document.querySelector('.music-app')?.getAttribute('data-track'),
+      title: document.querySelector('.music-track__title')?.textContent?.trim(),
+      active: document.querySelector('.music-playlist.is-active')?.getAttribute('data-playlist'),
+      volumeLabel: document.querySelector('.music-volume__value')?.textContent?.trim(),
+      state: window.__vitaliMusic?.getState(),
+      debug: window.__vitaliMusic?.debug(),
+      audioElements: document.querySelectorAll('audio').length,
+    }))
+    expect('music: reopening MUSIC reuses the same single player, playlist, track and volume (no second instance)', reopened.status === 'playing' && reopened.playlist === 'arcade' && reopened.track === 'arcade-3' && reopened.title === 'Бонус-жизнь' && reopened.active === 'arcade' && reopened.volumeLabel === '35%' && reopened.state.isPlaying === true && reopened.debug.instanceId === instanceId && reopened.debug.contextsCreated === 1 && reopened.audioElements === 0, reopened)
+    await expectNoOverflow(page, 'music app', 390)
+    // Pause to leave clean state.
+    await page.locator('.music-app .music-btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'paused', null, { timeout: 4000 })
+    expect('music app test has zero console errors', errors.length === 0, errors)
   })
 
   await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
@@ -2338,7 +2679,7 @@ suites.reduced = async () => {
         mainAnim: getComputedStyle(document.querySelector('.phone-home__main')).animationName,
       }
     })
-    expect('reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions', reducedPhone.layerAnim === 'none' && reducedPhone.layerOpacity === 1 && parseFloat(reducedPhone.tileTransition) <= 0.001 && parseFloat(reducedPhone.homeTransition) <= 0.001 && reducedPhone.widgets === 2 && !/Виталий|портфолио/i.test(reducedPhone.homeText) && reducedPhone.apps.join('|') === 'Багмен|Космобаг|Чат' && reducedPhone.dive === 'idle' && reducedPhone.phase === 'idle' && !reducedPhone.phone && reducedPhone.veil === 0 && reducedPhone.mainAnim === 'none', reducedPhone)
+    expect('reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions', reducedPhone.layerAnim === 'none' && reducedPhone.layerOpacity === 1 && parseFloat(reducedPhone.tileTransition) <= 0.001 && parseFloat(reducedPhone.homeTransition) <= 0.001 && reducedPhone.widgets === 2 && !/Виталий|портфолио/i.test(reducedPhone.homeText) && reducedPhone.apps.join('|') === 'Багмен|Космобаг|Чат|MUSIC' && reducedPhone.dive === 'idle' && reducedPhone.phase === 'idle' && !reducedPhone.phone && reducedPhone.veil === 0 && reducedPhone.mainAnim === 'none', reducedPhone)
     // Reduced chat app: opens instantly full-screen with no clip-path animation.
     await page.locator('.phone-app--chat').click()
     await page.waitForSelector('.phone-chat-app.is-open', { timeout: 2000 })
@@ -2349,6 +2690,27 @@ suites.reduced = async () => {
     expect('reduced motion: chat app opens instantly without zoom clip', reducedChat.clip === '' && reducedChat.transition === '' && reducedChat.title === 'Чат' && /is-app-open/.test(reducedChat.homeCls), reducedChat)
     await page.locator('.chat-app__back').click()
     await page.waitForFunction(() => !document.querySelector('.phone-chat-app'), null, { timeout: 2000 })
+    await page.locator('.phone-app--music').click()
+    await page.waitForSelector('.phone-music-app.is-open', { timeout: 2000 })
+    const reducedMusic = await page.evaluate(() => {
+      const layer = document.querySelector('.phone-music-app')
+      const app = document.querySelector('.music-app')
+      const eq = document.querySelector('.music-meta .music-eq i')
+      const disc = document.querySelector('.music-cover__disc')
+      return {
+        clip: layer?.style.clipPath || '',
+        transition: layer?.style.transition || '',
+        title: document.querySelector('.music-app__title')?.textContent?.trim() || '',
+        status: app?.getAttribute('data-status') || '',
+        eqAnim: eq ? getComputedStyle(eq).animationName : '',
+        discAnim: disc ? getComputedStyle(disc).animationName : '',
+        layerOpacity: layer ? +getComputedStyle(layer).opacity : 0,
+        homeCls: document.querySelector('.phone-menu-layer')?.className || '',
+      }
+    })
+    expect('reduced motion: MUSIC opens instantly, with animations/equalizer disabled and no audio started', reducedMusic.clip === '' && reducedMusic.transition === '' && reducedMusic.title === 'MUSIC' && reducedMusic.status === 'paused' && reducedMusic.eqAnim === 'none' && reducedMusic.discAnim === 'none' && reducedMusic.layerOpacity === 1 && /is-app-open/.test(reducedMusic.homeCls), reducedMusic)
+    await page.locator('.music-app__back').click()
+    await page.waitForFunction(() => !document.querySelector('.phone-music-app'), null, { timeout: 2000 })
     await page.locator('.phone-home__back').click()
     await page.waitForFunction(() => !document.querySelector('.phone-menu-layer'), null, { timeout: 2500 })
     await page.waitForTimeout(150)

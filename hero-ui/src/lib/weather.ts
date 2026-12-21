@@ -430,3 +430,9 @@ export function weatherCityLabel(city: WeatherCity): string {
   if (city.country) return `${city.name}, ${city.country}`
   return city.name
 }
+
+// Hero's mascot dialogue reads the current forecast through this lightweight
+// read-only hook (the store itself stays the single source of truth).
+if (typeof window !== 'undefined') {
+  ;(window as unknown as { __vitaliWeatherState?: () => WeatherState }).__vitaliWeatherState = getWeatherState
+}

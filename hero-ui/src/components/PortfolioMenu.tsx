@@ -14,6 +14,7 @@ import { GlassLayer } from '@/components/liquid-glass'
 import { PANEL_OPTICS, SOFT_OPTICS } from './glass-optics'
 import { MascotDock } from './MascotDock'
 import { ChatApp, PhoneHome, type GameId } from './PhoneHome'
+import { MusicApp } from './MusicApp'
 import { PortfolioPage } from './PortfolioPage'
 import { WeatherEffects } from './WeatherEffects'
 import { COUNT, SECTIONS, type SectionId } from './portfolio-data'
@@ -136,6 +137,12 @@ function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function reportVitaliAction(type: 'app' | 'game', id: string) {
+  try {
+    window.dispatchEvent(new CustomEvent('vitali:action', { detail: { type, id } }))
+  } catch {}
+}
+
 /** Phones and narrow screens: the sheet itself carries the transition (no flying title over text). */
 function simpleSheetTransition() {
   return typeof window !== 'undefined' &&
@@ -209,6 +216,8 @@ export function PortfolioMenu() {
   const [phonePreload, setPhonePreload] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [chatShown, setChatShown] = useState(false)
+  const [musicOpen, setMusicOpen] = useState(false)
+  const [musicShown, setMusicShown] = useState(false)
 
   const animating = useRef(false)
   const suppressClick = useRef(false)
@@ -230,16 +239,20 @@ export function PortfolioMenu() {
   const layerAnimated = useRef(false)
   const gameLayerRef = useRef<HTMLDivElement>(null)
   const chatLayerRef = useRef<HTMLDivElement>(null)
+  const musicLayerRef = useRef<HTMLDivElement>(null)
   const gameFrameRef = useRef<HTMLIFrameElement>(null)
   const gameOriginRef = useRef<DOMRect | null>(null)
   const chatOriginRef = useRef<DOMRect | null>(null)
+  const musicOriginRef = useRef<DOMRect | null>(null)
   const gameClipRaf = useRef<number | null>(null)
   const chatClipRaf = useRef<number | null>(null)
+  const musicClipRaf = useRef<number | null>(null)
   const gameOpenTimer = useRef<number | null>(null)
   const gameLeaveTimer = useRef<number | null>(null)
   const phoneOpenTimer = useRef<number | null>(null)
   const phoneLeaveTimer = useRef<number | null>(null)
   const chatLeaveTimer = useRef<number | null>(null)
+  const musicLeaveTimer = useRef<number | null>(null)
 
   const clearTimers = () => {
     if (settleTimer.current) { window.clearTimeout(settleTimer.current); settleTimer.current = null }
@@ -257,6 +270,7 @@ export function PortfolioMenu() {
     if (phoneOpenTimer.current) { window.clearTimeout(phoneOpenTimer.current); phoneOpenTimer.current = null }
     if (phoneLeaveTimer.current) { window.clearTimeout(phoneLeaveTimer.current); phoneLeaveTimer.current = null }
     if (chatLeaveTimer.current) { window.clearTimeout(chatLeaveTimer.current); chatLeaveTimer.current = null }
+    if (musicLeaveTimer.current) { window.clearTimeout(musicLeaveTimer.current); musicLeaveTimer.current = null }
   }
 
   useEffect(() => {
@@ -574,6 +588,7 @@ export function PortfolioMenu() {
   const openGame = useCallback((id: GameId = 'bagmen', origin?: DOMRect) => {
     if (page || pageShown || gameOpen) return
     clearGameTimers()
+    reportVitaliAction('game', id)
     const reduce = prefersReducedMotion()
     setGameId(id)
     gameOriginRef.current = origin ?? null
@@ -605,14 +620,15 @@ export function PortfolioMenu() {
   }, [gameOpen])
 
   const openChat = useCallback((origin?: DOMRect) => {
-    if (!phoneOpen || gameOpen || chatOpen) return
+    if (!phoneOpen || gameOpen || chatOpen || musicOpen) return
+    reportVitaliAction('app', 'chat')
     const reduce = prefersReducedMotion()
     chatOriginRef.current = origin ?? null
     setChatShown(true)
     setChatOpen(true)
     if (chatLeaveTimer.current) { window.clearTimeout(chatLeaveTimer.current); chatLeaveTimer.current = null }
     if (reduce) setChatShown(true)
-  }, [phoneOpen, gameOpen, chatOpen])
+  }, [phoneOpen, gameOpen, chatOpen, musicOpen])
 
   const closeChat = useCallback(() => {
     if (!chatOpen) return
@@ -624,10 +640,32 @@ export function PortfolioMenu() {
     }, prefersReducedMotion() ? 40 : CHAT_LEAVE_MS)
   }, [chatOpen])
 
+  const openMusic = useCallback((origin?: DOMRect) => {
+    if (!phoneOpen || gameOpen || chatOpen || musicOpen) return
+    reportVitaliAction('app', 'music')
+    const reduce = prefersReducedMotion()
+    musicOriginRef.current = origin ?? null
+    setMusicShown(true)
+    setMusicOpen(true)
+    if (musicLeaveTimer.current) { window.clearTimeout(musicLeaveTimer.current); musicLeaveTimer.current = null }
+    if (reduce) setMusicShown(true)
+  }, [phoneOpen, gameOpen, chatOpen, musicOpen])
+
+  const closeMusic = useCallback(() => {
+    if (!musicOpen) return
+    setMusicOpen(false)
+    if (musicLeaveTimer.current) window.clearTimeout(musicLeaveTimer.current)
+    musicLeaveTimer.current = window.setTimeout(() => {
+      musicLeaveTimer.current = null
+      setMusicShown(false)
+    }, prefersReducedMotion() ? 40 : CHAT_LEAVE_MS)
+  }, [musicOpen])
+
   const closePhoneMenu = useCallback(() => {
     if (!phoneOpen) return
     clearPhoneTimers()
     if (chatOpen) { setChatOpen(false); setChatShown(false) }
+    if (musicOpen) { setMusicOpen(false); setMusicShown(false) }
     setPhoneOpen(false)
     // Hero pulls the camera straight back out of the phone; the DOM home screen fades
     // quickly so the 3D phone screen dives back to the mascot.
@@ -638,13 +676,15 @@ export function PortfolioMenu() {
       setPhoneSettled(false)
       setPhonePreload(false)
     }, prefersReducedMotion() ? 60 : PHONE_LEAVE_MS)
-  }, [phoneOpen, chatOpen])
+  }, [phoneOpen, chatOpen, musicOpen])
 
   const openPhoneMenu = useCallback(() => {
     if (page || pageShown || gameOpen || gameShown || phoneOpen) return
     clearPhoneTimers()
     setChatOpen(false)
     setChatShown(false)
+    setMusicOpen(false)
+    setMusicShown(false)
     setPhoneSettled(false)
     setPhonePreload(false)
     setPhoneShown(true)
@@ -729,6 +769,35 @@ export function PortfolioMenu() {
     }
   }, [chatOpen, chatShown])
 
+  // Music uses the same icon-to-full-screen zoom inside the phone menu.
+  useLayoutEffect(() => {
+    const layer = musicLayerRef.current
+    if (!layer) return
+    if (musicClipRaf.current) { window.cancelAnimationFrame(musicClipRaf.current); musicClipRaf.current = null }
+    const reduce = prefersReducedMotion()
+    const origin = musicOriginRef.current
+    if (musicOpen && musicShown) {
+      if (reduce || !origin) {
+        layer.style.transition = ''
+        layer.style.clipPath = ''
+        return
+      }
+      layer.style.transition = 'none'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+      void layer.offsetWidth
+      musicClipRaf.current = window.requestAnimationFrame(() => {
+        musicClipRaf.current = null
+        layer.style.transition = 'clip-path 520ms cubic-bezier(0.32, 0.72, 0, 1)'
+        layer.style.clipPath = 'inset(0px 0px 0px 0px round 0px)'
+      })
+      return
+    }
+    if (!musicOpen && musicShown && origin && !reduce) {
+      layer.style.transition = 'clip-path 380ms cubic-bezier(0.32, 0, 0.67, 0)'
+      layer.style.clipPath = appClip(origin, origin.width * 0.24)
+    }
+  }, [musicOpen, musicShown])
+
   useEffect(() => {
     if (!gameOpen) return
     const onMessage = (event: MessageEvent) => {
@@ -756,6 +825,13 @@ export function PortfolioMenu() {
         }
         return
       }
+      if (musicOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          closeMusic()
+        }
+        return
+      }
       if (phoneOpen) {
         if (event.key === 'Escape') {
           event.preventDefault()
@@ -780,7 +856,7 @@ export function PortfolioMenu() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [chatOpen, closeChat, closeGame, closePhoneMenu, closeSection, gameOpen, gameShown, goNext, goPrev, page, phoneOpen, phoneShown])
+  }, [chatOpen, closeChat, closeGame, closeMusic, closePhoneMenu, closeSection, gameOpen, gameShown, goNext, goPrev, musicOpen, page, phoneOpen, phoneShown])
 
   // Auto-advance the carousel while the menu is open; pause while dragging, on a hidden tab or with reduced motion.
   useEffect(() => {
@@ -1024,7 +1100,7 @@ export function PortfolioMenu() {
 
       {(phoneShown || phonePreload) && (
         <div
-          className={`phone-menu-layer${phoneOpen ? ' is-open' : phoneShown ? ' is-closing' : ' is-preload'}${phoneSettled ? ' is-settled' : ''}${gameOpen || chatOpen ? ' is-app-open' : ''}`}
+          className={`phone-menu-layer${phoneOpen ? ' is-open' : phoneShown ? ' is-closing' : ' is-preload'}${phoneSettled ? ' is-settled' : ''}${gameOpen || chatOpen || musicOpen ? ' is-app-open' : ''}`}
           role={phoneOpen ? 'dialog' : undefined}
           aria-modal={phoneOpen ? 'true' : undefined}
           aria-label="Телефон"
@@ -1035,6 +1111,7 @@ export function PortfolioMenu() {
             onBack={closePhoneMenu}
             onGame={openGame}
             onChat={openChat}
+            onMusic={openMusic}
           />
           {chatShown && (
             <div
@@ -1045,6 +1122,17 @@ export function PortfolioMenu() {
               aria-label="Чат"
             >
               <ChatApp onBack={closeChat} />
+            </div>
+          )}
+          {musicShown && (
+            <div
+              ref={musicLayerRef}
+              className={`phone-app-sheet phone-music-app${musicOpen ? ' is-open' : ' is-closing'}`}
+              role="dialog"
+              aria-modal="true"
+              aria-label="MUSIC"
+            >
+              <MusicApp onBack={closeMusic} />
             </div>
           )}
         </div>

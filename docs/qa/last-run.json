@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T07:22:37.557Z",
+  "startedAt": "2026-12-21T07:51:56.877Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,128 +15,133 @@
     "perf"
   ],
   "summary": {
-    "total": 367,
-    "passed": 367,
+    "total": 396,
+    "passed": 396,
     "failed": 0,
-    "durationMs": 237617
+    "durationMs": 252429
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 96,
+      "fcp": 92,
       "lt": [
         {
-          "s": 765,
-          "d": 195
+          "s": 408,
+          "d": 118
         },
         {
-          "s": 960,
-          "d": 96
+          "s": 526,
+          "d": 86
         }
       ],
       "nav": {
-        "dcl": 53,
-        "load": 57
+        "dcl": 58,
+        "load": 59
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 19
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 22
+          "duration": 8
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 24
+          "duration": 8
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 24
+          "duration": 8
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 28
+          "duration": 11
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 9
         },
         {
           "name": "half.webp",
           "size": 15508,
-          "duration": 27
-        },
-        {
-          "name": "js.webp",
-          "size": 3608,
-          "duration": 27
+          "duration": 13
         },
         {
           "name": "open.webp",
           "size": 15830,
-          "duration": 29
+          "duration": 10
         },
         {
-          "name": "chat-config.js",
-          "size": 1251,
-          "duration": 24
+          "name": "js.webp",
+          "size": 3608,
+          "duration": 12
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 28
+          "duration": 13
         },
         {
           "name": "react.webp",
           "size": 4948,
-          "duration": 29
-        },
-        {
-          "name": "node.webp",
-          "size": 3252,
-          "duration": 29
+          "duration": 13
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 29
+          "duration": 15
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 15
         },
         {
           "name": "figma.webp",
           "size": 3352,
-          "duration": 29
+          "duration": 15
+        },
+        {
+          "name": "mascot-brain.js",
+          "size": 5595,
+          "duration": 15
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1251,
+          "duration": 15
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 44
+          "duration": 14
         },
         {
           "name": "mascot.glb",
           "size": 2685831,
-          "duration": 451
+          "duration": 177
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 15
+          "duration": 7
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 9
+          "duration": 3
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 54
+          "duration": 28
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 16
+          "duration": 9
         }
       ],
       "canvas": [
@@ -144,124 +149,129 @@
         900
       ],
       "dpr": 1,
-      "loaderMs": 1085
+      "loaderMs": 625
     },
     "load-mobile": {
-      "fcp": 72,
+      "fcp": 44,
       "lt": [
         {
-          "s": 610,
-          "d": 164
+          "s": 344,
+          "d": 88
         },
         {
-          "s": 775,
-          "d": 74
+          "s": 432,
+          "d": 73
         }
       ],
       "nav": {
-        "dcl": 59,
-        "load": 59
+        "dcl": 38,
+        "load": 38
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 16
+          "duration": 4
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 17
-        },
-        {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 17
-        },
-        {
-          "name": "half.webp",
-          "size": 15508,
-          "duration": 18
-        },
-        {
-          "name": "closed.webp",
-          "size": 14344,
-          "duration": 20
-        },
-        {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 23
+          "duration": 5
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 22
+          "duration": 7
+        },
+        {
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
+          "duration": 6
         },
         {
           "name": "js.webp",
           "size": 3608,
-          "duration": 24
+          "duration": 8
         },
         {
-          "name": "react.webp",
-          "size": 4948,
-          "duration": 25
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 8
         },
         {
-          "name": "figma.webp",
-          "size": 3352,
-          "duration": 25
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 8
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 8
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 25
+          "duration": 8
+        },
+        {
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 9
+        },
+        {
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 9
         },
         {
           "name": "node.webp",
           "size": 3252,
-          "duration": 26
+          "duration": 9
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 26
+          "duration": 9
         },
         {
           "name": "chat-config.js",
           "size": 1251,
-          "duration": 20
+          "duration": 7
+        },
+        {
+          "name": "mascot-brain.js",
+          "size": 5595,
+          "duration": 9
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 23
+          "duration": 15
         },
         {
           "name": "mascot-mobile.glb",
           "size": 2159766,
-          "duration": 324
+          "duration": 131
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 14
+          "duration": 8
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 6
+          "duration": 3
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 48
+          "duration": 27
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 15
+          "duration": 9
         }
       ],
       "canvas": [
@@ -269,11 +279,11 @@
         1688
       ],
       "dpr": 3,
-      "loaderMs": 875
+      "loaderMs": 526
     },
-    "suite-load-ms": 3159,
+    "suite-load-ms": 2111,
     "intro-portal": {
-      "elapsedMs": 8240,
+      "elapsedMs": 8244,
       "states": [
         "ready",
         "portal_opening",
@@ -299,11 +309,11 @@
       ]
     },
     "head-tracking": {
-      "samples": 84,
-      "maxStepRad": 0.0227
+      "samples": 85,
+      "maxStepRad": 0.0222
     },
     "intro-replay": {
-      "elapsedMs": 7905,
+      "elapsedMs": 7894,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -319,7 +329,7 @@
       ]
     },
     "intro-portal-mobile": {
-      "elapsedMs": 8223,
+      "elapsedMs": 8215,
       "quotes": [
         "Привет, я Виталий.",
         "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
@@ -344,49 +354,49 @@
         }
       }
     },
-    "suite-intro-ms": 41309,
-    "suite-menu-ms": 16818,
-    "suite-dock-ms": 79612,
-    "suite-pages-ms": 27586,
-    "suite-tv-ms": 3343,
+    "suite-intro-ms": 39819,
+    "suite-menu-ms": 15943,
+    "suite-dock-ms": 104588,
+    "suite-pages-ms": 26434,
+    "suite-tv-ms": 2821,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 5002,
-    "suite-prank-ms": 3250,
-    "suite-responsive-ms": 29953,
-    "suite-reduced-ms": 10193,
+    "suite-sofa-ms": 4358,
+    "suite-prank-ms": 2674,
+    "suite-responsive-ms": 27418,
+    "suite-reduced-ms": 9845,
     "perf-mobile": {
-      "loaderMs": 1340,
-      "fcp": 144,
+      "loaderMs": 1075,
+      "fcp": 148,
       "longTasks": [
         {
-          "s": 333,
-          "d": 92
+          "s": 60,
+          "d": 60
         },
         {
-          "s": 669,
-          "d": 114
+          "s": 230,
+          "d": 74
         },
         {
-          "s": 952,
-          "d": 50
+          "s": 530,
+          "d": 119
         },
         {
-          "s": 1003,
-          "d": 126
+          "s": 807,
+          "d": 78
         },
         {
-          "s": 1131,
-          "d": 168
+          "s": 886,
+          "d": 155
         }
       ],
       "idle": {
         "frames": 144,
         "avg": 16.7,
-        "p95": 16.8,
+        "p95": 16.7,
         "max": 16.8
       },
       "projectsPage": {
@@ -399,7 +409,7 @@
         780,
         1688
       ],
-      "totalTransfer": 3407316,
+      "totalTransfer": 3422610,
       "host": {
         "baselineAvgFrameMs": 16.7,
         "hostBusy": false,
@@ -411,10 +421,10 @@
     },
     "perf-desktop": {
       "hover": {
-        "frames": 138,
-        "avg": 17.4,
+        "frames": 142,
+        "avg": 16.9,
         "p95": 16.8,
-        "max": 83.3
+        "max": 33.4
       },
       "host": {
         "baselineAvgFrameMs": 16.7,
@@ -422,7 +432,7 @@
         "hoverLimitMs": 22.2
       }
     },
-    "suite-perf-ms": 17392
+    "suite-perf-ms": 16418
   },
   "failures": [],
   "results": [
@@ -1712,6 +1722,174 @@
     },
     {
       "suite": "dock",
+      "name": "memory: restored visit shows a contextual mascot greeting in the existing quote bubble (no intro replay)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mascot greeting: layout width stays 1200px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "mascot greeting: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "memory: opening the phone dismisses the transient greeting without blocking or duplicating apps",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "memory: opening an app records it in localStorage (openedApps + lastActionAt)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "memory: closing the phone after opening Чат triggers a one-off action reaction and remembers it as seen",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "memory: returning reload counts a new visit, preserves opened apps/games and picks a fresh line",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dialogue: weather/time/weekday slots map context to the right line categories",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dialogue: weather picks snow/rain/cold/hot phrases from the brief (variants without repeats)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dialogue: returning visitor with history gets returning/action lines and never repeats music-not-heard twice",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "dialogue: after-music/after-game reactions are one-off, saved and not repeated",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "memory/dialogue test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: fourth MUSIC icon sits on the iOS home row with its own note icon",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: app opens full-screen in the phone with cover, title/artist, controls, 4 playlists, 3 tracks and equalizer",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: opening the app marks the phone home as app-open (blur/scale behind the sheet)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: Play starts WebAudio synthesis in the single context, time advances, equalizer/disc animate",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: next track switches to «Глубина», preloads/caches its buffer and keeps one player",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: choosing a playlist switches to its first track and keeps playing (Arcade)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: selecting a track in the queue plays it (Бонус-жизнь) and marks the row with an equalizer pulse",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: volume slider updates the master gain state and label without interrupting playback",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: progress slider seeks within the track and keeps playing (about 30%)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: Pause stops the source, freezes time, equalizer, disc and flips the button back",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: closing the app leaves the single player running on the home screen (time keeps advancing)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: closing the whole phone does not stop playback (WebAudio lives outside the React sheet)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music: reopening MUSIC reuses the same single player, playlist, track and volume (no second instance)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music app: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music app: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "music app test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
       "name": "chat: configured key opens a plain empty chat marked «в сети» (no welcome block, hero or prompt chips)",
       "ok": true,
       "details": ""
@@ -2565,6 +2743,12 @@
     {
       "suite": "reduced",
       "name": "reduced motion: chat app opens instantly without zoom clip",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "reduced",
+      "name": "reduced motion: MUSIC opens instantly, with animations/equalizer disabled and no audio started",
       "ok": true,
       "details": ""
     },

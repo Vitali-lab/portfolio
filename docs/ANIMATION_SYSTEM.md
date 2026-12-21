@@ -699,6 +699,13 @@ Story & scene facts:
 `reduced` 13. Вход в телефон дополнительно: `#phoneVeil` теперь растворяется по wall-clock
 (`veilOutStart`), чтобы 0.36 с не растягивались при просадке первых кадров unlock-анимации.
 
+**Маскот-диалог и MUSIC (этапы 3–4):** контекстные реплики живут в `viewer/mascot-brain.js`
+и показываются тем же облачком `#quote` в transient-режиме (типографика без изменения 3D-состояния,
+отменяются при открытии телефона/страницы); `MusicApp` — тёмный полноэкранный лист с
+`clip-path`-зумом, CSS-анимациями пластинки/эквалайзера и WebAudio-плеером-синглтоном
+(`hero-ui/src/lib/music-player.ts`), который не зависит от жизненного цикла React-листа.
+Подробности — `docs/MASCOT.md`, `docs/MUSIC.md`.
+
 ### Startup / initial load optimization
 
 - **What made the old start slow:** the hero awaited all eight original GLBs before hiding the loader

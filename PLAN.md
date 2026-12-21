@@ -514,3 +514,34 @@ dock/toast variants.
   Полный прогон: **367/367**. `qa_game`: 65/65, `qa_kosmo`: 102/102 (тёмные темы игр).
 - Документация: `docs/WEATHER.md`, обновлены `README.md`, `docs/QA.md`,
   `docs/ANIMATION_SYSTEM.md`, `docs/VITALI_LAB_ROADMAP.md`.
+
+
+## VITALI.LAB · Этапы 3–4 — память/реплики маскота и MUSIC в телефоне
+- Этап 3 (`viewer/mascot-brain.js`, `docs/MASCOT.md`): память в
+  `vitaly-mascot-memory-v1` (firstVisitAt/lastVisitAt/visits, lastLine*, recentLines,
+  openedApps, launchedGames, seenMessages, lastActionAt), без персональных данных.
+  Категории реплик: погода (снег/дождь/холод/жара/ясно/облачно), время суток, день недели,
+  возвращение (короткое/после перерыва), реакции на действия (music-not-heard один раз,
+  played-game, phone) + одноразовые реакции после закрытия телефона (`after:music/chat/
+  radar/devfeed/game`). Взвешенный выбор, избегание повторов (`recentLines` до 10) и той же
+  категории подряд, сохранение `seenMessages`.
+- `viewer/hero.html`: подключает `mascot-brain.js`, вызывает `rememberVisit()` при загрузке,
+  слушает `vitali:weather`/`__vitaliWeatherState()` и `vitali:action` (события из
+  `PortfolioMenu`), показывает контекстное приветствие в существующем облачке через ~1.8 с
+  после restored-экрана (transient-режим, не меняет state 3D) и реакцию через ~1.5 с после
+  выхода из телефона с действиями. `cancelTransientLine()` отменяет реплику при открытии
+  телефона/страницы/игры/интро; `#stage.dataset.mascotLine/mascotCategory/mascotGreeting`
+  для QA. Повторное интро/портал не запускаются.
+- Этап 4 (`hero-ui/src/lib/music-player.ts`, `components/MusicApp.tsx`, `docs/MUSIC.md`):
+  синглтон-плеер на WebAudio: 4 плейлиста × 3 трека (Focus, Chill, Arcade, Night Drive)
+  синтезируются в `OfflineAudioContext` (осцилляторы/шум/фильтры/компрессор) и кэшируются
+  как AudioBuffer; один AudioContext/AudioBufferSource, GainNode-громкость, пауза/seek/
+  next/prev/автопереход, `sessionStorage` (`vitaly-music-session-v1`, после reload — пауза).
+  UI: 4-я иконка MUSIC в сетке 4 приложений, полноэкранный лист с iOS-зумом, обложка с
+  вращающейся пластинкой, название/исполнитель, 7-полосный эквалайзер, прогресс/время,
+  кнопки, громкость, 4 плейлиста, очередь. Тёмная тема, десктоп/мобилка; reduced-motion
+  отключает анимации; ошибка WebAudio показывается статусом, не ломая телефон.
+- QA: в `dock` добавлены блоки `memory`/`dialogue` (11 проверок) и `music` (15 проверок),
+  в `reduced` — MUSIC без анимаций/звука. Полный прогон: **396/396** (`dock` 131, `reduced` 14).
+- Документация: `docs/MASCOT.md`, `docs/MUSIC.md`, обновлены `README.md`, `docs/QA.md`,
+  `docs/VITALI_LAB_ROADMAP.md`.
