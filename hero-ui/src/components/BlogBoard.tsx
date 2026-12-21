@@ -71,6 +71,7 @@ export function BlogBoard() {
   const [entries, setEntries] = useState<Record<string, TranslatedEntry>>({})
   const [translatedView, setTranslatedView] = useState<Record<string, boolean>>({})
   const [readerId, setReaderId] = useState<string | null>(null)
+  const [visibleCount, setVisibleCount] = useState(6)
   const [introDone, setIntroDone] = useState(false)
 
   useEffect(() => {
@@ -91,7 +92,12 @@ export function BlogBoard() {
     setRadarCategory(id as unknown as RadarCategory)
   }
 
-  const items = useMemo(() => state.items.filter((item) => matchesFilter(item, filter)), [state.items, filter])
+  const items = useMemo(
+    () => state.items.filter((item) => matchesFilter(item, filter) && item.summary.trim().length > 0),
+    [state.items, filter],
+  )
+  const visibleItems = items.slice(0, visibleCount)
+  const remaining = items.length - visibleItems.length
   const loading = state.status === 'loading' && state.items.length === 0
   const fatalError = state.status === 'error' && state.items.length === 0
   const readerItem = readerId ? state.items.find((item) => item.id === readerId) || null : null
@@ -99,6 +105,10 @@ export function BlogBoard() {
   useEffect(() => {
     if (readerId && !readerItem) setReaderId(null)
   }, [readerId, readerItem])
+
+  useEffect(() => {
+    setVisibleCount(6)
+  }, [filter])
 
   const requestTranslation = async (item: RadarItem) => {
     setEntries((prev) => ({ ...prev, [item.id]: { status: 'loading' } }))
@@ -279,7 +289,7 @@ export function BlogBoard() {
 
       {!loading && !fatalError && items.length > 0 && (
         <div className={`blog-grid${introDone ? '' : ' is-entering'}`} data-blog-list>
-          {items.map((item, index) => {
+          {visibleItems.map((item, index) => {
             const view = display(item)
             const minutes = readingMinutes(item, view.summary)
             return (
@@ -329,6 +339,17 @@ export function BlogBoard() {
             )
           })}
         </div>
+      )}
+
+      {!loading && !fatalError && remaining > 0 && (
+        <button
+          type="button"
+          className="blog-more"
+          data-blog-more
+          onClick={() => setVisibleCount((count) => count + 6)}
+        >
+          Показать ещё <span>+{Math.min(6, remaining)}</span>
+        </button>
       )}
     </div>
   )

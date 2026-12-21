@@ -1804,8 +1804,10 @@ suites.dock = async () => {
     expect('music: next switches track, artist, artwork fallback and duration', next.title === 'Тихий вечер' && next.artist === 'Второй артист' && next.cover.includes('artworks-cover-t500x500.jpg') && next.duration === '3:30', next)
     await page.locator('.music-app .music-btn--play').tap()
     await page.waitForFunction(() => window.__vitaliMusic?.getState()?.soundcloud?.isPlaying === false, null, { timeout: 3000 })
+    // Let the widget's async getPosition callback settle before sampling the frozen time.
+    await page.waitForTimeout(120)
     const paused = await page.evaluate(() => ({ status: document.querySelector('.music-app')?.getAttribute('data-status'), label: document.querySelector('.music-btn--play')?.getAttribute('aria-label'), pulse: getComputedStyle(document.querySelector('.music-eq i')).animationName, time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0 }))
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(400)
     const still = await page.evaluate(() => window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0)
     expect('music: Pause freezes time and the equalizer', paused.status === 'paused' && paused.label === 'Воспроизвести' && paused.pulse === 'none' && Math.abs(still - paused.time) < 0.03, { paused, still })
     await page.locator('.music-app .music-btn--play').tap()
@@ -1955,7 +1957,7 @@ suites.dock = async () => {
     await page.route('**/radar-habr.json', (route) => {
       habrCalls++
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [
-        { id: 'habr:1', title: 'React 20: что нового', summary: 'Обзор релиза React и новых хуков.', author: 'HabrAuthor', publishedAt: '2026-12-20T10:00:00Z', url: 'https://habr.com/ru/articles/1/', tags: ['react', 'frontend'] },
+        { id: 'habr:1', title: 'React 20: что нового', summary: 'Привет, Хабр! Обзор релиза React и новых хуков.', author: 'HabrAuthor', publishedAt: '2026-12-20T10:00:00Z', url: 'https://habr.com/ru/articles/1/', tags: ['react', 'frontend'] },
         { id: 'habr:2', title: 'Нейросети в браузере', summary: 'Запускаем LLM локально.', author: 'AI Автор', publishedAt: '2026-12-19T10:00:00Z', url: 'https://habr.com/ru/articles/2/', tags: ['ai'] },
       ] }) })
     })
@@ -1971,14 +1973,14 @@ suites.dock = async () => {
       hnTopCalls++
       return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([1, 2, 3]) })
     })
-    await page.route(/^https:\/\/hacker-news\.firebaseio\.com\/v0\/item\/1\.json/, (route) => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: 1, type: 'story', title: 'Show HN: tiny JS runtime', url: 'https://example.com/runtime', by: 'hnuser', time: 1797800000, score: 120, descendants: 45 }) }))
+    await page.route(/^https:\/\/hacker-news\.firebaseio\.com\/v0\/item\/1\.json/, (route) => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: 1, type: 'story', title: 'Show HN: tiny JS runtime', text: 'A tiny JavaScript runtime written in Rust, with examples and benchmarks.', url: 'https://example.com/runtime', by: 'hnuser', time: 1797800000, score: 120, descendants: 45 }) }))
     await page.route(/^https:\/\/hacker-news\.firebaseio\.com\/v0\/item\/2\.json/, (route) => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: 2, type: 'story', title: 'Ask HN: tools you love', by: 'asker', time: 1797810000, score: 50, descendants: 80 }) }))
     await page.route(/^https:\/\/hacker-news\.firebaseio\.com\/v0\/item\/3\.json/, (route) => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: 3, type: 'comment', deleted: true }) }))
     await page.route(/^https:\/\/api\.mymemory\.translated\.net\/get/, (route) => {
       translateCalls++
       const q = new URL(route.request().url()).searchParams.get('q') || ''
       translateQueries.push(q)
-      if (q.includes('Show HN')) {
+      if (q.includes('tiny JS runtime') || q.includes('Rust')) {
         // Simulated API-level quota warning (HTTP 200, non-200 status inside the payload).
         return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ responseStatus: 429, responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY' } }) })
       }
@@ -2008,7 +2010,7 @@ suites.dock = async () => {
     expect('blog: fifth menu slide is «Блог» with its own universe tint, pixel glyph and fitted title', slide.universe === 'blog' && slide.title === 'Блог' && slide.fits && slide.activeDot === 4 && slide.counter === '05' && /universe-glyph--blog/.test(slide.glyph), slide)
     await page.locator('.portfolio-panel').tap({ position: { x: 150, y: 90 } })
     await page.waitForSelector('.portfolio-page-layer.is-open.is-settled', { timeout: 6000 })
-    await page.waitForFunction(() => window.__vitaliRadar?.debug()?.status === 'ready' && document.querySelectorAll('.blog-card').length === 6, null, { timeout: 8000 })
+    await page.waitForFunction(() => window.__vitaliRadar?.debug()?.status === 'ready' && document.querySelectorAll('.blog-card').length === 5, null, { timeout: 8000 })
     await page.waitForTimeout(600)
     const blog = await page.evaluate(() => {
       const layer = document.querySelector('.portfolio-page-layer')
@@ -2043,10 +2045,10 @@ suites.dock = async () => {
       }
     })
     const byId = Object.fromEntries(blog.cards.map((c) => [c.id, c]))
-    expect('blog: opens with its own spread animation, 3 filters (Все/AI/Разработка) and 6 deduped notes', blog.section === 'blog' && blog.title === 'Блог' && /page-spread/.test(blog.pageAnim || '') && /universe-glyph--blog/.test(blog.glyph || '') && blog.filters.map((f) => f.id).join('|') === 'all|ai|dev' && blog.filters.map((f) => f.text).join('|') === 'Все|AI|Разработка' && blog.filters[0].active && blog.cards.length === 6 && !!byId['devto:11'] && !!byId['devto:12'] && !!byId['hn:1'] && !!byId['hn:2'] && !!byId['habr:1'] && !!byId['habr:2'] && !byId['devto:13'], blog)
+    expect('blog: opens with the unified page-enter animation, 3 filters (Все/AI/Разработка) and 5 deduped readable notes', blog.section === 'blog' && blog.title === 'Блог' && /page-enter/.test(blog.pageAnim || '') && /universe-glyph--blog/.test(blog.glyph || '') && blog.filters.map((f) => f.id).join('|') === 'all|ai|dev' && blog.filters.map((f) => f.text).join('|') === 'Все|AI|Разработка' && blog.filters[0].active && blog.cards.length === 5 && !!byId['devto:11'] && !!byId['devto:12'] && !!byId['hn:1'] && !!byId['habr:1'] && !!byId['habr:2'] && !byId['devto:13'] && !byId['hn:2'], blog)
     expect('blog: reads like own notes — no source badges/names/authors, no external links or source attrs', blog.links === 0 && !blog.mentionsSource && !blog.mentionsAuthor && blog.cards.every((c) => !c.hasSourceAttr && c.links === 0), blog)
-    expect('blog: cards carry clean title, excerpt, category, date and reading time', byId['devto:11'].title === 'TypeScript tips' && byId['devto:11'].summary === 'Five typed tricks & patterns for large apps' && byId['devto:11'].cat === 'TypeScript' && byId['devto:11'].read === '4 мин' && byId['habr:2'].cat === 'AI' && /^\d+ мин$/.test(byId['habr:1'].read) && /^\d+ мин$/.test(byId['hn:1'].read) && byId['hn:1'].summary === 'Короткая заметка о технологиях и разработке.', { devto11: byId['devto:11'], hn1: byId['hn:1'], habr2: byId['habr:2'] })
-    expect('blog: English notes (DEV/Show HN) are marked EN with a translate action; Russian notes have none', byId['devto:11'].lang === 'en' && byId['devto:11'].hasTranslate && byId['devto:12'].lang === 'en' && byId['devto:12'].hasTranslate && byId['hn:1'].lang === 'en' && byId['hn:1'].hasTranslate && byId['hn:2'].lang === 'en' && byId['hn:2'].hasTranslate && byId['habr:1'].lang === 'ru' && !byId['habr:1'].hasTranslate && byId['habr:2'].lang === 'ru' && !byId['habr:2'].hasTranslate, byId)
+    expect('blog: cards carry clean title, excerpt, category, date and reading time (source names scrubbed)', byId['devto:11'].title === 'TypeScript tips' && byId['devto:11'].summary === 'Five typed tricks & patterns for large apps' && byId['devto:11'].cat === 'TypeScript' && byId['devto:11'].read === '4 мин' && byId['habr:2'].cat === 'AI' && /^\d+ мин$/.test(byId['habr:1'].read) && /^\d+ мин$/.test(byId['hn:1'].read) && byId['habr:1'].summary === 'Обзор релиза React и новых хуков.' && byId['hn:1'].title === 'tiny JS runtime' && byId['hn:1'].summary === 'A tiny JavaScript runtime written in Rust, with examples and benchmarks.', { devto11: byId['devto:11'], hn1: byId['hn:1'], habr1: byId['habr:1'], habr2: byId['habr:2'] })
+    expect('blog: English notes are marked EN with a translate action; Russian notes have none', byId['devto:11'].lang === 'en' && byId['devto:11'].hasTranslate && byId['devto:12'].lang === 'en' && byId['devto:12'].hasTranslate && byId['hn:1'].lang === 'en' && byId['hn:1'].hasTranslate && byId['habr:1'].lang === 'ru' && !byId['habr:1'].hasTranslate && byId['habr:2'].lang === 'ru' && !byId['habr:2'].hasTranslate, byId)
     expect('blog: feed sources load once each and results are cached in localStorage', habrCalls === 1 && devCalls === 1 && hnTopCalls === 1 && blog.debug?.fetches === 1 && blog.debug?.cache === true, { habrCalls, devCalls, hnTopCalls, debug: blog.debug })
     expect('blog: no horizontal overflow', !blog.overflow, blog.overflow)
     await screenshot(page, 'blog-section')
@@ -2114,21 +2116,21 @@ suites.dock = async () => {
       const card = document.querySelector('.blog-card[data-blog-item="hn:1"]')
       return { title: card?.querySelector('.blog-card__open')?.textContent?.trim(), translated: card?.getAttribute('data-translated'), error: card?.querySelector('.blog-translate__error')?.textContent?.trim(), btn: card?.querySelector('[data-blog-translate]')?.textContent?.trim(), disabled: card?.querySelector('[data-blog-translate]')?.disabled }
     })
-    expect('blog: failed translation keeps the original and shows a retryable message', trError.title === 'Show HN: tiny JS runtime' && trError.translated === 'false' && /Перевод временно недоступен/.test(trError.error || '') && /Перевести/.test(trError.btn || '') && trError.disabled === false, trError)
+    expect('blog: failed translation keeps the original and shows a retryable message', trError.title === 'tiny JS runtime' && trError.translated === 'false' && /Перевод временно недоступен/.test(trError.error || '') && /Перевести/.test(trError.btn || '') && trError.disabled === false, trError)
 
     // AI filter, then Разработка; manual refresh keeps the filter.
     await page.locator('[data-blog-filter="ai"]').tap()
     await page.waitForTimeout(150)
     const ai = await page.evaluate(() => ({ titles: [...document.querySelectorAll('.blog-card__open')].map((e) => e.textContent?.trim()), active: document.querySelector('.blog-filter.is-active')?.getAttribute('data-blog-filter'), meta: document.querySelector('.blog-board__meta')?.textContent?.trim() }))
-    expect('blog: AI filter shows only AI notes', ai.active === 'ai' && ai.titles.join('|') === 'Нейросети в браузере' && ai.meta === '1 из 6', ai)
+    expect('blog: AI filter shows only AI notes', ai.active === 'ai' && ai.titles.join('|') === 'Нейросети в браузере' && ai.meta === '1 из 5', ai)
     await page.locator('[data-blog-filter="dev"]').tap()
     await page.waitForTimeout(150)
     const dev = await page.evaluate(() => ({ count: document.querySelectorAll('.blog-card').length, active: document.querySelector('.blog-filter.is-active')?.getAttribute('data-blog-filter') }))
-    expect('blog: Разработка filter shows all non-AI notes', dev.active === 'dev' && dev.count === 5, dev)
+    expect('blog: Разработка filter shows all non-AI notes', dev.active === 'dev' && dev.count === 4, dev)
     await page.locator('[data-blog-refresh]').tap()
     await page.waitForFunction(() => window.__vitaliRadar?.debug()?.fetches === 2 && window.__vitaliRadar?.debug()?.refreshing === false, null, { timeout: 6000 })
     const refreshed = await page.evaluate(() => ({ fetches: window.__vitaliRadar?.debug()?.fetches, count: document.querySelectorAll('.blog-card').length, active: document.querySelector('.blog-filter.is-active')?.getAttribute('data-blog-filter'), links: document.querySelector('[data-blog-board]')?.querySelectorAll('a[href]').length ?? -1 }))
-    expect('blog: manual refresh re-fetches all sources, keeps the filter and still shows no external links', refreshed.fetches === 2 && habrCalls === 2 && devCalls === 2 && hnTopCalls === 2 && refreshed.count === 5 && refreshed.active === 'dev' && refreshed.links === 0, { refreshed, habrCalls, devCalls, hnTopCalls })
+    expect('blog: manual refresh re-fetches all sources, keeps the filter and still shows no external links', refreshed.fetches === 2 && habrCalls === 2 && devCalls === 2 && hnTopCalls === 2 && refreshed.count === 4 && refreshed.active === 'dev' && refreshed.links === 0, { refreshed, habrCalls, devCalls, hnTopCalls })
     await page.locator('.portfolio-page__back').tap()
     await page.waitForFunction(() => !document.querySelector('.portfolio-page-layer'), null, { timeout: 5000 })
     await expectNoOverflow(page, 'blog section back to menu', 390)

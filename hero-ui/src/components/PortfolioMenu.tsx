@@ -105,8 +105,8 @@ const SWIPE_THRESHOLD = 56
 /** Slide text fades out and drifts (percent of slide width) before its slide
  *  reaches the panel edge, so large titles never look cut off at the border. */
 const CONTENT_FADE_START = 0.05
-const CONTENT_FADE_END = 0.46
-const CONTENT_PARALLAX = 94
+const CONTENT_FADE_END = 0.44
+const CONTENT_PARALLAX = 92
 const AUTOPLAY_MS = 5200
 const PAGE_OPEN_MS = 700
 const PAGE_LEAVE_MS = 720
@@ -174,27 +174,6 @@ function appClip(rect: DOMRect, radius: number) {
 }
 
 /** The page sheet starts as the exact menu slab and unfolds to the full viewport. */
-/** Each section opens from its own starting silhouette (shape + motion differ). */
-function sectionOpenClip(id: SectionId, panel: HTMLElement | null): string {
-  switch (id) {
-    case 'projects':
-      // blueprint sheet unrolls from the left
-      return 'inset(7% 78% 7% 4% round 34px)'
-    case 'background':
-      // timeline climbs up from the bottom edge
-      return 'inset(78% 8% 4% 8% round 34px)'
-    case 'stack':
-      // layers open from a centred horizontal band
-      return 'inset(43% 8% 43% 8% round 999px)'
-    case 'blog':
-      // editorial spread unfolds from a central vertical seam
-      return 'inset(5% 49% 5% 49% round 34px)'
-    case 'about':
-    default:
-      return slabClip(panel)
-  }
-}
-
 function slabClip(panel: HTMLElement | null) {
   if (!panel) return 'inset(0 0 0 0 round 0px)'
   const rect = panel.getBoundingClientRect()
@@ -355,7 +334,7 @@ export function PortfolioMenu() {
       layerAnimated.current = true
       if (reduce) { layer.style.clipPath = ''; return }
       layer.style.transition = 'none'
-      layer.style.clipPath = sectionOpenClip(page, panelRef.current)
+      layer.style.clipPath = slabClip(panelRef.current)
       void layer.offsetWidth
       raf.current = window.requestAnimationFrame(() => {
         layer.style.transition = ''
@@ -1008,8 +987,8 @@ export function PortfolioMenu() {
     const opacity = t * t * (3 - 2 * t)
     // Incoming copy settles from slightly low and small, outgoing dissolves
     // quickly: reads as a depth shift instead of text flying across the panel.
-    const lift = (1 - opacity) * 12
-    const scale = 0.972 + 0.028 * opacity
+    const lift = (1 - opacity) * 8
+    const scale = 0.984 + 0.016 * opacity
     return {
       style: {
         opacity,
@@ -1081,7 +1060,6 @@ export function PortfolioMenu() {
             optics={PANEL_OPTICS}
             except="#stage"
           />
-          <span key={`beacon-${index}`} className="portfolio-slide-beacon" aria-hidden="true" />
 
           <div
             className="portfolio-menu-layer"

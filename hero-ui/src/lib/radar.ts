@@ -60,6 +60,22 @@ function detectLang(title: string, summary: string): RadarLang {
   return cyr >= 3 ? 'ru' : 'en'
 }
 
+/** The Blog reads as the owner's own notes: scrub greetings/source names from feed copy. */
+function neutralize(text: string): string {
+  return text
+    .replace(/(?:^|\s)привет,?\s*хабр[!.,:]?\s*/gi, ' ')
+    .replace(/на\s+хабре/gi, 'в блоге')
+    .replace(/хабре/gi, 'блоге')
+    .replace(/хабра/gi, 'блога')
+    .replace(/хабр(?:ом)?/gi, 'блог')
+    .replace(/\bhabr\b/gi, 'blog')
+    .replace(/\bdev\.to\b/gi, 'blog')
+    .replace(/\bhacker news\b/gi, 'сообщество')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s!.,:;—-]+/, '')
+    .trim()
+}
+
 function cleanHtml(raw: unknown, max: number): string {
   if (typeof raw !== 'string' || !raw.trim()) return ''
   let text = raw
@@ -121,11 +137,11 @@ async function fetchHabr(): Promise<RadarItem[]> {
   for (const raw of json.items) {
     if (!raw || typeof raw !== 'object') continue
     const row = raw as Record<string, unknown>
-    const title = cleanHtml(row.title, 180)
+    const title = neutralize(cleanHtml(row.title, 180))
     const url = typeof row.url === 'string' ? row.url : ''
     if (!title || !isHttpUrl(url)) continue
     const tags = Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 8) : []
-    const summary = cleanHtml(row.summary, 220)
+    const summary = neutralize(cleanHtml(row.summary, 220))
     items.push({
       id: cleanId(row.id, `habr:${url}`),
       title,
@@ -153,13 +169,13 @@ async function fetchDevTo(): Promise<RadarItem[]> {
   for (const raw of json) {
     if (!raw || typeof raw !== 'object') continue
     const row = raw as Record<string, unknown>
-    const title = cleanHtml(row.title, 180)
+    const title = neutralize(cleanHtml(row.title, 180))
     const url = typeof row.url === 'string' ? row.url : ''
     if (!title || !isHttpUrl(url)) continue
     const tags = typeof row.tag_list === 'string'
       ? row.tag_list.split(',').map((tag) => tag.trim().toLowerCase()).filter(Boolean).slice(0, 8)
       : []
-    const summary = cleanHtml(row.description || row.readable_publish_date, 220)
+    const summary = neutralize(cleanHtml(row.description || row.readable_publish_date, 220))
     const user = row.user && typeof row.user === 'object' ? row.user as Record<string, unknown> : {}
     const minutes = Number(row.reading_time_minutes)
     items.push({
@@ -198,19 +214,21 @@ async function fetchHackerNews(): Promise<RadarItem[]> {
     if (!raw || typeof raw !== 'object') return
     const row = raw as Record<string, unknown>
     if (row.type !== 'story' || row.dead || row.deleted) return
-    const title = cleanHtml(row.title, 180)
+    const title = neutralize(cleanHtml(row.title, 180).replace(/^(?:Show|Ask|Launch|Tell)\s+HN\s*:\s*/i, ''))
     if (!title) return
+    // Link-only HN posts have no text to read — skip them; only self-posts with a real note stay.
+    const selfText = neutralize(cleanHtml(row.text, 320))
+    if (selfText.length < 24) return
     const id = chosen[index] ?? row.id
     const url = isHttpUrl(row.url) ? row.url : `https://news.ycombinator.com/item?id=${id}`
-    const selfText = cleanHtml(row.text, 260)
     items.push({
       id: `hn:${id}`,
       title,
-      summary: selfText || 'Короткая заметка о технологиях и разработке.',
+      summary: selfText,
       source: 'hn',
       sourceLabel: 'Hacker News',
       author: cleanHtml(row.by, 60) || 'HN',
-      lang: detectLang(title, ''),
+      lang: detectLang(title, selfText),
       publishedAt: parseDate(row.time),
       readingMinutes: null,
       url,
