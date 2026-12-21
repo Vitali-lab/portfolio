@@ -11,6 +11,17 @@ import {
 } from 'react'
 import mascotFace from '@/assets/mascot-face.webp'
 import {
+  ensureWeatherLoaded,
+  getWeatherState,
+  locateWeatherCity,
+  searchCities,
+  setWeatherCity,
+  subscribeWeather,
+  weatherCityLabel,
+  type WeatherCity,
+  type WeatherState,
+} from '../lib/weather'
+import {
   CHAT_MAX_HISTORY,
   CHAT_MAX_MESSAGE_CHARS,
   ChatRequestError,
@@ -52,7 +63,7 @@ const HOME_WIDGETS_KEY = 'vitaly-phone-widgets-v1'
 const HOME_LONG_PRESS_MS = 460
 
 const EXTRA_WIDGET_META: Record<ExtraWidgetId, { title: string; desc: string; preview: string }> = {
-  weather: { title: 'Погода', desc: 'Минск · −1°, снег', preview: '❄️' },
+  weather: { title: 'Погода', desc: 'Минск · загрузка…', preview: '🌤️' },
   battery: { title: 'Батарея', desc: 'Заряд телефона', preview: '🔋' },
   note: { title: 'Заметка', desc: 'Короткая запись', preview: '📝' },
 }
@@ -229,10 +240,25 @@ export function PhoneHome({ onBack, onGame, onChat }: PhoneHomeProps) {
   const [toast, setToast] = useState<string | null>(null)
   const toastTimerRef = useRef<number | null>(null)
   const [battery, setBattery] = useState(84)
+  const [weather, setWeather] = useState<WeatherState>(getWeatherState)
+  const [cityQuery, setCityQuery] = useState('')
+  const [cityResults, setCityResults] = useState<WeatherCity[]>([])
+  const [cityBusy, setCityBusy] = useState(false)
+  const [cityMessage, setCityMessage] = useState('')
+  const citySearchAbortRef = useRef<AbortController | null>(null)
   const dragRef = useRef<DragState | null>(null)
   const pressTimerRef = useRef<number | null>(null)
   const suppressClickRef = useRef(false)
   const suppressTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const unsubscribe = subscribeWeather(setWeather)
+    void ensureWeatherLoaded()
+    return () => {
+      unsubscribe()
+      citySearchAbortRef.current?.abort()
+    }
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -322,6 +348,59 @@ export function PhoneHome({ onBack, onGame, onChat }: PhoneHomeProps) {
       return next
     })
   }, [])
+
+  const runCitySearch = useCallback(async () => {
+    const q = cityQuery.trim()
+    if (q.length < 2) {
+      setCityMessage('Введите название города')
+      return
+    }
+    citySearchAbortRef.current?.abort()
+    const controller = new AbortController()
+    citySearchAbortRef.current = controller
+    setCityBusy(true)
+    setCityMessage('')
+    try {
+      const list = await searchCities(q, controller.signal)
+      if (controller.signal.aborted) return
+      setCityResults(list)
+      if (!list.length) setCityMessage('Город не найден')
+    } catch (err) {
+      if ((err as { name?: string })?.name !== 'AbortError') setCityMessage('Не удалось найти город')
+    } finally {
+      if (citySearchAbortRef.current === controller) citySearchAbortRef.current = null
+      setCityBusy(false)
+    }
+  }, [cityQuery])
+
+  const pickCity = useCallback(async (city: WeatherCity) => {
+    setCityResults([])
+    setCityMessage('')
+    setCityQuery('')
+    await setWeatherCity(city)
+  }, [])
+
+  const detectCity = useCallback(async () => {
+    setCityBusy(true)
+    setCityMessage('Определяем местоположение…')
+    setCityResults([])
+    try {
+      const city = await locateWeatherCity()
+      await setWeatherCity(city)
+      setCityMessage('')
+    } catch (err) {
+      setCityMessage(err instanceof Error ? err.message : 'Не удалось определить местоположение')
+    } finally {
+      setCityBusy(false)
+    }
+  }, [])
+
+  const weatherCityShort = weather.city.name === 'Моё местоположение' ? 'Рядом с вами' : weather.city.name
+  const weatherLine = weather.data
+    ? `${weatherCityShort} · ${Math.round(weather.data.temperature)}°, ${weather.conditionLabel.toLowerCase()}`
+    : weather.status === 'error'
+      ? 'Погода недоступна'
+      : 'Загрузка погоды…'
 
   const onPagesScroll = useCallback(() => {
     const el = pagesRef.current
@@ -527,11 +606,13 @@ export function PhoneHome({ onBack, onGame, onChat }: PhoneHomeProps) {
 
   const renderExtraWidget = (id: ExtraWidgetId) => {
     if (id === 'weather') {
+      const temp = weather.data ? `${Math.round(weather.data.temperature)}°` : '…'
+      const sub = weather.data ? `${weatherCityShort} · ${weather.conditionLabel.toLowerCase()}` : weatherLine
       return (
-        <div key={id} className="phone-widget phone-widget--weather" aria-hidden="true">
-          <span className="phone-widget__label">погода</span>
-          <strong className="phone-widget__weather">−1°</strong>
-          <span className="phone-widget__sub">Минск · снег</span>
+        <div key={id} className="phone-widget phone-widget--weather" data-weather-state={weather.status} aria-hidden="true">
+          <span className="phone-widget__label">погода <span className="phone-widget__weather-icon">{weather.data ? weather.icon : '🌤️'}</span></span>
+          <strong className="phone-widget__weather">{temp}</strong>
+          <span className="phone-widget__sub">{sub}</span>
         </div>
       )
     }
@@ -619,7 +700,14 @@ export function PhoneHome({ onBack, onGame, onChat }: PhoneHomeProps) {
             </header>
             <div className="widget-gallery__list">
               {EXTRA_WIDGET_IDS.map((id) => {
-                const meta = EXTRA_WIDGET_META[id]
+                const base = EXTRA_WIDGET_META[id]
+                const meta = id === 'weather'
+                  ? {
+                      title: base.title,
+                      desc: weather.data ? `${weatherCityShort} · ${Math.round(weather.data.temperature)}°, ${weather.conditionLabel.toLowerCase()}` : weatherLine,
+                      preview: weather.data ? weather.icon : base.preview,
+                    }
+                  : base
                 const added = addedWidgets.includes(id)
                 return (
                   <div key={id} className={`widget-pick${added ? ' is-added' : ''}`} data-widget={id}>
@@ -641,6 +729,56 @@ export function PhoneHome({ onBack, onGame, onChat }: PhoneHomeProps) {
                   </div>
                 )
               })}
+            </div>
+
+            <div className="city-picker" data-city-picker>
+              <div className="city-picker__head">
+                <span className="city-picker__kicker">город для погоды</span>
+                <b className="city-picker__current">
+                  {weather.data ? `${weather.icon} ${Math.round(weather.data.temperature)}° · ` : ''}{weatherCityLabel(weather.city)}
+                </b>
+              </div>
+              <div className="city-picker__row">
+                <input
+                  className="city-picker__input"
+                  value={cityQuery}
+                  onChange={(event) => setCityQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      void runCitySearch()
+                    }
+                  }}
+                  placeholder="Город"
+                  aria-label="Город для погоды"
+                  maxLength={60}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                />
+                <button type="button" className="city-picker__search" onClick={() => void runCitySearch()} disabled={cityBusy}>
+                  Найти
+                </button>
+              </div>
+              <button type="button" className="city-picker__geo" onClick={() => void detectCity()} disabled={cityBusy}>
+                Определить моё местоположение
+              </button>
+              {cityMessage && <p className="city-picker__msg" role="status">{cityMessage}</p>}
+              {cityResults.length > 0 && (
+                <div className="city-picker__results" role="listbox" aria-label="Найденные города">
+                  {cityResults.map((city, index) => (
+                    <button
+                      key={`${city.name}-${city.latitude}-${city.longitude}-${index}`}
+                      type="button"
+                      className="city-picker__result"
+                      data-city-result
+                      onClick={() => void pickCity(city)}
+                    >
+                      <b>{city.name}</b>
+                      <span>{[city.admin1, city.country].filter(Boolean).join(', ')}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </section>

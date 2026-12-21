@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T06:49:11.878Z",
+  "startedAt": "2026-12-21T07:22:37.557Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,67 +15,58 @@
     "perf"
   ],
   "summary": {
-    "total": 348,
-    "passed": 348,
+    "total": 367,
+    "passed": 367,
     "failed": 0,
-    "durationMs": 209614
+    "durationMs": 237617
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 136,
+      "fcp": 96,
       "lt": [
         {
-          "s": 201,
-          "d": 50
+          "s": 765,
+          "d": 195
         },
         {
-          "s": 831,
-          "d": 242
-        },
-        {
-          "s": 1074,
-          "d": 106
+          "s": 960,
+          "d": 96
         }
       ],
       "nav": {
-        "dcl": 90,
-        "load": 90
+        "dcl": 53,
+        "load": 57
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 9
-        },
-        {
-          "name": "unbounded-latin.woff2",
-          "size": 51192,
-          "duration": 18
-        },
-        {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 17
+          "duration": 19
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 20
+          "duration": 22
+        },
+        {
+          "name": "unbounded-latin.woff2",
+          "size": 51192,
+          "duration": 24
+        },
+        {
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
+          "duration": 24
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 21
+          "duration": 28
         },
         {
           "name": "half.webp",
           "size": 15508,
-          "duration": 20
-        },
-        {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 20
+          "duration": 27
         },
         {
           "name": "js.webp",
@@ -83,8 +74,133 @@
           "duration": 27
         },
         {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 29
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1251,
+          "duration": 24
+        },
+        {
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 28
+        },
+        {
+          "name": "react.webp",
+          "size": 4948,
+          "duration": 29
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 29
+        },
+        {
+          "name": "python.webp",
+          "size": 3314,
+          "duration": 29
+        },
+        {
           "name": "figma.webp",
           "size": 3352,
+          "duration": 29
+        },
+        {
+          "name": "hero3d.js",
+          "size": 167686,
+          "duration": 44
+        },
+        {
+          "name": "mascot.glb",
+          "size": 2685831,
+          "duration": 451
+        },
+        {
+          "name": "phone.glb",
+          "size": 83826,
+          "duration": 15
+        },
+        {
+          "name": "tv.glb",
+          "size": 8001,
+          "duration": 9
+        },
+        {
+          "name": "portal.glb",
+          "size": 306885,
+          "duration": 54
+        },
+        {
+          "name": "portal_gun.glb",
+          "size": 78001,
+          "duration": 16
+        }
+      ],
+      "canvas": [
+        1440,
+        900
+      ],
+      "dpr": 1,
+      "loaderMs": 1085
+    },
+    "load-mobile": {
+      "fcp": 72,
+      "lt": [
+        {
+          "s": 610,
+          "d": 164
+        },
+        {
+          "s": 775,
+          "d": 74
+        }
+      ],
+      "nav": {
+        "dcl": 59,
+        "load": 59
+      },
+      "resources": [
+        {
+          "name": "unbounded-cyrillic.woff2",
+          "size": 31760,
+          "duration": 16
+        },
+        {
+          "name": "unbounded-latin.woff2",
+          "size": 51192,
+          "duration": 17
+        },
+        {
+          "name": "onest-cyrillic.woff2",
+          "size": 16128,
+          "duration": 17
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 18
+        },
+        {
+          "name": "closed.webp",
+          "size": 14344,
+          "duration": 20
+        },
+        {
+          "name": "open.webp",
+          "size": 15830,
+          "duration": 23
+        },
+        {
+          "name": "onest-latin.woff2",
+          "size": 34108,
+          "duration": 22
+        },
+        {
+          "name": "js.webp",
+          "size": 3608,
           "duration": 24
         },
         {
@@ -93,179 +209,59 @@
           "duration": 25
         },
         {
-          "name": "ts.webp",
-          "size": 3602,
-          "duration": 28
-        },
-        {
-          "name": "node.webp",
-          "size": 3252,
-          "duration": 30
-        },
-        {
-          "name": "python.webp",
-          "size": 3314,
-          "duration": 30
-        },
-        {
-          "name": "chat-config.js",
-          "size": 1251,
-          "duration": 31
-        },
-        {
-          "name": "hero3d.js",
-          "size": 167686,
-          "duration": 40
-        },
-        {
-          "name": "mascot.glb",
-          "size": 2685831,
-          "duration": 457
-        },
-        {
-          "name": "phone.glb",
-          "size": 83826,
-          "duration": 16
-        },
-        {
-          "name": "tv.glb",
-          "size": 8001,
-          "duration": 4
-        },
-        {
-          "name": "portal.glb",
-          "size": 306885,
-          "duration": 60
-        },
-        {
-          "name": "portal_gun.glb",
-          "size": 78001,
-          "duration": 17
-        }
-      ],
-      "canvas": [
-        1440,
-        900
-      ],
-      "dpr": 1,
-      "loaderMs": 1207
-    },
-    "load-mobile": {
-      "fcp": 64,
-      "lt": [
-        {
-          "s": 624,
-          "d": 151
-        },
-        {
-          "s": 776,
-          "d": 73
-        }
-      ],
-      "nav": {
-        "dcl": 51,
-        "load": 51
-      },
-      "resources": [
-        {
-          "name": "unbounded-cyrillic.woff2",
-          "size": 31760,
-          "duration": 3
-        },
-        {
-          "name": "unbounded-latin.woff2",
-          "size": 51192,
-          "duration": 11
-        },
-        {
-          "name": "closed.webp",
-          "size": 14344,
-          "duration": 10
-        },
-        {
-          "name": "half.webp",
-          "size": 15508,
-          "duration": 11
-        },
-        {
-          "name": "open.webp",
-          "size": 15830,
-          "duration": 11
-        },
-        {
-          "name": "onest-latin.woff2",
-          "size": 34108,
-          "duration": 10
-        },
-        {
-          "name": "onest-cyrillic.woff2",
-          "size": 16128,
-          "duration": 10
-        },
-        {
-          "name": "ts.webp",
-          "size": 3602,
-          "duration": 14
-        },
-        {
-          "name": "js.webp",
-          "size": 3608,
-          "duration": 13
-        },
-        {
-          "name": "react.webp",
-          "size": 4948,
-          "duration": 14
-        },
-        {
-          "name": "node.webp",
-          "size": 3252,
-          "duration": 14
-        },
-        {
           "name": "figma.webp",
           "size": 3352,
-          "duration": 15
+          "duration": 25
+        },
+        {
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 25
+        },
+        {
+          "name": "node.webp",
+          "size": 3252,
+          "duration": 26
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 15
+          "duration": 26
         },
         {
           "name": "chat-config.js",
           "size": 1251,
-          "duration": 15
+          "duration": 20
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 43
+          "duration": 23
         },
         {
           "name": "mascot-mobile.glb",
           "size": 2159766,
-          "duration": 315
+          "duration": 324
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 13
+          "duration": 14
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 4
+          "duration": 6
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 45
+          "duration": 48
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 13
+          "duration": 15
         }
       ],
       "canvas": [
@@ -273,11 +269,11 @@
         1688
       ],
       "dpr": 3,
-      "loaderMs": 867
+      "loaderMs": 875
     },
-    "suite-load-ms": 3307,
+    "suite-load-ms": 3159,
     "intro-portal": {
-      "elapsedMs": 8238,
+      "elapsedMs": 8240,
       "states": [
         "ready",
         "portal_opening",
@@ -307,7 +303,7 @@
       "maxStepRad": 0.0227
     },
     "intro-replay": {
-      "elapsedMs": 7926,
+      "elapsedMs": 7905,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -323,7 +319,7 @@
       ]
     },
     "intro-portal-mobile": {
-      "elapsedMs": 8238,
+      "elapsedMs": 8223,
       "quotes": [
         "Привет, я Виталий.",
         "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
@@ -348,53 +344,49 @@
         }
       }
     },
-    "suite-intro-ms": 41176,
-    "suite-menu-ms": 16747,
-    "suite-dock-ms": 52965,
-    "suite-pages-ms": 27290,
-    "suite-tv-ms": 3240,
+    "suite-intro-ms": 41309,
+    "suite-menu-ms": 16818,
+    "suite-dock-ms": 79612,
+    "suite-pages-ms": 27586,
+    "suite-tv-ms": 3343,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 4841,
-    "suite-prank-ms": 3122,
-    "suite-responsive-ms": 29510,
-    "suite-reduced-ms": 10154,
+    "suite-sofa-ms": 5002,
+    "suite-prank-ms": 3250,
+    "suite-responsive-ms": 29953,
+    "suite-reduced-ms": 10193,
     "perf-mobile": {
-      "loaderMs": 1322,
+      "loaderMs": 1340,
       "fcp": 144,
       "longTasks": [
         {
-          "s": 279,
-          "d": 51
+          "s": 333,
+          "d": 92
         },
         {
-          "s": 335,
-          "d": 96
+          "s": 669,
+          "d": 114
         },
         {
-          "s": 676,
-          "d": 117
+          "s": 952,
+          "d": 50
         },
         {
-          "s": 960,
-          "d": 53
+          "s": 1003,
+          "d": 126
         },
         {
-          "s": 1014,
-          "d": 115
-        },
-        {
-          "s": 1130,
-          "d": 158
+          "s": 1131,
+          "d": 168
         }
       ],
       "idle": {
         "frames": 144,
         "avg": 16.7,
-        "p95": 16.7,
+        "p95": 16.8,
         "max": 16.8
       },
       "projectsPage": {
@@ -407,7 +399,7 @@
         780,
         1688
       ],
-      "totalTransfer": 3402255,
+      "totalTransfer": 3407316,
       "host": {
         "baselineAvgFrameMs": 16.7,
         "hostBusy": false,
@@ -419,10 +411,10 @@
     },
     "perf-desktop": {
       "hover": {
-        "frames": 139,
-        "avg": 17.3,
+        "frames": 138,
+        "avg": 17.4,
         "p95": 16.8,
-        "max": 66.7
+        "max": 83.3
       },
       "host": {
         "baselineAvgFrameMs": 16.7,
@@ -430,7 +422,7 @@
         "hoverLimitMs": 22.2
       }
     },
-    "suite-perf-ms": 17262
+    "suite-perf-ms": 17392
   },
   "failures": [],
   "results": [
@@ -1276,7 +1268,7 @@
     },
     {
       "suite": "dock",
-      "name": "desktop: arcade renders in embed mode with back label, transparent body and fits its sheet",
+      "name": "desktop: arcade renders in embed mode with back label, dark app theme and fits its sheet",
       "ok": true,
       "details": ""
     },
@@ -1318,7 +1310,7 @@
     },
     {
       "suite": "dock",
-      "name": "desktop: Космобаг renders its menu in embed mode (light site style, no VITO assistant, no owner name)",
+      "name": "desktop: Космобаг renders its menu in embed mode (dark cosmic app theme, no VITO assistant, no owner name)",
       "ok": true,
       "details": ""
     },
@@ -1450,7 +1442,7 @@
     },
     {
       "suite": "dock",
-      "name": "mobile: arcade renders in embed mode with back label, transparent body and fits its sheet",
+      "name": "mobile: arcade renders in embed mode with back label, dark app theme and fits its sheet",
       "ok": true,
       "details": ""
     },
@@ -1492,7 +1484,7 @@
     },
     {
       "suite": "dock",
-      "name": "mobile: Космобаг renders its menu in embed mode (light site style, no VITO assistant, no owner name)",
+      "name": "mobile: Космобаг renders its menu in embed mode (dark cosmic app theme, no VITO assistant, no owner name)",
       "ok": true,
       "details": ""
     },
@@ -1607,6 +1599,114 @@
     {
       "suite": "dock",
       "name": "phone home interactions have zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: Open-Meteo forecast loads once into the gallery/city picker with temperature, condition and icon",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: manual city search lists Open-Meteo geocoding results (city + region/country)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: picking a city refetches Open-Meteo for its coordinates and persists the choice",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: added Погода widget shows the live city, temperature and condition on the home page",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: cached city/forecast survive reload and do not spend another API request, cache stored in localStorage",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: snow renders in one lightweight pointer-transparent canvas behind the glass UI (34 particles on mobile)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: snow canvas pauses and clears while the phone overlay is open",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: reopened phone renders the cached city/forecast widget immediately with no extra request",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather phone home: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather phone home: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather integration test has zero console errors or failed requests",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: API failure shows a clear fallback in the gallery and sets no weather kind",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: failed API still allows adding the widget, which shows a fallback instead of fake data",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: API failure causes no uncaught page errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: explicit geolocation button uses browser coordinates, refetches and persists «Моё местоположение»",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: geolocation flow has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: rain renders as streaks in the same single canvas (only one effect at a time)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "weather: rain flow has zero console errors",
       "ok": true,
       "details": ""
     },
@@ -2411,6 +2511,12 @@
     {
       "suite": "reduced",
       "name": "reduced motion: phone orb transition is disabled",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "reduced",
+      "name": "reduced motion: snow weather effect is not mounted even when the forecast says snow",
       "ok": true,
       "details": ""
     },

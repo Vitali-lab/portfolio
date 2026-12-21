@@ -691,6 +691,14 @@ Story & scene facts:
   edge (no return delay) and types «Ухх, это было круто!»; `#/about` shows no mission/quote and closes immediately;
   zero console/page errors.
 
+**Погодная система (этап 1):** `hero-ui/src/lib/weather.ts` (Open-Meteo forecast + geocoding,
+кэш 20 минут в `localStorage`, геолокация только по кнопке, состояние через подписку и событие
+`vitali:weather`) и `WeatherEffects.tsx` — один canvas за стеклом (снег 34/64 частицы, дождь
+44/84, пауза/очистка при скрытой вкладке, меню сайта, открытом телефоне/странице/игре,
+`prefers-reduced-motion` отключает). Подробности — `docs/WEATHER.md`, проверки — `dock` 103 и
+`reduced` 13. Вход в телефон дополнительно: `#phoneVeil` теперь растворяется по wall-clock
+(`veilOutStart`), чтобы 0.36 с не растягивались при просадке первых кадров unlock-анимации.
+
 ### Startup / initial load optimization
 
 - **What made the old start slow:** the hero awaited all eight original GLBs before hiding the loader

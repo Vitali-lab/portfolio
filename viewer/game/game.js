@@ -31,7 +31,15 @@
 
   var PAC_SPEED = 6.5;
   var MODE_PLAN = [['scatter', 5], ['chase', 20], ['scatter', 5], ['chase', 22], ['scatter', 4], ['chase', Infinity]];
-  var STORAGE = { best: 'vitalyPacmanBest', muted: 'vitalyPacmanMuted' };
+  var STORAGE = { best: 'vitalyPacmanBest', muted: 'vitalyPacmanMuted', settings: 'vitalyPacmanSettings' };
+  var DIFFS = {
+    easy: { key: 'easy', label: 'Лёгкая', short: 'ЛЕГКО', lives: 4, ghost: 0.86, release: 1.18, power: 1.3, desc: '4 жизни, призраки медленнее, энергия действует дольше.' },
+    normal: { key: 'normal', label: 'Обычная', short: 'НОРМА', lives: 3, ghost: 1, release: 1, power: 1, desc: 'Классический баланс: 3 жизни и привычная скорость призраков.' },
+    hard: { key: 'hard', label: 'Сложная', short: 'ХАРД', lives: 2, ghost: 1.13, release: 0.82, power: 0.78, desc: '2 жизни, призраки быстрее и выходят раньше, энергия короче.' }
+  };
+  var settings = { difficulty: 'normal', fx: true };
+  var runDifficulty = 'normal';
+  var appScreen = 'menu';
   var PARAMS = new URLSearchParams(location.search);
   var TEST = PARAMS.has('test');
   var EMBED = PARAMS.has('embed');
@@ -48,7 +56,9 @@
 
   var ICONS = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z"/></svg>',
-    restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>'
+    restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.35.7.6 1 .3.27.7.42 1.1.4H21v4h-.09a1.7 1.7 0 0 0-1.51.6Z"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 4"/><circle cx="12" cy="17.3" r=".8" fill="currentColor" stroke="none"/></svg>'
   };
 
   function byId(id) { return document.getElementById(id); }
@@ -105,6 +115,20 @@
   function writeStore(key, value) {
     try { localStorage.setItem(key, String(value)); } catch (e) {}
   }
+  function loadSettings() {
+    try {
+      var raw = readFlag(STORAGE.settings);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && DIFFS[o.difficulty]) settings.difficulty = o.difficulty;
+        if (o && typeof o.fx === 'boolean') settings.fx = o.fx;
+      }
+    } catch (e) {}
+    runDifficulty = settings.difficulty;
+  }
+  function saveSettings() { writeStore(STORAGE.settings, JSON.stringify(settings)); }
+  function diff() { return DIFFS[runDifficulty] || DIFFS.normal; }
+  function diffCurrent() { return DIFFS[settings.difficulty] || DIFFS.normal; }
   function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function hexA(hex, alpha) {
     var h = String(hex || '#7eebc2').replace('#', '');
@@ -132,33 +156,80 @@
       '</div>';
   }
   function menuMarkup() {
+    var d = diffCurrent();
     var crew = Object.keys(GHOST_META).map(function (id) {
       return '<span><img src="assets/enemies/' + GHOST_META[id].img + '" alt="" width="38" height="38" draggable="false">' + GHOST_META[id].crew + '</span>';
     }).join('');
-    return '<div class="ov-card">' +
-      '<span class="ov-kicker"><i></i>аркада · Багмен против багов</span>' +
-      '<h1 class="ov-title">Баг<em>мен</em></h1>' +
-      '<div class="ov-crew" aria-hidden="true">' + crew + '</div>' +
-      '<p class="ov-copy">Собери все логотипы и не попадись призракам. Большие значки включают <b>энергорежим</b> — тогда едят уже они.</p>' +
-      '<div class="ov-actions"><button class="btn btn--play" type="button" data-action="start">' + ICONS.play + 'Играть</button>' +
-      (EMBED ? '<button class="btn btn--ghost" type="button" data-action="close">Закрыть</button>' : '<a class="btn btn--ghost" href="../hero.html">На сайт</a>') +
+    return '<div class="ov-card app-menu">' +
+      '<div class="app-menu__copy">' +
+        '<div class="app-menu__top"><span class="app-badge"><i></i>аркада · 5 карт</span><span class="app-diff-pill">Сложность: <b>' + d.label + '</b></span></div>' +
+        '<h1 class="ov-title app-logo">Баг<em>мен</em></h1>' +
+        '<p class="ov-copy app-tagline">Собери все логотипы и не попадись призракам. Большие значки включают <b>энергорежим</b> — тогда едят уже они.</p>' +
+        '<div class="app-menu__actions">' +
+          '<button class="btn btn--play" type="button" data-action="start"><span class="btn__ico btn__ico--play">' + ICONS.play + '</span><span>Играть</span></button>' +
+          '<button class="btn btn--ghost" type="button" data-action="settings"><span class="btn__ico">' + ICONS.gear + '</span><span>Настройки</span></button>' +
+          '<button class="btn btn--ghost" type="button" data-action="help"><span class="btn__ico">' + ICONS.help + '</span><span>Как играть</span></button>' +
+        '</div>' +
+        '<div class="app-menu__meta"><span>Рекорд <b>' + fmt(Math.max(best, score)) + '</b></span><span>Жизни <b>' + d.lives + '</b></span><span class="app-menu__meta-diff">' + d.short + '</span></div>' +
       '</div>' +
-      '<div class="ov-keys" aria-label="Управление">' +
-        '<span class="ov-key ov-key--keys"><kbd>WASD</kbd><kbd>←↑↓→</kbd> движение</span>' +
-        '<span class="ov-key ov-key--touch">свайп по полю или джойстик</span>' +
-        '<span class="ov-key ov-key--keys"><kbd>P</kbd> пауза</span>' +
-        '<span class="ov-key ov-key--keys"><kbd>M</kbd> звук</span>' +
+      '<div class="app-menu__art" aria-hidden="true">' +
+        '<img class="app-menu__hero" src="assets/vitaly/open.webp" alt="" width="220" height="220" draggable="false">' +
+        '<div class="ov-crew">' + crew + '</div>' +
+        '<span class="app-menu__art-label">код чистый — можно играть</span>' +
       '</div>' +
       '</div>';
   }
+
+  function settingsMarkup() {
+    var cur = settings.difficulty;
+    var seg = Object.keys(DIFFS).map(function (k) {
+      var d = DIFFS[k];
+      return '<button type="button" class="seg-btn' + (cur === k ? ' is-on' : '') + '" data-action="set-diff" data-diff="' + k + '" aria-pressed="' + (cur === k ? 'true' : 'false') + '"><b>' + d.label + '</b><small>' + d.short + '</small></button>';
+    }).join('');
+    var muted = sfx.muted;
+    return '<div class="ov-card app-panel">' +
+      '<div class="app-panel__head"><span class="app-badge"><i></i>настройки</span><span class="app-hint">сохраняются автоматически</span></div>' +
+      '<h2 class="ov-title app-panel__title">Настрой<em>ки</em></h2>' +
+      '<div class="setting-block">' +
+        '<div class="setting-head"><span class="setting-label">Сложность</span><span class="setting-value">' + DIFFS[cur].label + '</span></div>' +
+        '<div class="seg" role="group" aria-label="Сложность">' + seg + '</div>' +
+        '<p class="setting-desc">' + DIFFS[cur].desc + (state === 'paused' && cur !== runDifficulty ? ' Применится со следующей игры.' : '') + '</p>' +
+      '</div>' +
+      '<div class="setting-row"><div><span class="setting-label">Звук</span><small class="setting-sub">музыка и эффекты</small></div><button type="button" class="switch' + (muted ? '' : ' is-on') + '" data-action="toggle-sound" aria-pressed="' + (!muted ? 'true' : 'false') + '"><i></i><b>' + (muted ? 'выкл' : 'вкл') + '</b></button></div>' +
+      '<div class="setting-row"><div><span class="setting-label">Эффекты</span><small class="setting-sub">частицы, тряска и вспышки</small></div><button type="button" class="switch' + (settings.fx ? ' is-on' : '') + '" data-action="toggle-fx" aria-pressed="' + (settings.fx ? 'true' : 'false') + '"><i></i><b>' + (settings.fx ? 'вкл' : 'выкл') + '</b></button></div>' +
+      '<div class="ov-actions app-panel__actions">' +
+        '<button class="btn btn--play" type="button" data-action="back-panel"><span>Готово</span></button>' +
+        '<button class="btn btn--ghost btn--danger" type="button" data-action="reset-best"><span class="btn__ico">' + ICONS.restart + '</span><span>Сбросить рекорд</span></button>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function helpMarkup() {
+    return '<div class="ov-card app-panel app-help">' +
+      '<div class="app-panel__head"><span class="app-badge"><i></i>как играть</span><span class="app-hint">5 карт · 4 призрака</span></div>' +
+      '<h2 class="ov-title app-panel__title">Правила <em>поля</em></h2>' +
+      '<div class="help-grid">' +
+        '<div class="help-card"><b>Цель</b><p>Съешь все логотипы на карте — откроется следующий уровень. Карты меняются случайно.</p></div>' +
+        '<div class="help-card"><b>Призраки</b><p>Bug гонится напрямую, Merge Conflict режет путь вперёд, Memory Leak обходит с фланга, Null трусит и убегает.</p></div>' +
+        '<div class="help-card"><b>Энергия</b><p>Большой логотип делает призраков уязвимыми. Ешь их подряд — очки растут с каждым.</p></div>' +
+        '<div class="help-card"><b>Бонусы</b><p>Турбо, щит, ×2 очки и дебаг выпадают на поле и помогают пережить раунд.</p></div>' +
+      '</div>' +
+      '<div class="help-keys"><span><kbd>WASD</kbd><kbd>←↑↓→</kbd> движение</span><span><kbd>P</kbd> пауза</span><span><kbd>M</kbd> звук</span><span class="ov-key--touch">свайп или джойстик</span></div>' +
+      '<div class="ov-actions app-panel__actions"><button class="btn btn--play" type="button" data-action="back-panel"><span>Понятно</span></button></div>' +
+      '</div>';
+  }
+
   function pauseMarkup() {
-    return '<div class="ov-card">' +
+    return '<div class="ov-card app-panel app-pause">' +
       '<span class="ov-kicker"><i></i>пауза</span>' +
-      '<h2 class="ov-title">Перерыв</h2>' +
-      '<p class="ov-copy">Призраки тоже ждут. Очки: <b>' + fmt(score) + '</b> · уровень ' + level + (activeMap ? ' · карта «' + activeMap.name + '»' : '') + '</p>' +
-      '<div class="ov-actions">' +
-      '<button class="btn btn--play" type="button" data-action="resume">' + ICONS.play + 'Продолжить</button>' +
-      '<button class="btn btn--ghost" type="button" data-action="pause-restart">Заново</button>' +
+      '<h2 class="ov-title">Пауза</h2>' +
+      '<p class="ov-copy">Очки: <b>' + fmt(score) + '</b> · уровень ' + level + (activeMap ? ' · карта «' + activeMap.name + '»' : '') + '</p>' +
+      '<div class="ov-actions app-pause__actions">' +
+      '<button class="btn btn--play" type="button" data-action="resume"><span>Продолжить</span></button>' +
+      '<button class="btn btn--ghost" type="button" data-action="settings"><span class="btn__ico">' + ICONS.gear + '</span><span>Настройки</span></button>' +
+      '<button class="btn btn--ghost" type="button" data-action="help"><span class="btn__ico">' + ICONS.help + '</span><span>Как играть</span></button>' +
+      '<button class="btn btn--ghost" type="button" data-action="pause-restart"><span class="btn__ico">' + ICONS.restart + '</span><span>Заново</span></button>' +
+      '<button class="btn btn--ghost" type="button" data-action="menu">В меню</button>' +
       '</div>' +
       '<span class="ov-hint">P или Esc — продолжить</span>' +
       '</div>';
@@ -181,8 +252,9 @@
       '<div class="ov-stat"><span>Рекорд</span><b>' + fmt(Math.max(best, score)) + '</b></div>' +
       '<div class="ov-stat"><span>Уровень</span><b>' + level + '</b></div>' +
       '</div>' +
-      '<div class="ov-actions">' +
+      '<div class="ov-actions app-over__actions">' +
       '<button class="btn btn--play" type="button" data-action="restart">' + ICONS.restart + 'Играть снова</button>' +
+      '<button class="btn btn--ghost" type="button" data-action="menu">В меню</button>' +
       (EMBED ? '<button class="btn btn--ghost" type="button" data-action="close">Закрыть</button>' : '<a class="btn btn--ghost" href="../hero.html">На сайт</a>') +
       '</div>' +
       '</div>';
@@ -245,6 +317,7 @@
     floaters.push({ x: x, y: y, text: text, color: color, life: 1.05, max: 1.05 });
   }
   function spawnBurst(x, y, count, color, speed) {
+    if (!settings.fx) return;
     for (var i = 0; i < count; i++) {
       var angle = Math.random() * Math.PI * 2;
       var v = (0.35 + Math.random() * 0.65) * speed;
@@ -340,10 +413,10 @@
   /* ── level lifecycle ───────────────────────────────────────────────────── */
 
   function currentPowerDuration() {
-    return Math.max(2.6, 7.4 - (level - 1) * 0.75);
+    return Math.max(2.2, (7.4 - (level - 1) * 0.75) * diff().power);
   }
   function ghostBaseSpeed() {
-    return Math.min(7.2, 5.35 + (level - 1) * 0.3);
+    return Math.min(7.8, (5.35 + (level - 1) * 0.3) * diff().ghost);
   }
 
   function resetMapBag() {
@@ -425,7 +498,7 @@
     modeIndex = 0;
     modeTimer = MODE_PLAN[0][1];
 
-    var releaseScale = Math.max(0.45, 1 - (level - 1) * 0.1);
+    var releaseScale = Math.max(0.45, 1 - (level - 1) * 0.1) * diff().release;
     ghosts = Object.keys(GHOST_META).map(function (id) {
       var home = L.GHOST_HOMES[id];
       return {
@@ -467,21 +540,24 @@
   }
 
   function newGame() {
+    runDifficulty = settings.difficulty;
     score = 0;
     level = 1;
-    lives = 3;
+    lives = diff().lives;
     nextExtraLife = 10000;
     lastLivesRendered = -1;
     resetMapBag();
     resetFxBag();
+    appScreen = '';
     sfx.unlock();
     startLevel(true, false);
   }
 
   function goMenu() {
+    runDifficulty = settings.difficulty;
     score = 0;
     level = 1;
-    lives = 3;
+    lives = diff().lives;
     nextExtraLife = 10000;
     lastLivesRendered = -1;
     resetMapBag();
@@ -489,6 +565,7 @@
     hideOverlay();
     startLevel(true, true);
     state = 'menu';
+    appScreen = 'menu';
     showOverlay(menuMarkup());
     syncHud();
   }
@@ -497,10 +574,12 @@
     if (state === 'playing' || state === 'ready') {
       prevState = state;
       state = 'paused';
+      appScreen = 'pause';
       showOverlay(pauseMarkup());
       syncHud();
     } else if (state === 'paused') {
       state = prevState || 'playing';
+      appScreen = '';
       hideOverlay();
       syncHud();
     }
@@ -820,6 +899,7 @@
   function levelCleared() {
     state = 'levelclear';
     stateTimer = 1.9;
+    appScreen = 'levelclear';
     sfx.levelClear();
     writeStore(STORAGE.best, best);
     showOverlay(levelClearMarkup());
@@ -888,6 +968,7 @@
           sfx.ready();
         } else {
           state = 'gameover';
+          appScreen = 'gameover';
           writeStore(STORAGE.best, best);
           showOverlay(gameOverMarkup());
           syncHud();
@@ -916,26 +997,24 @@
     var rect = ui.stage.getBoundingClientRect();
     var aw = Math.max(140, rect.width);
     var ah = Math.max(180, rect.height);
-    var aspect = (COLS + 0.5) / (ROWS + 0.5);
-    var w = aw, h = w / aspect;
-    if (h > ah) { h = ah; w = h * aspect; }
-    w = Math.floor(w);
-    h = Math.floor(h);
-    ui.screen.style.width = w + 'px';
-    ui.screen.style.height = h + 'px';
-
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var bw = Math.max(1, Math.round(w * dpr));
-    var bh = Math.max(1, Math.round(h * dpr));
+    var bw = Math.max(1, Math.round(aw * dpr));
+    var bh = Math.max(1, Math.round(ah * dpr));
     if (canvas.width !== bw || canvas.height !== bh) {
       canvas.width = bw;
       canvas.height = bh;
     }
-    var unit = Math.min(bw / (COLS + 0.5), bh / (ROWS + 0.5));
+    if (ui.screen) { ui.screen.style.width = ''; ui.screen.style.height = ''; }
+    var coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth <= 760;
+    var portrait = window.innerHeight >= window.innerWidth * 0.9;
+    var topPad = coarse ? 48 : 54;
+    var bottomPad = (coarse && portrait) ? 144 : 0;
+    var availH = Math.max(120, ah - topPad - bottomPad);
+    var unit = Math.min(bw / (COLS + 0.5), (availH * dpr) / (ROWS + 0.5));
     view = {
       w: bw, h: bh, unit: unit,
       ox: (bw - COLS * unit) / 2,
-      oy: (bh - ROWS * unit) / 2
+      oy: topPad * dpr + ((availH * dpr) - ROWS * unit) / 2
     };
     buildWalls();
   }
@@ -1350,7 +1429,7 @@
     renderEffectsHud();
     renderReadyText();
     renderPowerMeter();
-    if (flash > 0.01) {
+    if (flash > 0.01 && settings.fx) {
       ctx.fillStyle = 'rgba(255, 226, 150, ' + (flash * 0.16).toFixed(3) + ')';
       ctx.fillRect(0, 0, w, h);
     }
@@ -1372,17 +1451,46 @@
 
   function primaryAction() {
     if (state === 'menu' || state === 'gameover') {
+      if (state === 'menu' && appScreen !== 'menu') return;
       sfx.unlock();
       newGame();
     } else if (state === 'paused') {
-      togglePause();
+      if (appScreen === 'pause' || !appScreen) togglePause();
     }
+  }
+
+  function openPanel(name) {
+    appScreen = name;
+    sfx.unlock();
+    showOverlay(name === 'settings' ? settingsMarkup() : helpMarkup());
+  }
+  function backPanel() {
+    if (state === 'paused') {
+      appScreen = 'pause';
+      showOverlay(pauseMarkup());
+      syncHud();
+    } else {
+      appScreen = 'menu';
+      showOverlay(menuMarkup());
+    }
+  }
+  function setDifficulty(key) {
+    if (!DIFFS[key] || settings.difficulty === key) return;
+    settings.difficulty = key;
+    saveSettings();
+    showOverlay(appScreen === 'help' ? helpMarkup() : settingsMarkup());
+  }
+  function toggleFx() {
+    settings.fx = !settings.fx;
+    saveSettings();
+    showOverlay(settingsMarkup());
   }
 
   function toggleSound() {
     sfx.setMuted(!sfx.muted);
     writeStore(STORAGE.muted, sfx.muted ? 1 : 0);
     syncSoundButton();
+    if (appScreen === 'settings') showOverlay(settingsMarkup());
     if (!sfx.muted) {
       sfx.unlock();
       sfx.chomp();
@@ -1400,6 +1508,11 @@
         return;
       }
       if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (e.code === 'Escape' && (state === 'paused' || state === 'menu') && (appScreen === 'settings' || appScreen === 'help')) {
+          e.preventDefault();
+          backPanel();
+          return;
+        }
         if (state === 'playing' || state === 'ready' || state === 'paused') {
           e.preventDefault();
           togglePause();
@@ -1411,6 +1524,8 @@
         return;
       }
       if (e.code === 'Enter' || e.code === 'Space') {
+        if (state === 'menu' && appScreen !== 'menu') return;
+        if (state === 'paused' && appScreen !== 'pause' && appScreen) return;
         if (state === 'menu' || state === 'gameover' || state === 'paused') {
           if (e.target && e.target.closest && e.target.closest('a, button')) return;
           e.preventDefault();
@@ -1430,6 +1545,26 @@
         togglePause();
       } else if (action === 'close') {
         closeGame();
+      } else if (action === 'menu') {
+        goMenu();
+      } else if (action === 'settings') {
+        openPanel('settings');
+      } else if (action === 'help') {
+        openPanel('help');
+      } else if (action === 'back-panel') {
+        backPanel();
+      } else if (action === 'set-diff') {
+        setDifficulty(btn.getAttribute('data-diff'));
+      } else if (action === 'toggle-sound') {
+        toggleSound();
+        showOverlay(appScreen === 'settings' ? settingsMarkup() : appScreen === 'help' ? helpMarkup() : appScreen === 'pause' ? pauseMarkup() : appScreen === 'menu' ? menuMarkup() : '');
+      } else if (action === 'toggle-fx') {
+        toggleFx();
+      } else if (action === 'reset-best') {
+        best = 0;
+        writeStore(STORAGE.best, 0);
+        syncHud();
+        showOverlay(settingsMarkup());
       }
     });
 
@@ -1596,6 +1731,11 @@
       get state() { return state; },
       get needsRotate() { return orientationBlocked; },
       get rotateGateVisible() { var g = document.getElementById('rotateGate'); return !!g && g.classList.contains('is-on'); },
+      get difficulty() { return settings.difficulty; },
+      get runDifficulty() { return runDifficulty; },
+      get fx() { return settings.fx; },
+      get overlayScreen() { return appScreen; },
+      get tuning() { var d = diff(); return { lives: d.lives, ghost: d.ghost, release: d.release, power: d.power }; },
       get score() { return score; },
       get lives() { return lives; },
       get level() { return level; },
@@ -1608,6 +1748,8 @@
       get effects() { return { turbo: effects.turbo, shield: effects.shield, double: effects.double, slow: effects.slow }; },
       get invuln() { return invuln; },
       get flash() { return flash; },
+      get particleCount() { return particles.length; },
+      get cellPx() { return view && view.w && ui.screen.clientWidth ? view.unit / (view.w / ui.screen.clientWidth) : 0; },
       get pac() { return pac ? { x: pac.x, y: pac.y, dir: pac.dir, want: pac.want, facing: pac.facing, frame: pac.chompFrame } : null; },
       get ghosts() {
         return ghosts.map(function (g) {
@@ -1684,6 +1826,13 @@
       setEaten: function (n) { eatenFood = n; maybeSpawnBonus(); },
       grantEffect: function (name, seconds) { grantEffect(name, seconds); },
       clearEffects: function () { clearEffects(); },
+      setDifficulty: function (key) {
+        if (!DIFFS[key]) return false;
+        settings.difficulty = key; saveSettings(); runDifficulty = settings.difficulty;
+        return true;
+      },
+      setFx: function (v) { settings.fx = !!v; saveSettings(); return settings.fx; },
+      openPanel: function (name) { openPanel(name === 'help' ? 'help' : 'settings'); },
       parkGhosts: function (seconds) {
         ghosts.forEach(function (g) {
           g.state = 'house';
@@ -1714,6 +1863,7 @@
       }
     }
     best = readNumber(STORAGE.best, 0);
+    loadSettings();
     sfx.setMuted(readFlag(STORAGE.muted) === '1');
     syncSoundButton();
     bindInput();
@@ -1735,6 +1885,7 @@
     }
     exposeTestApi();
     state = 'loading';
+    appScreen = 'loading';
     showOverlay(loadingMarkup());
     fitStage();
     requestAnimationFrame(frame);

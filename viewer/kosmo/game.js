@@ -173,22 +173,46 @@
 
   try { best = parseInt(localStorage.getItem('kosmobag-best') || '0', 10) || 0; } catch (e) { best = 0; }
 
+  var DIFFS = {
+    easy: { key: 'easy', label: 'Лёгкая', short: 'ЛЕГКО', lives: 4, bulletSpeed: 0.84, bossHp: 0.8, enemyBonus: -1, desc: '4 жизни, вражеские пули медленнее, боссы слабее.' },
+    normal: { key: 'normal', label: 'Обычная', short: 'НОРМА', lives: 3, bulletSpeed: 1, bossHp: 1, enemyBonus: 0, desc: 'Классический баланс: 3 жизни, полная скорость пуль.' },
+    hard: { key: 'hard', label: 'Сложная', short: 'ХАРД', lives: 2, bulletSpeed: 1.16, bossHp: 1.18, enemyBonus: 1, desc: '2 жизни, пули быстрее, враги и боссы крепче.' }
+  };
+  var settings = { difficulty: 'normal', fx: true };
+  var runDifficulty = 'normal';
+  var overlayKind = '';
+  var KICON = {
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.35.7.6 1 .3.27.7.42 1.1.4H21v4h-.09a1.7 1.7 0 0 0-1.51.6Z"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 4"/><circle cx="12" cy="17.3" r=".8" fill="currentColor" stroke="none"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>'
+  };
+  function loadSettings() {
+    try {
+      var raw = localStorage.getItem('kosmobag-settings');
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && DIFFS[o.difficulty]) settings.difficulty = o.difficulty;
+        if (o && typeof o.fx === 'boolean') settings.fx = o.fx;
+      }
+    } catch (e) {}
+    runDifficulty = settings.difficulty;
+  }
+  function saveSettings() {
+    try { localStorage.setItem('kosmobag-settings', JSON.stringify(settings)); } catch (e) {}
+  }
+  function diff() { return DIFFS[runDifficulty] || DIFFS.normal; }
+  function diffCurrent() { return DIFFS[settings.difficulty] || DIFFS.normal; }
+  function restartAudioForState() {
+    if (!audio) return;
+    if (state === 'playing' && level) audio.playMusic(stagePhase === 'boss' ? 'boss' : level.music);
+  }
+
   // Размер кабинета по фактической высоте .stage (а не по 100dvh минус
   // угаданные отступы): в ландшафте экран 16:9 + полоса прокачки всегда
   // помещаются в видимую область, даже когда мобильный браузер показывает
   // адресную строку/панель вкладок. В портрете раскладку задаёт CSS.
   function fitCabinet() {
-    if (!cabinetEl) return;
-    var landscape = window.innerWidth >= window.innerHeight && window.innerWidth > 560;
-    if (!landscape) { cabinetEl.style.width = ''; return; }
-    var stageEl = cabinetEl.parentNode;
-    if (!stageEl || !stageEl.getBoundingClientRect) { cabinetEl.style.width = ''; return; }
-    var sr = stageEl.getBoundingClientRect();
-    if (!sr.width || !sr.height) return;
-    var pb = powerbarEl && powerbarEl.parentNode === cabinetEl ? powerbarEl.getBoundingClientRect().height : 0;
-    var gap = pb ? 3 : 0;
-    var availH = Math.max(140, sr.height - pb - gap);
-    cabinetEl.style.width = Math.round(Math.min(sr.width, availH * 16 / 9)) + 'px';
+    if (cabinetEl) cabinetEl.style.width = '';
   }
 
   /* ── Размеры и адаптивная ширина мира ─────────────────────────────────── */
@@ -199,7 +223,7 @@
     canvas.width = Math.round(cssW * DPR);
     canvas.height = Math.round(cssH * DPR);
     var aspect = cssW / cssH;
-    var newW = aspect < 1.2 ? clamp(Math.round(H * aspect), 390, 1000) : 1280;
+    var newW = clamp(Math.round(H * aspect), 330, 1920);
     oldW = W;
     W = newW;
     compact = W < 900;
@@ -220,10 +244,11 @@
   function shipWidth() { return W >= 1100 ? 104 : W >= 800 ? 96 : 84; }
   function shipHeight() { return shipWidth() * 182 / 300; }
   function enemyScale() { return W < 800 ? 0.86 : 1; }
-  function bossScaleVal() { return W >= 1100 ? 0.72 : W >= 800 ? 0.6 : 0.56; }
-  function bossTargetX() { return W - (W >= 1100 ? 195 : W >= 800 ? 170 : 130); }
+  function bossScaleVal() { return W >= 1100 ? 0.72 : W >= 800 ? 0.6 : W >= 500 ? 0.56 : 0.46; }
+  function bossTargetX() { var off = W >= 1100 ? 195 : W >= 800 ? 170 : W >= 500 ? 130 : 108; return Math.max(60, W - off); }
   function startPos() {
-    return { x: level.reverse ? W - (compact ? 88 : 170) : (compact ? 82 : 170), y: H * 0.5 };
+    var sx = compact ? Math.max(44, Math.min(82, W * 0.18)) : 170;
+    return { x: level.reverse ? W - (compact ? Math.max(44, Math.min(88, W * 0.22)) : 170) : sx, y: H * 0.5 };
   }
   function uiScale() { return compact ? clamp(W / 640, 0.62, 0.9) : 1; }
 
@@ -273,20 +298,31 @@
 
   function renderOverlay(kind) {
     if (!kind) {
+      overlayKind = '';
       overlayEl.className = 'overlay';
       overlayEl.innerHTML = '';
       mountPowerbar(false);
+      if (powerbarEl) powerbarEl.hidden = false;
       return;
     }
-    overlayEl.className = 'overlay is-open ' + (kind === 'menu' ? 'overlay--menu' : 'overlay--dim');
+    overlayKind = kind;
+    var menuLike = kind === 'menu' || kind === 'menu-settings' || kind === 'menu-help';
+    overlayEl.className = 'overlay is-open ' + (menuLike ? 'overlay--menu' : 'overlay--dim');
     if (kind === 'menu') {
+      var dCur = diffCurrent();
       overlayEl.innerHTML =
-        '<div class="menu">' +
+        '<div class="menu app-menu">' +
           '<div class="menu__copy">' +
+            '<div class="app-menu__top"><span class="app-badge"><i></i>5 уровней · 4 сцены · 3 босса</span><span class="app-diff-pill">Сложность: <b>' + dCur.label + '</b></span></div>' +
             '<h1 class="menu__title">Космо<em>баг</em></h1>' +
             '<p class="menu__sub">легендарный шутер в новом исполнении</p>' +
             '<p class="menu__lead">Садись за штурвал: впереди пять уровней, четыре неоновые сцены и три босса. Сбивай баги, собирай капсулы и прокачивай оружие как в Gradius — и очисти прод от ядра всех ошибок.</p>' +
-            '<div class="menu__cta-row"><button class="btn btn--primary" type="button" data-action="start"><span class="btn__play" aria-hidden="true"></span>Начать игру</button></div>' +
+            '<div class="app-menu__actions">' +
+              '<button class="btn btn--primary" type="button" data-action="start"><span class="btn__play" aria-hidden="true"></span><span>Начать игру</span></button>' +
+              '<button class="btn btn--ghost" type="button" data-action="settings"><span class="btn__ico">' + KICON.gear + '</span><span>Настройки</span></button>' +
+              '<button class="btn btn--ghost" type="button" data-action="help"><span class="btn__ico">' + KICON.help + '</span><span>Как играть</span></button>' +
+            '</div>' +
+            '<div class="menu__meta"><span>Рекорд <b>' + best + '</b></span><span>Жизни <b>' + dCur.lives + '</b></span></div>' +
             '<div class="menu__power" id="menuPowerMount"></div>' +
           '</div>' +
           '<div class="menu__hero">' +
@@ -295,22 +331,27 @@
           '</div>' +
         '</div>';
       mountPowerbar(true);
+    } else if (kind === 'menu-settings' || kind === 'pause-settings') {
+      overlayEl.innerHTML = settingsMarkup();
+    } else if (kind === 'menu-help' || kind === 'pause-help') {
+      overlayEl.innerHTML = helpMarkup();
     } else if (kind === 'pause') {
       overlayEl.innerHTML =
-        '<div class="ov-card">' +
-          '<div class="ov-card__kicker">пауза</div>' +
+        '<div class="ov-card app-panel app-pause">' +
+          '<div class="app-panel__head"><span class="app-badge"><i></i>пауза</span><span class="app-hint">уровень ' + (levelIndex + 1) + '</span></div>' +
           '<h2 class="ov-card__title">Передышка</h2>' +
-          '<p class="ov-card__text">Полёт приостановлен. Баги терпеливо ждут.</p>' +
-          '<div class="ov-card__actions">' +
+          '<p class="ov-card__text">Очки: <b>' + score + '</b> · ' + level.title + '. Баги терпеливо ждут.</p>' +
+          '<div class="ov-card__actions app-pause__actions">' +
             '<button class="btn btn--primary" type="button" data-action="resume">Продолжить</button>' +
+            '<button class="btn btn--ghost" type="button" data-action="settings">Настройки</button>' +
+            '<button class="btn btn--ghost" type="button" data-action="help">Как играть</button>' +
             '<button class="btn btn--ghost" type="button" data-action="restart">Заново</button>' +
             '<button class="btn btn--ghost" type="button" data-action="menu">В меню</button>' +
           '</div>' +
-          '<div class="ov-card__keys">' + MENU_KEYS + '</div>' +
         '</div>';
     } else if (kind === 'gameover') {
       overlayEl.innerHTML =
-        '<div class="ov-card">' +
+        '<div class="ov-card app-panel">' +
           '<div class="ov-card__kicker">игра окончена</div>' +
           '<h2 class="ov-card__title is-pink">Баги победили</h2>' +
           '<p class="ov-card__text">Не в этот раз. Собери больше капсул и отомсти!</p>' +
@@ -319,14 +360,14 @@
             '<div class="ov-stat"><span>Рекорд</span><b>' + best + '</b></div>' +
             '<div class="ov-stat"><span>Уровень</span><b>' + (levelIndex + 1) + '</b></div>' +
           '</div>' +
-          '<div class="ov-card__actions">' +
+          '<div class="ov-card__actions app-over__actions">' +
             '<button class="btn btn--primary" type="button" data-action="restart">Ещё раз</button>' +
             '<button class="btn btn--ghost" type="button" data-action="menu">В меню</button>' +
           '</div>' +
         '</div>';
     } else if (kind === 'victory') {
       overlayEl.innerHTML =
-        '<div class="ov-card">' +
+        '<div class="ov-card app-panel">' +
           '<div class="ov-card__kicker">победа</div>' +
           '<h2 class="ov-card__title is-gold">Прод очищен!</h2>' +
           '<p class="ov-card__text">Null Brain повержен, все пять уровней пройдены! Прод очищен от багов.</p>' +
@@ -335,18 +376,78 @@
             '<div class="ov-stat"><span>Рекорд</span><b>' + best + '</b></div>' +
             '<div class="ov-stat"><span>Жизни</span><b>' + lives + '</b></div>' +
           '</div>' +
-          '<div class="ov-card__actions">' +
+          '<div class="ov-card__actions app-over__actions">' +
             '<button class="btn btn--primary" type="button" data-action="restart">Играть снова</button>' +
             '<button class="btn btn--ghost" type="button" data-action="menu">В меню</button>' +
           '</div>' +
         '</div>';
     }
     if (kind !== 'menu') mountPowerbar(false);
+    powerbarEl.hidden = (kind === 'menu-settings' || kind === 'menu-help' || kind === 'pause-settings' || kind === 'pause-help');
+  }
+
+  function settingsMarkup() {
+    var cur = settings.difficulty;
+    var seg = Object.keys(DIFFS).map(function (k) {
+      var d = DIFFS[k];
+      return '<button type="button" class="seg-btn' + (cur === k ? ' is-on' : '') + '" data-action="set-diff" data-diff="' + k + '" aria-pressed="' + (cur === k ? 'true' : 'false') + '"><b>' + d.label + '</b><small>' + d.short + '</small></button>';
+    }).join('');
+    var on = audio ? audio.isEnabled() : true;
+    return '<div class="ov-card app-panel app-settings">' +
+      '<div class="app-panel__head"><span class="app-badge"><i></i>настройки</span><span class="app-hint">сохраняются автоматически</span></div>' +
+      '<h2 class="ov-card__title app-panel__title">Настрой<em>ки</em></h2>' +
+      '<div class="setting-block">' +
+        '<div class="setting-head"><span class="setting-label">Сложность</span><span class="setting-value">' + DIFFS[cur].label + '</span></div>' +
+        '<div class="seg" role="group" aria-label="Сложность">' + seg + '</div>' +
+        '<p class="setting-desc">' + DIFFS[cur].desc + (state === 'paused' && cur !== runDifficulty ? ' Применится со следующей игры.' : '') + '</p>' +
+      '</div>' +
+      '<div class="setting-row"><div><span class="setting-label">Звук</span><small class="setting-sub">музыка и эффекты</small></div><button type="button" class="switch' + (on ? ' is-on' : '') + '" data-action="toggle-sound" aria-pressed="' + (on ? 'true' : 'false') + '"><i></i><b>' + (on ? 'вкл' : 'выкл') + '</b></button></div>' +
+      '<div class="setting-row"><div><span class="setting-label">Эффекты</span><small class="setting-sub">тряска, искры и вспышки</small></div><button type="button" class="switch' + (settings.fx ? ' is-on' : '') + '" data-action="toggle-fx" aria-pressed="' + (settings.fx ? 'true' : 'false') + '"><i></i><b>' + (settings.fx ? 'вкл' : 'выкл') + '</b></button></div>' +
+      '<div class="ov-card__actions app-panel__actions">' +
+        '<button class="btn btn--primary" type="button" data-action="back-panel"><span>Готово</span></button>' +
+        '<button class="btn btn--ghost btn--danger" type="button" data-action="reset-best"><span class="btn__ico">' + KICON.reset + '</span><span>Сбросить рекорд</span></button>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function helpMarkup() {
+    return '<div class="ov-card app-panel app-help">' +
+      '<div class="app-panel__head"><span class="app-badge"><i></i>как играть</span><span class="app-hint">5 уровней · 3 босса</span></div>' +
+      '<h2 class="ov-card__title app-panel__title">Правила <em>полёта</em></h2>' +
+      '<div class="help-grid">' +
+        '<div class="help-card"><b>Цель</b><p>Веди истребитель сквозь пять уровней, сбивай баги и снеси трёх боссов — Ядро, Гидру и Null Brain.</p></div>' +
+        '<div class="help-card"><b>Управление</b><p>WASD или стрелки — полёт во все стороны. Space — огонь, E / Enter — купить подсвеченный апгрейд, P — пауза, M — звук.</p></div>' +
+        '<div class="help-card"><b>Прокачка</b><p>Капсулы с красных носителей двигают подсветку: Speed Up ×5, Missile, Double, Laser, Option ×4, Shield.</p></div>' +
+        '<div class="help-card"><b>Совет</b><p>Твои пули сбивают вражеские. Лазер пробивает навылет, Option-дроны повторяют полёт и огонь.</p></div>' +
+      '</div>' +
+      '<div class="ov-card__actions app-panel__actions"><button class="btn btn--primary" type="button" data-action="back-panel"><span>Понятно</span></button></div>' +
+      '</div>';
+  }
+
+  function openPanel(which) {
+    if (state === 'paused') renderOverlay(which === 'help' ? 'pause-help' : 'pause-settings');
+    else renderOverlay(which === 'help' ? 'menu-help' : 'menu-settings');
+  }
+  function backPanel() {
+    renderOverlay(state === 'paused' ? 'pause' : 'menu');
+  }
+  function setDifficulty(key) {
+    if (!DIFFS[key] || settings.difficulty === key) return;
+    settings.difficulty = key;
+    saveSettings();
+    renderOverlay(overlayKind);
+    if (audio) audio.ensure();
+  }
+  function toggleFx() {
+    settings.fx = !settings.fx;
+    saveSettings();
+    renderOverlay(overlayKind);
   }
 
   // В меню полоса прокачки живёт под кнопкой «Начать игру»; в бою возвращается под экран.
   function mountPowerbar(inMenu) {
     if (!powerbarEl) return;
+    powerbarEl.hidden = false;
     if (inMenu) {
       var slot = document.getElementById('menuPowerMount');
       if (slot) {
@@ -370,6 +471,17 @@
     if (act === 'start' || act === 'restart') startGame();
     else if (act === 'resume') setPaused(false);
     else if (act === 'menu') goMenu();
+    else if (act === 'settings') openPanel('settings');
+    else if (act === 'help') openPanel('help');
+    else if (act === 'back-panel') backPanel();
+    else if (act === 'set-diff') setDifficulty(btn.getAttribute('data-diff'));
+    else if (act === 'toggle-sound') { toggleSound(); renderOverlay(overlayKind); }
+    else if (act === 'toggle-fx') toggleFx();
+    else if (act === 'reset-best') {
+      best = 0;
+      try { localStorage.setItem('kosmobag-best', '0'); } catch (e) {}
+      updateHud(); renderOverlay(overlayKind);
+    }
   });
 
   /* ── Частицы и эффекты ────────────────────────────────────────────────── */
@@ -378,6 +490,7 @@
     addFx({ type: 'ring', x: x, y: y, r: 4, maxR: maxR || 70, life: life || 0.42, max: life || 0.42, color: color || '#ffd23f' });
   }
   function addSparks(x, y, n, color, speed, size) {
+    if (!settings.fx) return;
     for (var i = 0; i < n; i++) {
       var a = rand(0, TAU), s = rand(0.3, 1) * (speed || 260);
       addFx({ type: 'spark', x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.25, 0.6), max: 0.6, size: size || rand(2, 4), color: color || '#ffd23f' });
@@ -507,9 +620,11 @@
     var isGround = !!spec.ground;
     var y = spec.y;
     if (isGround) y = GROUND - 34 * enemyScale();
+    var hpBase = def.hp + (levelIndex >= 3 ? 1 : 0) + diff().enemyBonus;
+    var ehp = Math.max(1, hpBase);
     var e = {
       id: uid++, type: spec.type, x: isGround ? (level.reverse ? -64 : W + 64) : (level.reverse ? -74 : W + 74),
-      y: y, baseY: y, t: 0, phase: rand(0, TAU), hp: def.hp + (levelIndex >= 3 ? 1 : 0), maxHp: def.hp + (levelIndex >= 3 ? 1 : 0),
+      y: y, baseY: y, t: 0, phase: rand(0, TAU), hp: ehp, maxHp: ehp,
       r: def.r * enemyScale(), score: def.score, carrier: !!spec.carrier && !isGround, ground: isGround,
       speed: spec.speed || def.speed, amp: spec.amp !== undefined ? spec.amp : (def.amp !== undefined ? def.amp : 40),
       fireCd: rand(0.7, 1.8), state: 'enter', hoverT: 2.6 + rand(0, 0.7), burst: 0, burstT: 0,
@@ -523,11 +638,13 @@
   function aimAt(x, y, tx, ty, speed, angleOffset, color, r) {
     if (ebullets.length > 420) return;
     var a = Math.atan2(ty - y, tx - x) + (angleOffset || 0);
-    ebullets.push({ x: x, y: y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: r || 7, life: 10, color: color || '#ff6aa8' });
+    var bs = diff().bulletSpeed;
+    ebullets.push({ x: x, y: y, vx: Math.cos(a) * speed * bs, vy: Math.sin(a) * speed * bs, r: r || 7, life: 10, color: color || '#ff6aa8' });
   }
   function rawBullet(x, y, vx, vy, color, r) {
     if (ebullets.length > 420) return;
-    ebullets.push({ x: x, y: y, vx: vx, vy: vy, r: r || 7, life: 10, color: color || '#ff6aa8' });
+    var bs = diff().bulletSpeed;
+    ebullets.push({ x: x, y: y, vx: vx * bs, vy: vy * bs, r: r || 7, life: 10, color: color || '#ff6aa8' });
   }
 
   function damageEnemy(e, dmg, px, py) {
@@ -663,15 +780,19 @@
       w: bw, h: bh, scale: sc, t: 0, state: 'enter', hitFlash: 0, tFire: 0, tPattern: 0, tSpawn: 0,
       spiralAngle: 0, name: level.bossName || '', dieT: 0, explosionAcc: 0,
     };
+    var bossMul = diff().bossHp;
     if (type === 'core') {
-      boss.armor = 34; boss.maxArmor = 34; boss.coreHp = 62; boss.maxCoreHp = 62; boss.phase = 0; boss.enraged = false;
+      var aHp = Math.max(12, Math.round(34 * bossMul)), cHp = Math.max(20, Math.round(62 * bossMul));
+      boss.armor = aHp; boss.maxArmor = aHp; boss.coreHp = cHp; boss.maxCoreHp = cHp; boss.phase = 0; boss.enraged = false;
     } else if (type === 'hydra') {
-      boss.phase = 1; boss.headL = { hp: 40, maxHp: 40, alive: true, fireCd: 1.2 };
-      boss.headR = { hp: 40, maxHp: 40, alive: true, fireCd: 2.0 };
-      boss.chest = { hp: 90, maxHp: 90, alive: false };
-      boss.maxHp = 80 + 90; boss.phaseT = 0;
+      var hHp = Math.max(16, Math.round(40 * bossMul)), chHp = Math.max(30, Math.round(90 * bossMul));
+      boss.phase = 1; boss.headL = { hp: hHp, maxHp: hHp, alive: true, fireCd: 1.2 };
+      boss.headR = { hp: hHp, maxHp: hHp, alive: true, fireCd: 2.0 };
+      boss.chest = { hp: chHp, maxHp: chHp, alive: false };
+      boss.maxHp = hHp * 2 + chHp; boss.phaseT = 0;
     } else {
-      boss.maxHp = 185; boss.hp = 185; boss.phase = 1;
+      var nHp = Math.max(60, Math.round(185 * bossMul));
+      boss.maxHp = nHp; boss.hp = nHp; boss.phase = 1;
       boss.orbs = [];
       for (var i = 0; i < 4; i++) boss.orbs.push({ angle: i * Math.PI / 2, hp: 12, maxHp: 12, alive: true });
     }
@@ -1262,6 +1383,7 @@
       p.life -= dt; p.y -= 34 * dt;
       if (p.life <= 0) popups.splice(j, 1);
     }
+    if (!settings.fx) { shake = 0; flash = 0; }
     if (shake > 0) shake = Math.max(0, shake - 52 * dt);
     if (flash > 0) flash = Math.max(0, flash - 2.4 * dt);
   }
@@ -1296,7 +1418,8 @@
   }
 
   function resetRun() {
-    score = 0; lives = 3; powerIndex = 0; speedLv = 0; hasMissile = false; hasDouble = false;
+    runDifficulty = settings.difficulty;
+    score = 0; lives = diff().lives; powerIndex = 0; speedLv = 0; hasMissile = false; hasDouble = false;
     hasLaser = false; optionCount = 0; shield = 0; hitsTaken = 0; deaths = 0; gameOverScheduled = false;
     levelIndex = 0; level = LEVELS[0];
     updateHud(true);
@@ -1436,7 +1559,7 @@
     if (audio) audio.ensure();
     var v = !audio.isEnabled();
     audio.setEnabled(v);
-    if (v && state === 'playing' && level) audio.playMusic(stagePhase === 'boss' ? 'boss' : level.music);
+    restartAudioForState();
     updateSoundBtn();
   }
 
@@ -1453,17 +1576,19 @@
       return;
     }
     if (orientationBlocked) return;
-    if (e.code === 'KeyM') { toggleSound(); return; }
+    if (e.code === 'KeyM') { toggleSound(); if (overlayKind === 'menu-settings' || overlayKind === 'pause-settings') renderOverlay(overlayKind); return; }
     if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (e.code === 'Escape' && state === 'menu' && (overlayKind === 'menu-settings' || overlayKind === 'menu-help')) { e.preventDefault(); renderOverlay('menu'); return; }
+      if (e.code === 'Escape' && state === 'paused' && (overlayKind === 'pause-settings' || overlayKind === 'pause-help')) { e.preventDefault(); renderOverlay('pause'); return; }
       if (state === 'playing' || state === 'paused') { e.preventDefault(); setPaused(state === 'playing'); }
       return;
     }
     if (state === 'menu' && (e.code === 'Enter' || e.code === 'Space')) {
-      if (tag === 'BUTTON') return;
+      if (overlayKind !== 'menu' || tag === 'BUTTON') return;
       e.preventDefault(); startGame(); return;
     }
     if (state === 'paused' && (e.code === 'Enter' || e.code === 'Space')) {
-      if (tag === 'BUTTON') return;
+      if (overlayKind !== 'pause' || tag === 'BUTTON') return;
       e.preventDefault(); setPaused(false); return;
     }
     if (state !== 'playing') return;
@@ -2254,16 +2379,23 @@
     get elapsed() { return stageElapsed; },
     get counts() { return { enemies: enemies.length, shots: shots.length, ebullets: ebullets.length, capsules: capsules.length, fx: fx.length, options: optionCount }; },
     get shotTypes() { return shots.map(function (s) { return s.type; }); },
-    get enemySample() { return enemies.length ? { type: enemies[0].type, x: enemies[0].x, y: enemies[0].y, carrier: enemies[0].carrier } : null; },
+    get enemySample() { return enemies.length ? { type: enemies[0].type, x: enemies[0].x, y: enemies[0].y, carrier: enemies[0].carrier, hp: enemies[0].hp, maxHp: enemies[0].maxHp } : null; },
     get targets() { return enemies.map(function (e) { return { type: e.type, x: Math.round(e.x), y: Math.round(e.y), carrier: e.carrier, ground: e.ground }; }); },
     get bannerTitle() { return banner ? banner.title : null; },
     get optionsPositions() { return getOptionsPositions(); },
     get music() { return audio ? audio.currentSong : null; },
     get audioEnabled() { return audio ? audio.isEnabled() : false; },
     get introActive() { return introActive; },
+    get difficulty() { return settings.difficulty; },
+    get runDifficulty() { return runDifficulty; },
+    get fx() { return settings.fx; },
+    get overlayKind() { return overlayKind; },
+    get tuning() { var d = diff(); return { lives: d.lives, bulletSpeed: d.bulletSpeed, bossHp: d.bossHp, enemyBonus: d.enemyBonus }; },
     get needsRotate() { return orientationBlocked; },
     get rotateGateVisible() { var g = document.getElementById('rotateGate'); return !!g && g.classList.contains('is-on'); },
     get audioState() { return audio ? audio.contextState : 'none'; },
+    get shake() { return shake; },
+    get flash() { return flash; },
     get hitsTaken() { return hitsTaken; },
     get W() { return W; },
     get compact() { return compact; },
@@ -2327,6 +2459,13 @@
     clearBullets: function () { ebullets.length = 0; },
     clearPlayerShots: function () { shots.length = 0; },
     clearCapsules: function () { capsules.length = 0; },
+    setDifficulty: function (key) {
+      if (!DIFFS[key]) return false;
+      settings.difficulty = key; saveSettings(); runDifficulty = settings.difficulty;
+      return true;
+    },
+    setFx: function (v) { settings.fx = !!v; saveSettings(); return settings.fx; },
+    openPanel: function (name) { openPanel(name === 'help' ? 'help' : 'settings'); },
     spawnEnemyBullet: function (x, y, vx, vy, color) { rawBullet(x, y, vx, vy, color || '#ff6aa8', 7); },
     skipIntro: function () { finishIntro(false); },
     get ebulletCount() { return ebullets.length; },
@@ -2380,6 +2519,7 @@
   }
 
   /* ── Старт ────────────────────────────────────────────────────────────── */
+  loadSettings();
   buildPowerbar();
   fitCabinet();
   resize();

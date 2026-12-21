@@ -939,6 +939,7 @@ const phoneDive = {
   t: 0,
   fired: false,
   veilOut: 0,
+  veilOutStart: 0,
   fromPhonePos: new THREE.Vector3(),
   fromPhoneQuat: new THREE.Quaternion(),
   fromCamPos: new THREE.Vector3(),
@@ -2250,9 +2251,16 @@ function initPhoneScreen() {
 // the swap is completely hidden and the final home screen has no shift.
 function updatePhoneVeil(dt) {
   if (!phoneVeil || phoneDive.phase !== 'inside' || !phoneDive.fired) return;
+  if (!document.querySelector('.phone-menu-layer.is-open')) {
+    phoneDive.veilOutStart = 0;
+    phoneVeil.style.opacity = '1';
+    return;
+  }
+  // Wall-clock timing: the dissolve must take PHONE_VEIL_OUT real seconds even
+  // if the first unlock frames drop below 20 fps (where dt is clamped).
+  if (!phoneDive.veilOutStart) phoneDive.veilOutStart = performance.now();
+  phoneDive.veilOut = (performance.now() - phoneDive.veilOutStart) / 1000;
   if (phoneDive.veilOut >= PHONE_VEIL_OUT) { phoneVeil.style.opacity = '0'; return; }
-  if (!document.querySelector('.phone-menu-layer.is-open')) { phoneVeil.style.opacity = '1'; return; }
-  phoneDive.veilOut += dt;
   const vk = THREE.MathUtils.clamp(phoneDive.veilOut / PHONE_VEIL_OUT, 0, 1);
   const ve = 1 - Math.pow(1 - vk, 3);
   phoneVeil.style.opacity = vk >= 1 ? '0' : (1 - ve).toFixed(3);
@@ -2294,6 +2302,7 @@ function startPhoneDive() {
   phoneDive.t = 0;
   phoneDive.fired = false;
   phoneDive.veilOut = 0;
+  phoneDive.veilOutStart = 0;
   if (phoneVeil) phoneVeil.style.opacity = '0';
   phoneRoot.updateWorldMatrix(true, false);
   phoneRoot.getWorldPosition(phoneDive.fromPhonePos);
@@ -2335,6 +2344,7 @@ function finishPhoneDive() {
   phoneDive.t = 0;
   phoneDive.fired = false;
   phoneDive.veilOut = 0;
+  phoneDive.veilOutStart = 0;
   if (phoneVeil) phoneVeil.style.opacity = '0';
   document.body.classList.remove('is-phone-diving', 'is-phone-exiting', 'is-game-open');
   stage.dataset.phoneDive = 'idle';
@@ -2410,6 +2420,7 @@ function updatePhoneCinema(dt) {
         phoneDive.fired = true;
         phoneDive.phase = 'inside';
         phoneDive.veilOut = 0;
+        phoneDive.veilOutStart = 0;
         if (phoneVeil) phoneVeil.style.opacity = '1';
         stage.dataset.phoneDive = 'inside';
         // Keep .is-phone-diving while the phone menu is up so site chrome stays hidden.

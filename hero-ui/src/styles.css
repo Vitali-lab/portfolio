@@ -51,6 +51,16 @@
   opacity: 1;
 }
 
+/* ── Weather effects: one light canvas behind the glass panels ───────────── */
+.weather-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 /* ── Backdrop: white + soft dot fields ───────────────────────────────────── */
 .portfolio-backdrop {
   position: absolute;
@@ -996,6 +1006,96 @@
   font: 500 clamp(11.5px, 3vw, 13px)/1.42 'Onest', ui-sans-serif, system-ui, sans-serif;
 }
 
+.phone-widget__label { display: inline-flex; align-items: center; gap: 5px; }
+.phone-widget__weather-icon { font-size: 13px; line-height: 1; letter-spacing: 0; text-transform: none; }
+
+/* ── City picker for the weather widget ─────────────────────────────────── */
+.city-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 130% at 10% 0%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.4) 58%, transparent 82%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.66), rgba(244, 248, 252, 0.46));
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 22px rgba(15, 18, 22, 0.06);
+}
+.city-picker__head { display: flex; flex-direction: column; gap: 3px; }
+.city-picker__kicker {
+  color: rgba(12, 14, 16, 0.44);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.city-picker__current { color: var(--ink); font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+.city-picker__row { display: flex; gap: 6px; }
+.city-picker__input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 2px rgba(15, 18, 22, 0.05);
+  color: var(--ink);
+  font: 400 16px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
+  outline: none;
+}
+.city-picker__input:focus-visible { border-color: rgba(31, 107, 230, 0.4); box-shadow: 0 0 0 3px rgba(31, 107, 230, 0.1); }
+.city-picker__search,
+.city-picker__geo {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+.city-picker__search {
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 13px;
+  background: var(--ink);
+  color: #ffffff;
+  font: 600 12.5px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
+}
+.city-picker__geo {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ink-2);
+  font: 500 11.5px/1 'Onest', ui-sans-serif, system-ui, sans-serif;
+}
+.city-picker__search:active, .city-picker__geo:active { transform: scale(0.96); }
+.city-picker__search:disabled, .city-picker__geo:disabled { opacity: 0.5; cursor: default; }
+.city-picker__msg { margin: 0; color: var(--ink-2); font-size: 11.5px; line-height: 1.35; }
+.city-picker__results { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+.city-picker__result {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 8px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.city-picker__result b { font-size: 12.5px; font-weight: 600; }
+.city-picker__result span { color: var(--ink-2); font-size: 10.5px; }
+.city-picker__result:hover { background: rgba(255, 255, 255, 0.9); }
+.city-picker__result:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
 /* ── Widget gallery (page 2) ─────────────────────────────────────────────── */
 .widget-gallery {
   flex: 1;
@@ -1796,15 +1896,25 @@ body.is-phone-exiting .replay {
   border: 0;
   border-radius: 0;
   background:
-    radial-gradient(64% 52% at 84% 6%, rgba(255, 255, 255, 0.98), transparent 64%),
-    radial-gradient(42% 38% at 8% 10%, rgba(214, 229, 255, 0.55), transparent 72%),
-    radial-gradient(38% 34% at 94% 64%, rgba(255, 226, 236, 0.42), transparent 74%),
-    radial-gradient(52% 46% at 4% 96%, rgba(193, 224, 245, 0.5), transparent 70%),
-    linear-gradient(155deg, #fbfdff 0%, #edf2f7 44%, #f8fafc 100%);
+    radial-gradient(60% 50% at 15% 0%, rgba(255, 196, 40, 0.18), transparent 65%),
+    radial-gradient(60% 50% at 82% 0%, rgba(118, 86, 255, 0.26), transparent 65%),
+    #070a13;
   box-shadow: none;
   opacity: 1;
   transform: none;
   pointer-events: auto;
+}
+.game-page--bagmen {
+  background:
+    radial-gradient(60% 50% at 15% 0%, rgba(255, 196, 40, 0.2), transparent 65%),
+    radial-gradient(50% 46% at 86% 94%, rgba(255, 110, 170, 0.1), transparent 68%),
+    #070a13;
+}
+.game-page--kosmo {
+  background:
+    radial-gradient(64% 52% at 80% 4%, rgba(118, 86, 255, 0.3), transparent 64%),
+    radial-gradient(50% 44% at 8% 10%, rgba(40, 170, 230, 0.2), transparent 66%),
+    #050712;
 }
 
 .game-page__frame {
@@ -1816,7 +1926,7 @@ body.is-phone-exiting .replay {
   height: 100%;
   border: 0;
   background: transparent;
-  color-scheme: light;
+  color-scheme: dark;
   opacity: 1;
 }
 
@@ -3491,6 +3601,9 @@ body.is-phone-exiting .replay {
   .phone-home__toast,
   .widget-pick,
   .widget-pick__btn,
+  .city-picker__search,
+  .city-picker__geo,
+  .city-picker__result,
   .phone-home__done,
   .phone-home__dot,
   .phone-home__dot i,

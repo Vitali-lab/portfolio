@@ -15,6 +15,7 @@ import { PANEL_OPTICS, SOFT_OPTICS } from './glass-optics'
 import { MascotDock } from './MascotDock'
 import { ChatApp, PhoneHome, type GameId } from './PhoneHome'
 import { PortfolioPage } from './PortfolioPage'
+import { WeatherEffects } from './WeatherEffects'
 import { COUNT, SECTIONS, type SectionId } from './portfolio-data'
 
 type Social = {
@@ -877,6 +878,8 @@ export function PortfolioMenu() {
         <span className="portfolio-dots" />
         <span className="portfolio-social-dots" />
       </div>
+
+      <WeatherEffects />
 
       <div className="portfolio-slab">
         <section

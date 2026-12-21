@@ -109,7 +109,7 @@ async function desktopSuite(browser) {
   check('5 levels, 4 distinct scenes, 3 bosses are defined', meta.length === 5 && new Set(meta.map((l) => l.scene)).size === 4 &&
     meta.filter((l) => l.boss).length === 3 && JSON.stringify(meta.map((l) => l.boss)) === JSON.stringify(['core', null, 'hydra', null, 'nullbrain']), meta)
   check('level 4 is the reverse-flow stage, level 5 is the final core', meta[3].reverse === true && meta[3].scene === 'volcano' && meta[4].scene === 'core' && meta[4].boss === 'nullbrain', meta.map((l) => ({ id: l.id, scene: l.scene, boss: l.boss, reverse: l.reverse })))
-  check('desktop uses the wide 1280×720 world in a large 16:9 canvas', s.W === 1280 && !s.compact && await page.evaluate(() => { const r = document.querySelector('#screen').getBoundingClientRect(); return r.width >= 1000 && r.height >= 560 && Math.abs(r.width / r.height - 16 / 9) < 0.06 }), { W: s.W, screen: await page.evaluate(() => { const r = document.querySelector('#screen').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }) })
+  check('desktop plays in a full-screen wide world with no framed canvas', s.W === Math.round(720 * 1440 / 900) && !s.compact && await page.evaluate(() => { const r = document.querySelector('#screen').getBoundingClientRect(); const cs = getComputedStyle(document.querySelector('#screen')); return Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1 && parseFloat(cs.borderTopWidth) === 0 && parseFloat(cs.borderTopLeftRadius) === 0 }), { W: s.W, screen: await page.evaluate(() => { const r = document.querySelector('#screen').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }) })
   check('6 power-meter slots are present (Speed, Missile, Double, Laser, Option, Shield)', await page.locator('.pwr-slot').count() === 6 && (await page.locator('.pwr-slot__name').allInnerTexts()).join(',') === 'SPEED UP,MISSILE,DOUBLE,LASER,OPTION,SHIELD')
   const res = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name))
   const sprites = ['ship.png', 'bug.png', 'glitch404.png', 'merge.png', 'leak.png', 'null.png', 'overflow.png', 'boss-core.png', 'boss-hydra.png', 'boss-nullbrain.png']
@@ -475,6 +475,152 @@ async function embedSuite(browser) {
   await page.close()
 }
 
+async function settingsSuite(browser) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  watch(page, 'settings')
+  await openGame(page)
+
+  const shell = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), r = sc.getBoundingClientRect(), cs = getComputedStyle(sc)
+    const ov = document.querySelector('#overlay')
+    return {
+      full: Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1,
+      border: parseFloat(cs.borderTopWidth), radius: parseFloat(cs.borderTopLeftRadius),
+      bgVar: getComputedStyle(document.documentElement).getPropertyValue('--k-bg').trim(),
+      title: document.querySelector('.menu__title')?.textContent || '',
+      badge: document.querySelector('.app-badge')?.textContent || '',
+      pill: document.querySelector('.app-diff-pill')?.textContent || '',
+      actions: [...ov.querySelectorAll('[data-action]')].map((b) => b.dataset.action),
+      powerbarInMenu: !!document.querySelector('#menuPowerMount #powerbar'),
+      difficulty: window.__kosmoGame.difficulty, fx: window.__kosmoGame.fx,
+    }
+  })
+  check('app shell fills the whole desktop viewport with no frame, dark cosmic theme and menu controls', shell.full && shell.border === 0 && shell.radius === 0 && shell.bgVar === '#050712' && /Космобаг/.test(shell.title) && /5 уровней/.test(shell.badge) && /Обычная/.test(shell.pill) && shell.actions.includes('start') && shell.actions.includes('settings') && shell.actions.includes('help') && shell.powerbarInMenu && shell.difficulty === 'normal' && shell.fx === true, shell)
+
+  await page.locator('[data-action="settings"]').click()
+  await sleep(150)
+  const openSettings = await page.evaluate(() => ({
+    kind: window.__kosmoGame.overlayKind,
+    title: document.querySelector('.app-panel__title')?.textContent || '',
+    segs: [...document.querySelectorAll('.seg-btn b')].map((b) => b.textContent),
+    switches: document.querySelectorAll('.switch').length,
+    active: document.querySelector('.seg-btn.is-on b')?.textContent,
+    fxOn: document.querySelector('[data-action="toggle-fx"]')?.getAttribute('aria-pressed'),
+    powerbarHidden: document.getElementById('powerbar')?.hidden === true || getComputedStyle(document.getElementById('powerbar')).display === 'none',
+  }))
+  check('menu «Настройки» opens settings with three difficulty presets, sound/fx toggles and hides the powerbar', openSettings.kind === 'menu-settings' && /Настрой/.test(openSettings.title) && openSettings.segs.join(',') === 'Лёгкая,Обычная,Сложная' && openSettings.switches === 2 && openSettings.active === 'Обычная' && openSettings.fxOn === 'true' && openSettings.powerbarHidden, openSettings)
+
+  await page.keyboard.press('Escape')
+  await sleep(140)
+  const escBack = await page.evaluate(() => ({ kind: window.__kosmoGame.overlayKind, title: document.querySelector('.menu__title')?.textContent || '', powerbarInMenu: !!document.querySelector('#menuPowerMount #powerbar'), hidden: document.getElementById('powerbar')?.hidden }))
+  check('Escape returns from settings to the main menu and restores the menu powerbar', escBack.kind === 'menu' && /Космобаг/.test(escBack.title) && escBack.powerbarInMenu && escBack.hidden === false, escBack)
+
+  await page.locator('[data-action="help"]').click()
+  await sleep(140)
+  const help = await page.evaluate(() => ({ kind: window.__kosmoGame.overlayKind, title: document.querySelector('.app-panel__title')?.textContent || '', cards: document.querySelectorAll('.help-card').length }))
+  check('menu «Как играть» opens the rules panel', help.kind === 'menu-help' && /Правила/.test(help.title) && help.cards === 4, help)
+  await page.locator('[data-action="back-panel"]').click()
+  await sleep(140)
+  check('rules panel returns to the main menu', await page.evaluate(() => window.__kosmoGame.overlayKind === 'menu' && !!document.querySelector('.menu__title')))
+
+  await page.locator('[data-action="settings"]').click()
+  await sleep(120)
+  await page.locator('[data-action="set-diff"][data-diff="hard"]').click()
+  await sleep(110)
+  const hard = await page.evaluate(() => {
+    const g = window.__kosmoGame
+    return { difficulty: g.difficulty, run: g.runDifficulty, tuning: g.tuning, active: document.querySelector('.seg-btn.is-on b')?.textContent, stored: JSON.parse(localStorage.getItem('kosmobag-settings') || '{}') }
+  })
+  check('choosing «Сложная» saves the preset and keeps the current run tuning until the next game', hard.difficulty === 'hard' && hard.run === 'normal' && hard.tuning.lives === 3 && hard.active === 'Сложная' && hard.stored.difficulty === 'hard', hard)
+
+  await page.locator('[data-action="toggle-fx"]').click()
+  await sleep(90)
+  const fxOff = await page.evaluate(() => ({
+    fx: window.__kosmoGame.fx,
+    pressed: document.querySelector('[data-action="toggle-fx"]')?.getAttribute('aria-pressed'),
+    label: document.querySelector('[data-action="toggle-fx"] b')?.textContent,
+    stored: JSON.parse(localStorage.getItem('kosmobag-settings') || '{}'),
+  }))
+  check('effects toggle turns fx off and persists', fxOff.fx === false && fxOff.pressed === 'false' && fxOff.label === 'выкл' && fxOff.stored.fx === false, fxOff)
+
+  await page.locator('[data-action="toggle-sound"]').click()
+  await sleep(120)
+  const sndOff = await page.evaluate(() => ({ pressed: document.getElementById('sound')?.getAttribute('aria-pressed'), enabled: window.__kosmoGame.audioEnabled, stored: localStorage.getItem('kosmobag-sound') }))
+  await page.locator('[data-action="toggle-sound"]').click()
+  await sleep(120)
+  const sndOn = await page.evaluate(() => ({ pressed: document.getElementById('sound')?.getAttribute('aria-pressed'), enabled: window.__kosmoGame.audioEnabled, stored: localStorage.getItem('kosmobag-sound') }))
+  check('sound toggle mutes and unmutes with persisted state', sndOff.pressed === 'false' && sndOff.enabled === false && sndOff.stored === '0' && sndOn.pressed === 'true' && sndOn.enabled === true && sndOn.stored === '1', { sndOff, sndOn })
+
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForFunction(() => window.__kosmoGame && window.__kosmoGame.state === 'menu', null, { timeout: 8000 })
+  await sleep(200)
+  const persisted = await page.evaluate(() => ({ difficulty: window.__kosmoGame.difficulty, fx: window.__kosmoGame.fx, pill: document.querySelector('.app-diff-pill')?.textContent || '' }))
+  check('difficulty and fx persist across reload', persisted.difficulty === 'hard' && persisted.fx === false && /Сложная/.test(persisted.pill), persisted)
+
+  await page.locator('[data-action="start"]').click()
+  await sleep(350)
+  const hardRun = await page.evaluate(() => {
+    const g = window.__kosmoGame
+    return { state: g.state, lives: g.lives, run: g.runDifficulty, tuning: g.tuning, hudLives: document.querySelectorAll('#lives img').length }
+  })
+  check('starting after choosing «Сложная» runs with 2 lives and hard tuning', hardRun.state === 'playing' && hardRun.lives === 2 && hardRun.run === 'hard' && hardRun.hudLives === 2 && hardRun.tuning.lives === 2 && hardRun.tuning.bulletSpeed === 1.16 && hardRun.tuning.bossHp === 1.18 && hardRun.tuning.enemyBonus === 1, hardRun)
+
+  await page.evaluate(() => { window.__kosmoGame.setGod(true); window.__kosmoGame.clearEnemies(); window.__kosmoGame.spawnEnemy('bug', 300) })
+  await sleep(100)
+  const enemyHard = await page.evaluate(() => window.__kosmoGame.enemySample)
+  check('hard difficulty gives regular enemies +1 HP', enemyHard && enemyHard.type === 'bug' && enemyHard.hp === 2 && enemyHard.maxHp === 2, enemyHard)
+
+  await page.evaluate(() => { window.__kosmoGame.timeScale = 2; window.__kosmoGame.setLevel(0); window.__kosmoGame.clearEnemies() })
+  await sleep(180)
+  await page.evaluate(() => window.__kosmoGame.skipStageTimer())
+  await page.waitForFunction(() => window.__kosmoGame.stagePhase === 'boss' && window.__kosmoGame.boss && window.__kosmoGame.boss.state === 'active', null, { timeout: 6500 })
+  const bossHard = await page.evaluate(() => { const b = window.__kosmoGame.boss; return { type: b.type, armor: b.armor, coreHp: b.coreHp } })
+  check('hard difficulty scales boss HP (Core armour 40 / core 73)', bossHard.type === 'core' && bossHard.armor === 40 && bossHard.coreHp === 73, bossHard)
+  await page.evaluate(() => { window.__kosmoGame.timeScale = 1 })
+
+  // fx off: collision must not leave shake or flash
+  await page.evaluate(() => { const g = window.__kosmoGame; g.setGod(false); g.forceHit() })
+  await sleep(90)
+  const fxHitOff = await page.evaluate(() => ({ shake: window.__kosmoGame.shake, flash: window.__kosmoGame.flash, hits: window.__kosmoGame.hitsTaken }))
+  check('fx off suppresses collision shake and flash while the hit still registers', fxHitOff.hits >= 1 && fxHitOff.shake === 0 && fxHitOff.flash === 0, fxHitOff)
+
+  await page.keyboard.press('KeyP')
+  await sleep(150)
+  const paused = await page.evaluate(() => ({ state: window.__kosmoGame.state, kind: window.__kosmoGame.overlayKind, title: document.querySelector('.ov-card__title')?.textContent || '' }))
+  check('P pauses the hard run and shows the pause panel', paused.state === 'paused' && paused.kind === 'pause' && /Передышка/.test(paused.title), paused)
+  await page.locator('[data-action="settings"]').click()
+  await sleep(120)
+  const pauseSet = await page.evaluate(() => ({ kind: window.__kosmoGame.overlayKind, powerbarHidden: document.getElementById('powerbar')?.hidden === true }))
+  await page.locator('[data-action="set-diff"][data-diff="easy"]').click()
+  await sleep(120)
+  const pausedChange = await page.evaluate(() => ({
+    kind: window.__kosmoGame.overlayKind, difficulty: window.__kosmoGame.difficulty, run: window.__kosmoGame.runDifficulty, tuning: window.__kosmoGame.tuning,
+    desc: document.querySelector('.setting-desc')?.textContent || '',
+  }))
+  check('pause settings hide the powerbar and apply to the next run with an explicit hint', pauseSet.kind === 'pause-settings' && pauseSet.powerbarHidden && pausedChange.kind === 'pause-settings' && pausedChange.difficulty === 'easy' && pausedChange.run === 'hard' && pausedChange.tuning.lives === 2 && /следующей игры/.test(pausedChange.desc), { pauseSet, pausedChange })
+  await page.locator('[data-action="toggle-fx"]').click()
+  await sleep(100)
+  await page.locator('[data-action="back-panel"]').click()
+  await sleep(140)
+  const backPause = await page.evaluate(() => ({ state: window.__kosmoGame.state, kind: window.__kosmoGame.overlayKind, title: document.querySelector('.ov-card__title')?.textContent || '', resume: !!document.querySelector('[data-action="resume"]') }))
+  check('back from pause settings returns to the pause panel', backPause.state === 'paused' && backPause.kind === 'pause' && /Передышка/.test(backPause.title) && backPause.resume, backPause)
+
+  await page.locator('[data-action="restart"]').click()
+  await sleep(350)
+  const easyRun = await page.evaluate(() => {
+    const g = window.__kosmoGame
+    return { state: g.state, lives: g.lives, run: g.runDifficulty, fx: g.fx, tuning: g.tuning, hudLives: document.querySelectorAll('#lives img').length }
+  })
+  check('restart locks the new easy preset and fx on into the next run', easyRun.state === 'playing' && easyRun.run === 'easy' && easyRun.lives === 4 && easyRun.hudLives === 4 && easyRun.fx === true && easyRun.tuning.lives === 4 && easyRun.tuning.bulletSpeed === 0.84 && easyRun.tuning.bossHp === 0.8 && easyRun.tuning.enemyBonus === -1, easyRun)
+
+  await page.evaluate(() => { const g = window.__kosmoGame; g.setGod(false); g.clearEnemies(); g.forceHit() })
+  await sleep(60)
+  const fxHitOn = await page.evaluate(() => ({ shake: window.__kosmoGame.shake, flash: window.__kosmoGame.flash, hits: window.__kosmoGame.hitsTaken }))
+  check('fx on produces collision flash/shake', fxHitOn.hits >= 1 && (fxHitOn.flash > 0.1 || fxHitOn.shake > 1), fxHitOn)
+  check('settings suite has zero console/page errors', errors.length === 0, errors.slice(0, 6))
+  await page.close()
+}
+
 async function mobileSuite(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
   const page = await ctx.newPage()
@@ -495,12 +641,13 @@ async function mobileSuite(browser) {
       state: window.__kosmoGame.state, W: window.__kosmoGame.W,
       screen: sc, start,
       screenFits: sc.l >= 0 && sc.t >= 0 && sc.r <= innerWidth + 1 && sc.b <= innerHeight + 1,
+      fullScreen: sc.l >= -1 && sc.t >= -1 && sc.r >= innerWidth - 1 && sc.b >= innerHeight - 1 && sc.w >= innerWidth - 1 && sc.h >= innerHeight - 1,
       startOk: !!start && start.w >= 100 && start.h >= 40 && start.t >= 0 && start.b <= innerHeight,
       overlayFits: overlay.scrollHeight <= overlay.clientHeight + 1,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
     }
   })
-  check('portrait mobile: menu is playable without rotating (no gate), screen and Start button fit', !portMenu.gate && !portMenu.needs && portMenu.state === 'menu' && portMenu.screenFits && portMenu.startOk && portMenu.overlayFits && !portMenu.overflow, portMenu)
+  check('portrait mobile: full-screen menu is playable without rotating (no gate), Start button fits', !portMenu.gate && !portMenu.needs && portMenu.state === 'menu' && portMenu.screenFits && portMenu.fullScreen && portMenu.startOk && portMenu.overlayFits && !portMenu.overflow, portMenu)
 
   await page.locator('[data-action="start"]').tap()
   await sleep(450)
@@ -570,7 +717,7 @@ async function mobileSuite(browser) {
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
     }
   })
-  check('rotating to landscape while playing switches to the 16:9 layout with powerbar and АПГРЕЙД inside the viewport', !land.gate && !land.needs && land.state === 'playing' && land.W === 1280 && !land.compact && land.screen.w >= 380 && land.screen.h >= 210 && Math.abs(land.screen.w / land.screen.h - 16 / 9) < 0.06 && land.screenFits && land.chromeFits && land.slots.length === 6 && land.slots.every((s) => s.w >= 45 && s.h >= 26) && topOk(land.top, 844) && !land.overflow, land)
+  check('rotating to landscape keeps the game full-screen with powerbar and АПГРЕЙД inside the viewport', !land.gate && !land.needs && land.state === 'playing' && land.W === Math.round(720 * 844 / 390) && !land.compact && land.screen.w >= 844 - 1 && land.screen.h >= 390 - 1 && land.screenFits && land.chromeFits && land.slots.length === 6 && land.slots.every((s) => s.w >= 45 && s.h >= 26) && topOk(land.top, 844) && !land.overflow, land)
   await page.screenshot({ path: join(SHOTS, 'mobile-landscape-play.png') })
 
   // Touch drag in landscape still works.
@@ -622,11 +769,11 @@ async function mobileSuite(browser) {
         gate: !!document.getElementById('rotateGate'), state: window.__kosmoGame.state,
         screen: sc, powerbar: pb, upgrade: up, slots,
         fits: inside(sc) && inside(pb) && inside(up) && up.r <= sc.r + 1 && pb.r <= sc.r + 1 && pb.l >= sc.l - 1,
-        aspectOk: sc.w / sc.h > 1.5 && sc.w / sc.h < 2.1,
+        fullScreen: sc.l >= -1 && sc.t >= -1 && sc.r >= innerWidth - 1 && sc.b >= innerHeight - 1 && parseFloat(getComputedStyle(document.getElementById('screen')).borderTopWidth) === 0,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       }
     })
-    check(`landscape mobile ${w}x${h}: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping`, !m.gate && m.state === 'playing' && m.fits && m.aspectOk && m.slots.length === 6 && m.slots.every((s) => s.w >= 42 && s.h >= 26) && !m.overflow, m)
+    check(`landscape mobile ${w}x${h}: full-screen canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping`, !m.gate && m.state === 'playing' && m.fullScreen && m.fits && m.slots.length === 6 && m.slots.every((s) => s.w >= 42 && s.h >= 26) && !m.overflow, m)
     if (w === 844) await p.screenshot({ path: join(SHOTS, 'mobile-landscape-short.png') })
     await c.close()
   }
@@ -635,6 +782,7 @@ async function mobileSuite(browser) {
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   await desktopSuite(browser)
+  await settingsSuite(browser)
   await embedSuite(browser)
   await mobileSuite(browser)
 } finally {

@@ -329,6 +329,140 @@ async function desktopSuite(browser) {
   await page.close()
 }
 
+async function settingsSuite(browser) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  watch(page, 'settings')
+  await openGame(page)
+  await page.waitForTimeout(200)
+
+  const shell = await page.evaluate(() => {
+    const sc = document.getElementById('screen'), r = sc.getBoundingClientRect(), cs = getComputedStyle(sc)
+    return {
+      full: Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1,
+      border: parseFloat(cs.borderTopWidth), radius: parseFloat(cs.borderTopLeftRadius),
+      bgVar: getComputedStyle(document.documentElement).getPropertyValue('--app-bg').trim(),
+      title: document.querySelector('.ov-title')?.textContent || '',
+      actions: [...document.querySelectorAll('#overlay [data-action]')].map((b) => b.dataset.action),
+      badge: document.querySelector('.app-badge')?.textContent || '',
+      pill: document.querySelector('.app-diff-pill')?.textContent || '',
+      menuWidth: Math.round(document.querySelector('.ov-card.app-menu')?.getBoundingClientRect().width || 0),
+      difficulty: window.__vitalyGame.difficulty, fx: window.__vitalyGame.fx,
+    }
+  })
+  check('app shell fills the whole desktop viewport with no frame, dark theme and menu controls', shell.full && shell.border === 0 && shell.radius === 0 && shell.bgVar === '#070a13' && /Багмен/.test(shell.title) && /аркада/.test(shell.badge) && /Обычная/.test(shell.pill) && shell.actions.includes('start') && shell.actions.includes('settings') && shell.actions.includes('help') && shell.menuWidth >= 740 && shell.difficulty === 'normal' && shell.fx === true, shell)
+
+  await page.locator('[data-action="settings"]').click()
+  await page.waitForTimeout(150)
+  const openSettings = await page.evaluate(() => ({
+    screen: window.__vitalyGame.overlayScreen,
+    title: document.querySelector('.app-panel__title')?.textContent || '',
+    segs: [...document.querySelectorAll('.seg-btn b')].map((b) => b.textContent),
+    switches: document.querySelectorAll('.switch').length,
+    active: document.querySelector('.seg-btn.is-on b')?.textContent,
+    fxOn: document.querySelector('[data-action="toggle-fx"]')?.getAttribute('aria-pressed'),
+  }))
+  check('menu «Настройки» opens the settings panel with three difficulty presets and sound/fx toggles', openSettings.screen === 'settings' && /Настрой/.test(openSettings.title) && openSettings.segs.join(',') === 'Лёгкая,Обычная,Сложная' && openSettings.switches === 2 && openSettings.active === 'Обычная' && openSettings.fxOn === 'true', openSettings)
+
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(120)
+  check('Escape backs out of settings to the main menu', await page.evaluate(() => window.__vitalyGame.overlayScreen === 'menu' && !!document.querySelector('.ov-card.app-menu')))
+
+  await page.locator('[data-action="help"]').click()
+  await page.waitForTimeout(120)
+  const help = await page.evaluate(() => ({ screen: window.__vitalyGame.overlayScreen, title: document.querySelector('.app-panel__title')?.textContent || '', cards: document.querySelectorAll('.help-card').length }))
+  check('menu «Как играть» opens the rules panel', help.screen === 'help' && /Правила/.test(help.title) && help.cards === 4, help)
+  await page.locator('[data-action="back-panel"]').click()
+  await page.waitForTimeout(120)
+  check('rules panel returns to the main menu', await page.evaluate(() => window.__vitalyGame.overlayScreen === 'menu' && !!document.querySelector('.ov-card.app-menu')))
+
+  await page.locator('[data-action="settings"]').click()
+  await page.waitForTimeout(120)
+  await page.locator('[data-action="set-diff"][data-diff="hard"]').click()
+  await page.waitForTimeout(100)
+  const hard = await page.evaluate(() => {
+    const g = window.__vitalyGame
+    return {
+      difficulty: g.difficulty, run: g.runDifficulty, tuning: g.tuning,
+      active: document.querySelector('.seg-btn.is-on b')?.textContent,
+      stored: JSON.parse(localStorage.getItem('vitalyPacmanSettings') || '{}'),
+    }
+  })
+  check('choosing «Сложная» saves the preset and keeps the current run tuning until the next game', hard.difficulty === 'hard' && hard.run === 'normal' && hard.tuning.lives === 3 && hard.active === 'Сложная' && hard.stored.difficulty === 'hard', hard)
+
+  await page.locator('[data-action="toggle-fx"]').click()
+  await page.waitForTimeout(80)
+  const fxOff = await page.evaluate(() => ({
+    fx: window.__vitalyGame.fx,
+    pressed: document.querySelector('[data-action="toggle-fx"]')?.getAttribute('aria-pressed'),
+    label: document.querySelector('[data-action="toggle-fx"] b')?.textContent,
+    stored: JSON.parse(localStorage.getItem('vitalyPacmanSettings') || '{}'),
+  }))
+  check('effects toggle turns fx off and persists', fxOff.fx === false && fxOff.pressed === 'false' && fxOff.label === 'выкл' && fxOff.stored.fx === false, fxOff)
+
+  await page.locator('[data-action="toggle-sound"]').click()
+  await page.waitForTimeout(80)
+  const sndOff = await page.evaluate(() => ({ pressed: document.getElementById('sound')?.getAttribute('aria-pressed'), muted: localStorage.getItem('vitalyPacmanMuted'), sw: document.querySelector('[data-action="toggle-sound"]')?.getAttribute('aria-pressed') }))
+  await page.locator('[data-action="toggle-sound"]').click()
+  await page.waitForTimeout(80)
+  const sndOn = await page.evaluate(() => ({ pressed: document.getElementById('sound')?.getAttribute('aria-pressed'), muted: localStorage.getItem('vitalyPacmanMuted') }))
+  check('sound toggle mutes and unmutes with persisted state', sndOff.pressed === 'false' && sndOff.muted === '1' && sndOff.sw === 'false' && sndOn.pressed === 'true' && sndOn.muted === '0', { sndOff, sndOn })
+
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForFunction(() => window.__vitalyGame && window.__vitalyGame.state === 'menu', null, { timeout: 8000 })
+  await page.waitForTimeout(150)
+  const persisted = await page.evaluate(() => ({ difficulty: window.__vitalyGame.difficulty, fx: window.__vitalyGame.fx, pill: document.querySelector('.app-diff-pill')?.textContent || '' }))
+  check('difficulty and fx persist across reload', persisted.difficulty === 'hard' && persisted.fx === false && /Сложная/.test(persisted.pill), persisted)
+
+  await page.locator('[data-action="start"]').click()
+  await page.waitForFunction(() => window.__vitalyGame.state === 'playing', null, { timeout: 6000 })
+  await page.evaluate(() => window.__vitalyGame.parkGhosts())
+  await page.waitForTimeout(120)
+  const hardRun = await page.evaluate(() => {
+    const g = window.__vitalyGame
+    return { state: g.state, lives: g.lives, run: g.runDifficulty, tuning: g.tuning, hudLives: document.querySelectorAll('#lives img').length }
+  })
+  check('starting after choosing «Сложная» runs with 2 lives and hard tuning', hardRun.state === 'playing' && hardRun.lives === 2 && hardRun.run === 'hard' && hardRun.hudLives === 2 && hardRun.tuning.lives === 2 && hardRun.tuning.ghost === 1.13 && Math.abs(hardRun.tuning.power - 0.78) < 0.001, hardRun)
+
+  const pt = await page.evaluate(() => window.__vitalyGame.levelInfo.powerTiles[0])
+  await page.evaluate((t) => { const g = window.__vitalyGame; g.parkGhosts(); g.setPower(0); g.teleport(t.x, t.y, 'left') }, pt)
+  await page.waitForFunction(() => window.__vitalyGame.power > 2, null, { timeout: 2000 })
+  await page.waitForTimeout(60)
+  const pelletOff = await page.evaluate(() => ({ power: window.__vitalyGame.power, particles: window.__vitalyGame.particleCount }))
+  check('fx off suppresses power-pellet burst particles while the effect still works', pelletOff.power > 0 && pelletOff.particles === 0, pelletOff)
+
+  await page.keyboard.press('KeyP')
+  await page.waitForTimeout(120)
+  await page.locator('[data-action="settings"]').click()
+  await page.waitForTimeout(100)
+  await page.locator('[data-action="set-diff"][data-diff="easy"]').click()
+  await page.waitForTimeout(100)
+  const pausedChange = await page.evaluate(() => ({
+    screen: window.__vitalyGame.overlayScreen, difficulty: window.__vitalyGame.difficulty, run: window.__vitalyGame.runDifficulty, liveLives: window.__vitalyGame.lives,
+    desc: document.querySelector('.setting-desc')?.textContent || '',
+  }))
+  check('in-game settings apply to the next run (hint shown, current run keeps hard lives)', pausedChange.screen === 'settings' && pausedChange.difficulty === 'easy' && pausedChange.run === 'hard' && pausedChange.liveLives === 2 && /следующей игры/.test(pausedChange.desc), pausedChange)
+  await page.locator('[data-action="toggle-fx"]').click()
+  await page.waitForTimeout(80)
+  await page.locator('[data-action="back-panel"]').click()
+  await page.waitForTimeout(120)
+  const backPause = await page.evaluate(() => ({ state: window.__vitalyGame.state, screen: window.__vitalyGame.overlayScreen, title: document.querySelector('.ov-title')?.textContent || '', resume: !!document.querySelector('[data-action="resume"]') }))
+  check('back from pause settings returns to the pause panel', backPause.state === 'paused' && backPause.screen === 'pause' && /Пауза/.test(backPause.title) && backPause.resume, backPause)
+  await page.locator('[data-action="pause-restart"]').click()
+  await page.waitForFunction(() => window.__vitalyGame.state === 'playing', null, { timeout: 6000 })
+  await page.evaluate(() => window.__vitalyGame.parkGhosts())
+  await page.waitForTimeout(120)
+  const easyRun = await page.evaluate(() => { const g = window.__vitalyGame; return { state: g.state, lives: g.lives, run: g.runDifficulty, fx: g.fx, tuning: g.tuning, hudLives: document.querySelectorAll('#lives img').length } })
+  check('restart locks the new easy preset and fx on into the next run', easyRun.state === 'playing' && easyRun.run === 'easy' && easyRun.lives === 4 && easyRun.hudLives === 4 && easyRun.fx === true && easyRun.tuning.lives === 4 && easyRun.tuning.ghost === 0.86 && Math.abs(easyRun.tuning.power - 1.3) < 0.001, easyRun)
+
+  const pt2 = await page.evaluate(() => window.__vitalyGame.levelInfo.powerTiles[0])
+  await page.evaluate((t) => { const g = window.__vitalyGame; g.parkGhosts(); g.setPower(0); g.teleport(t.x, t.y, 'left') }, pt2)
+  await page.waitForFunction(() => window.__vitalyGame.power > 2, null, { timeout: 2000 })
+  const pelletOn = await page.evaluate(() => ({ particles: window.__vitalyGame.particleCount, power: window.__vitalyGame.power }))
+  check('fx on spawns burst particles on the power pellet', pelletOn.power > 0 && pelletOn.particles > 0, pelletOn)
+  check('settings suite has zero console/page errors', errors.length === 0, errors.slice(0, 6))
+  await page.close()
+}
+
 async function mobileSuite(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
   const page = await ctx.newPage()
@@ -366,12 +500,13 @@ async function mobileSuite(browser) {
     const r = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, w: b.width, h: b.height } }
     const screen = r('#screen'), joy = r('.joystick__base')
     return {
-      state: window.__vitalyGame.state, screen, joy,
-      fits: screen.left >= 0 && screen.top >= 0 && screen.right <= innerWidth + 1 && screen.bottom <= innerHeight + 1 && joy.top >= screen.bottom - 1 && joy.bottom <= innerHeight + 1 && joy.left >= 0 && joy.right <= innerWidth + 1,
+      state: window.__vitalyGame.state, screen, joy, vw: innerWidth, vh: innerHeight,
+      fullScreen: screen.left >= -1 && screen.top >= -1 && screen.right >= innerWidth - 1 && screen.bottom >= innerHeight - 1 && screen.w >= innerWidth - 1 && screen.h >= innerHeight - 1,
+      fits: joy.left >= 0 && joy.right <= innerWidth + 1 && joy.top >= innerHeight * 0.6 && joy.bottom <= innerHeight + 1,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
     }
   })
-  check('mobile portrait: gameplay starts and board sits above the joystick inside the viewport', portraitPlay.state === 'playing' && portraitPlay.fits && !portraitPlay.overflow, portraitPlay)
+  check('mobile portrait: full-screen gameplay fills the viewport with the joystick docked inside the bottom edge', portraitPlay.state === 'playing' && portraitPlay.fullScreen && portraitPlay.fits && !portraitPlay.overflow, portraitPlay)
 
   // Joystick: drag right → right + knob follows; drag up → up; dead zone returns knob; release resets.
   const joyInfo = await page.evaluate(() => {
@@ -433,8 +568,8 @@ async function mobileSuite(browser) {
     }
   })
   check('mobile landscape: rotating keeps the game playing and nothing overflows', layout.state === 'playing' && layout.scrollW <= layout.vw, layout)
-  check('mobile landscape: board fits the screen and sits beside the joystick', layout.screen.left >= 0 && layout.screen.right <= layout.vw && layout.screen.top >= 0 && layout.screen.bottom <= layout.vh && layout.screen.h > layout.screen.w, layout.screen)
-  check('mobile landscape: joystick replaces the d-pad, right of the board, thumb-sized, back label hidden', layout.touch.display === 'flex' && !layout.overlap && layout.joy.left >= layout.screen.right - 1 && layout.joy.right <= layout.vw && layout.joy.bottom <= layout.vh && layout.joySize >= 100 && layout.joySize <= 150 && layout.iconBtn >= 32 && layout.backLabelHidden, { touch: layout.touch, joy: layout.joy, iconBtn: layout.iconBtn, backLabelHidden: layout.backLabelHidden })
+  check('mobile landscape: full-screen playfield fills the viewport edge to edge', layout.state === 'playing' && layout.screen.left >= -1 && layout.screen.top >= -1 && layout.screen.right >= layout.vw - 1 && layout.screen.bottom >= layout.vh - 1 && layout.screen.w >= layout.vw - 1 && layout.screen.h >= layout.vh - 1, layout.screen)
+  check('mobile landscape: joystick replaces the d-pad, sits on the right of the full-screen play area, thumb-sized, back label hidden', layout.touch.display === 'flex' && layout.joy.left > layout.vw * 0.55 && layout.joy.left >= 0 && layout.joy.right <= layout.vw + 1 && layout.joy.top >= 0 && layout.joy.bottom <= layout.vh + 1 && layout.joySize >= 100 && layout.joySize <= 150 && layout.iconBtn >= 32 && layout.backLabelHidden, { touch: layout.touch, joy: layout.joy, iconBtn: layout.iconBtn, backLabelHidden: layout.backLabelHidden })
   check('mobile landscape: cells stay readable on shared height', layout.tileCss >= 10.2, { tileCss: layout.tileCss })
 
   // Joystick in landscape: slide left → left + facing -1; release resets.
@@ -462,11 +597,11 @@ async function mobileSuite(browser) {
       state: window.__vitalyGame.state, gate: !!document.getElementById('rotateGate'), needs: !!window.__vitalyGame.needsRotate,
       screenFits: screen.left >= 0 && screen.top >= 0 && screen.right <= innerWidth + 1 && screen.bottom <= innerHeight + 1,
       joyFits: joy.left >= 0 && joy.right <= innerWidth + 1 && joy.top >= 0 && joy.bottom <= innerHeight + 1,
-      joyBelow: joy.top >= screen.bottom - 1,
+      joyBottom: joy.top >= innerHeight * 0.6,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
     }
   })
-  check('mobile: rotating back to portrait keeps playing in the portrait layout (no warning/pause)', back.state === 'playing' && !back.gate && !back.needs && back.screenFits && back.joyFits && back.joyBelow && !back.overflow, back)
+  check('mobile: rotating back to portrait keeps playing full-screen in the portrait layout (no warning/pause)', back.state === 'playing' && !back.gate && !back.needs && back.screenFits && back.joyFits && back.joyBottom && !back.overflow, back)
   await page.screenshot({ path: join(SHOTS, 'mobile-portrait-again.png') })
   await ctx.close()
 
@@ -479,31 +614,31 @@ async function mobileSuite(browser) {
     await p.waitForTimeout(220)
     const m = await p.evaluate(() => {
       const screen = document.getElementById('screen').getBoundingClientRect()
-      const board = document.getElementById('board').getBoundingClientRect()
       const joy = document.querySelector('.joystick__base').getBoundingClientRect()
       const card = document.querySelector('.ov-card').getBoundingClientRect()
-      const L = window.GameLevels
       const portrait = innerHeight > innerWidth
       const inside = (r) => r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1
       return {
         portrait,
-        tile: board.width / (L.COLS + 0.5),
-        screenFits: inside(screen),
+        cell: window.__vitalyGame.cellPx,
+        screen: { width: screen.width, height: screen.height },
+        full: inside(screen) && screen.width >= innerWidth - 1 && screen.height >= innerHeight - 1,
+        noFrame: parseFloat(getComputedStyle(document.getElementById('screen')).borderTopWidth) === 0,
         joyFits: inside(joy),
         joySize: joy.width,
-        noOverlap: portrait ? joy.top >= screen.bottom - 1 : (joy.left >= screen.right - 1 || screen.left >= joy.right - 1),
-        overlayFits: card.top >= screen.top - 1 && card.bottom <= screen.bottom + 1,
+        joyInside: inside(joy) && (portrait ? joy.top >= innerHeight * 0.6 : joy.left >= innerWidth * 0.5),
+        overlayFits: card.top >= -1 && card.bottom <= innerHeight + 1 && card.left >= -1 && card.right <= innerWidth + 1,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         gate: !!document.getElementById('rotateGate'),
       }
     })
-    check(`mobile ${w}x${h}: board, joystick and menu fit without rotating`, !m.gate && m.screenFits && m.joyFits && m.joySize >= 100 && m.noOverlap && m.overlayFits && !m.overflow && m.tile >= (m.portrait ? 11 : 10.2), m)
+    check(`mobile ${w}x${h}: full-screen board, joystick and menu fit without rotating`, !m.gate && m.full && m.noFrame && m.joyFits && m.joyInside && m.joySize >= 100 && m.overlayFits && !m.overflow && m.cell >= (m.portrait ? 11 : 10.2), m)
     await c.close()
   }
 }
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
-for (const [name, suite] of [['desktop', desktopSuite], ['mobile', mobileSuite]]) {
+for (const [name, suite] of [['desktop', desktopSuite], ['settings', settingsSuite], ['mobile', mobileSuite]]) {
   try {
     await suite(browser)
   } catch (err) {

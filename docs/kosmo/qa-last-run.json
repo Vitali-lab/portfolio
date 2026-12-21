@@ -1,13 +1,13 @@
 {
-  "when": "2026-12-18T12:33:39.326Z",
-  "total": 83,
+  "when": "2026-12-21T07:18:33.677Z",
+  "total": 102,
   "failed": 0,
   "results": [
     {
       "name": "initial video splash plays the preview clip with a big Skip button",
       "ok": true,
       "detail": {
-        "introCt0": 0,
+        "introCt0": 0.486173,
         "introState": {
           "active": true,
           "hidden": false,
@@ -18,7 +18,7 @@
           "vh": 720,
           "muted": true,
           "paused": false,
-          "ct": 0.300119,
+          "ct": 1.141562,
           "ready": 4,
           "skipVisible": true,
           "poster": "assets/intro-poster.jpg"
@@ -37,7 +37,7 @@
     {
       "name": "loads into the menu with the Космобаг title and ship hero (no VITO lore, no owner name, no extra chips/hints)",
       "ok": true,
-      "detail": "КОСМОБАГ\n\nЛЕГЕНДАРНЫЙ ШУТЕР В НОВОМ ИСПОЛНЕНИИ\n\nСадись за штурвал: впереди пять уровней, четыре неоновые сцены и три босса. Сбивай баги, собирай капсулы и прокачивай оружие как в G"
+      "detail": "5 УРОВНЕЙ · 4 СЦЕНЫ · 3 БОССА\nСложность:\nОбычная\nКосмобаг\n\nЛЕГЕНДАРНЫЙ ШУТЕР В НОВОМ ИСПОЛНЕНИИ\n\nСадись за штурвал: впереди пять уровней, четыре неоновые сцены и три босса. Сбивай "
     },
     {
       "name": "5 levels, 4 distinct scenes, 3 bosses are defined",
@@ -117,13 +117,13 @@
       ]
     },
     {
-      "name": "desktop uses the wide 1280×720 world in a large 16:9 canvas",
+      "name": "desktop plays in a full-screen wide world with no framed canvas",
       "ok": true,
       "detail": {
-        "W": 1280,
+        "W": 1152,
         "screen": [
-          1348,
-          758
+          1440,
+          900
         ]
       }
     },
@@ -173,7 +173,7 @@
           "y": 360
         },
         "p1": {
-          "x": 249.98000000000002,
+          "x": 250.00999999999993,
           "y": 360
         }
       }
@@ -183,12 +183,12 @@
       "ok": true,
       "detail": {
         "p1": {
-          "x": 249.98000000000002,
+          "x": 250.00999999999993,
           "y": 360
         },
         "p2": {
-          "x": 249.98000000000002,
-          "y": 430.01999999999987
+          "x": 250.00999999999993,
+          "y": 434.99999999999983
         }
       }
     },
@@ -197,12 +197,12 @@
       "ok": true,
       "detail": {
         "p2": {
-          "x": 249.98000000000002,
-          "y": 430.01999999999987
+          "x": 250.00999999999993,
+          "y": 434.99999999999983
         },
         "p3": {
-          "x": 249.98000000000002,
-          "y": 360
+          "x": 250.00999999999993,
+          "y": 365.0099999999997
         }
       }
     },
@@ -211,12 +211,12 @@
       "ok": true,
       "detail": {
         "p3": {
-          "x": 249.98000000000002,
-          "y": 360
+          "x": 250.00999999999993,
+          "y": 365.0099999999997
         },
         "p4": {
-          "x": 179.96000000000026,
-          "y": 360
+          "x": 175.01000000000002,
+          "y": 365.0099999999997
         }
       }
     },
@@ -226,11 +226,11 @@
       "detail": {
         "pL": {
           "x": 24,
-          "y": 360
+          "y": 365.0099999999997
         },
         "pU": {
           "x": 24,
-          "y": 86
+          "y": 95.00999999999982
         }
       }
     },
@@ -265,7 +265,6 @@
         "types": [
           "plasma",
           "plasma",
-          "plasma",
           "plasma"
         ]
       }
@@ -274,8 +273,8 @@
       "name": "destroying a carrier drops a capsule that drifts toward the ship",
       "ok": true,
       "detail": {
-        "enemies": 3,
-        "shots": 4,
+        "enemies": 2,
+        "shots": 3,
         "ebullets": 0,
         "capsules": 1,
         "fx": 37,
@@ -353,8 +352,8 @@
       "name": "Speed Up at max grants bonus points instead",
       "ok": true,
       "detail": {
-        "before": 1205,
-        "after": 1805
+        "before": 1210,
+        "after": 1810
       }
     },
     {
@@ -427,8 +426,6 @@
       "name": "each Option drone fires its own laser volley",
       "ok": true,
       "detail": [
-        "double",
-        "double",
         "laser",
         "laser",
         "laser",
@@ -505,7 +502,7 @@
             "reverse": false
           }
         ],
-        "score": 2935,
+        "score": 3040,
         "best": 0,
         "lives": 3,
         "power": 0,
@@ -521,19 +518,19 @@
           "x": 300,
           "y": 300,
           "alive": true,
-          "invuln": 0.9999999999999999,
+          "invuln": 0.9999999999999997,
           "respawnT": 0,
           "trail": 44
         },
         "boss": null,
         "stagePhase": "scroll",
-        "elapsed": 11.432799999999991,
+        "elapsed": 10.933,
         "counts": {
-          "enemies": 3,
+          "enemies": 2,
           "shots": 2,
-          "ebullets": 3,
+          "ebullets": 0,
           "capsules": 1,
-          "fx": 65,
+          "fx": 57,
           "options": 4
         },
         "shotTypes": [
@@ -541,7 +538,7 @@
           "missile"
         ],
         "bannerTitle": "ДАТА-ВУЛКАН",
-        "W": 1280,
+        "W": 1152,
         "compact": false,
         "music": "volcano",
         "audioEnabled": true,
@@ -566,7 +563,7 @@
           "y": 300,
           "alive": false,
           "invuln": 0,
-          "respawnT": 1.15,
+          "respawnT": 1.1666000000000003,
           "trail": 44
         }
       }
@@ -583,7 +580,7 @@
         "x": 170,
         "y": 360,
         "alive": true,
-        "invuln": 2.2667000000000015,
+        "invuln": 2.250000000000001,
         "respawnT": 0,
         "trail": 11
       }
@@ -600,8 +597,8 @@
       "name": "best score is saved to localStorage and shown in game over",
       "ok": true,
       "detail": {
-        "best": 2935,
-        "score": 2935
+        "best": 3040,
+        "score": 3040
       }
     },
     {
@@ -625,8 +622,8 @@
       "name": "game is frozen while paused (elapsed and position unchanged)",
       "ok": true,
       "detail": {
-        "elapsedBefore": 0.5000999999999985,
-        "now": 0.516699999999997,
+        "elapsedBefore": 0.4999000000000014,
+        "now": 0.5167000000000007,
         "pBefore": {
           "x": 170,
           "y": 360
@@ -682,7 +679,7 @@
           "name": "ЯДРО",
           "state": "active",
           "phase": 0,
-          "x": 1085,
+          "x": 957,
           "y": 345,
           "w": 331.2,
           "h": 259.2,
@@ -701,8 +698,8 @@
         "name": "ЯДРО",
         "state": "active",
         "phase": 0,
-        "x": 1085,
-        "y": 411.8733435918151,
+        "x": 957,
+        "y": 413.7184718762977,
         "w": 331.2,
         "h": 259.2,
         "hp": 62,
@@ -773,7 +770,7 @@
           "hp": 39,
           "maxHp": 40,
           "alive": true,
-          "fireCd": 1.1666999999999963
+          "fireCd": 0.10000000000000028
         }
       }
     },
@@ -791,7 +788,7 @@
           "hp": 0,
           "maxHp": 40,
           "alive": false,
-          "fireCd": 1.0000999999999975
+          "fireCd": 1.8667000000000042
         }
       }
     },
@@ -812,9 +809,11 @@
       "ok": true,
       "detail": {
         "type": "bug",
-        "x": 49.984500000000224,
-        "y": 270.45388955848506,
-        "carrier": false
+        "x": 49.98449999999911,
+        "y": 280.82207346642826,
+        "carrier": false,
+        "hp": 2,
+        "maxHp": 2
       }
     },
     {
@@ -842,7 +841,7 @@
       "name": "real player shots damage Null Brain weak point",
       "ok": true,
       "detail": {
-        "hp": 184
+        "hp": 183
       }
     },
     {
@@ -850,7 +849,7 @@
       "ok": true,
       "detail": {
         "phase": 2,
-        "hp": 122,
+        "hp": 113,
         "orbs": [
           {
             "angle": 0.04749999999999999,
@@ -898,8 +897,8 @@
       "name": "victory updates the saved best score",
       "ok": true,
       "detail": {
-        "best": 20535,
-        "bestNow": 20535
+        "best": 20495,
+        "bestNow": 20495
       }
     },
     {
@@ -913,13 +912,250 @@
       "detail": []
     },
     {
+      "name": "app shell fills the whole desktop viewport with no frame, dark cosmic theme and menu controls",
+      "ok": true,
+      "detail": {
+        "full": true,
+        "border": 0,
+        "radius": 0,
+        "bgVar": "#050712",
+        "title": "Космобаг",
+        "badge": "5 уровней · 4 сцены · 3 босса",
+        "pill": "Сложность: Обычная",
+        "actions": [
+          "start",
+          "settings",
+          "help"
+        ],
+        "powerbarInMenu": true,
+        "difficulty": "normal",
+        "fx": true
+      }
+    },
+    {
+      "name": "menu «Настройки» opens settings with three difficulty presets, sound/fx toggles and hides the powerbar",
+      "ok": true,
+      "detail": {
+        "kind": "menu-settings",
+        "title": "Настройки",
+        "segs": [
+          "Лёгкая",
+          "Обычная",
+          "Сложная"
+        ],
+        "switches": 2,
+        "active": "Обычная",
+        "fxOn": "true",
+        "powerbarHidden": true
+      }
+    },
+    {
+      "name": "Escape returns from settings to the main menu and restores the menu powerbar",
+      "ok": true,
+      "detail": {
+        "kind": "menu",
+        "title": "Космобаг",
+        "powerbarInMenu": true,
+        "hidden": false
+      }
+    },
+    {
+      "name": "menu «Как играть» opens the rules panel",
+      "ok": true,
+      "detail": {
+        "kind": "menu-help",
+        "title": "Правила полёта",
+        "cards": 4
+      }
+    },
+    {
+      "name": "rules panel returns to the main menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "choosing «Сложная» saves the preset and keeps the current run tuning until the next game",
+      "ok": true,
+      "detail": {
+        "difficulty": "hard",
+        "run": "normal",
+        "tuning": {
+          "lives": 3,
+          "bulletSpeed": 1,
+          "bossHp": 1,
+          "enemyBonus": 0
+        },
+        "active": "Сложная",
+        "stored": {
+          "difficulty": "hard",
+          "fx": true
+        }
+      }
+    },
+    {
+      "name": "effects toggle turns fx off and persists",
+      "ok": true,
+      "detail": {
+        "fx": false,
+        "pressed": "false",
+        "label": "выкл",
+        "stored": {
+          "difficulty": "hard",
+          "fx": false
+        }
+      }
+    },
+    {
+      "name": "sound toggle mutes and unmutes with persisted state",
+      "ok": true,
+      "detail": {
+        "sndOff": {
+          "pressed": "false",
+          "enabled": false,
+          "stored": "0"
+        },
+        "sndOn": {
+          "pressed": "true",
+          "enabled": true,
+          "stored": "1"
+        }
+      }
+    },
+    {
+      "name": "difficulty and fx persist across reload",
+      "ok": true,
+      "detail": {
+        "difficulty": "hard",
+        "fx": false,
+        "pill": "Сложность: Сложная"
+      }
+    },
+    {
+      "name": "starting after choosing «Сложная» runs with 2 lives and hard tuning",
+      "ok": true,
+      "detail": {
+        "state": "playing",
+        "lives": 2,
+        "run": "hard",
+        "tuning": {
+          "lives": 2,
+          "bulletSpeed": 1.16,
+          "bossHp": 1.18,
+          "enemyBonus": 1
+        },
+        "hudLives": 2
+      }
+    },
+    {
+      "name": "hard difficulty gives regular enemies +1 HP",
+      "ok": true,
+      "detail": {
+        "type": "bug",
+        "x": 1210.4999999999995,
+        "y": 269.468788523089,
+        "carrier": false,
+        "hp": 2,
+        "maxHp": 2
+      }
+    },
+    {
+      "name": "hard difficulty scales boss HP (Core armour 40 / core 73)",
+      "ok": true,
+      "detail": {
+        "type": "core",
+        "armor": 40,
+        "coreHp": 73
+      }
+    },
+    {
+      "name": "fx off suppresses collision shake and flash while the hit still registers",
+      "ok": true,
+      "detail": {
+        "shake": 0,
+        "flash": 0,
+        "hits": 1
+      }
+    },
+    {
+      "name": "P pauses the hard run and shows the pause panel",
+      "ok": true,
+      "detail": {
+        "state": "paused",
+        "kind": "pause",
+        "title": "Передышка"
+      }
+    },
+    {
+      "name": "pause settings hide the powerbar and apply to the next run with an explicit hint",
+      "ok": true,
+      "detail": {
+        "pauseSet": {
+          "kind": "pause-settings",
+          "powerbarHidden": true
+        },
+        "pausedChange": {
+          "kind": "pause-settings",
+          "difficulty": "easy",
+          "run": "hard",
+          "tuning": {
+            "lives": 2,
+            "bulletSpeed": 1.16,
+            "bossHp": 1.18,
+            "enemyBonus": 1
+          },
+          "desc": "4 жизни, вражеские пули медленнее, боссы слабее. Применится со следующей игры."
+        }
+      }
+    },
+    {
+      "name": "back from pause settings returns to the pause panel",
+      "ok": true,
+      "detail": {
+        "state": "paused",
+        "kind": "pause",
+        "title": "Передышка",
+        "resume": true
+      }
+    },
+    {
+      "name": "restart locks the new easy preset and fx on into the next run",
+      "ok": true,
+      "detail": {
+        "state": "playing",
+        "lives": 4,
+        "run": "easy",
+        "fx": true,
+        "tuning": {
+          "lives": 4,
+          "bulletSpeed": 0.84,
+          "bossHp": 0.8,
+          "enemyBonus": -1
+        },
+        "hudLives": 4
+      }
+    },
+    {
+      "name": "fx on produces collision flash/shake",
+      "ok": true,
+      "detail": {
+        "shake": 11.53160000000001,
+        "flash": 0.3899200000000005,
+        "hits": 1
+      }
+    },
+    {
+      "name": "settings suite has zero console/page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
       "name": "embed mode marks html.is-embed and loads the game menu",
       "ok": true,
       "detail": {
         "embedClass": true,
         "backLabel": "Вернуться в меню",
         "state": "menu",
-        "W": 1280,
+        "W": 1131,
         "title": "Космобаг"
       }
     },
@@ -933,30 +1169,31 @@
       ]
     },
     {
-      "name": "portrait mobile: menu is playable without rotating (no gate), screen and Start button fit",
+      "name": "portrait mobile: full-screen menu is playable without rotating (no gate), Start button fits",
       "ok": true,
       "detail": {
         "gate": false,
         "needs": false,
         "state": "menu",
-        "W": 390,
+        "W": 333,
         "screen": {
-          "l": 8,
-          "t": 48,
-          "r": 382,
-          "b": 837,
-          "w": 374,
-          "h": 789
+          "l": 0,
+          "t": 0,
+          "r": 390,
+          "b": 844,
+          "w": 390,
+          "h": 844
         },
         "start": {
-          "l": 127.578125,
-          "t": 373.984375,
-          "r": 262.40625,
-          "b": 417.984375,
-          "w": 134.828125,
-          "h": 44
+          "l": 25,
+          "t": 382.5,
+          "r": 365,
+          "b": 428.5,
+          "w": 340,
+          "h": 46
         },
         "screenFits": true,
+        "fullScreen": true,
         "startOk": true,
         "overlayFits": true,
         "overflow": false
@@ -968,87 +1205,87 @@
       "detail": {
         "state": "playing",
         "touch": true,
-        "W": 390,
+        "W": 333,
         "screen": {
-          "l": 8,
-          "t": 48,
-          "r": 382,
-          "b": 773,
-          "w": 374,
-          "h": 725
+          "l": 0,
+          "t": 0,
+          "r": 390,
+          "b": 844,
+          "w": 390,
+          "h": 844
         },
         "powerbar": {
           "l": 8,
-          "t": 779,
+          "t": 778,
           "r": 382,
-          "b": 837,
+          "b": 838,
           "w": 374,
-          "h": 58
+          "h": 60
         },
         "upgrade": {
-          "l": 243,
-          "t": 708,
-          "r": 371,
-          "b": 762,
+          "l": 252,
+          "t": 712,
+          "r": 380,
+          "b": 766,
           "w": 128,
           "h": 54
         },
         "upgradeDisplay": "flex",
         "slots": [
           {
-            "w": 59,
-            "h": 58
+            "w": 57.328125,
+            "h": 50
           },
           {
-            "w": 59,
-            "h": 58
+            "w": 57.328125,
+            "h": 50
           },
           {
-            "w": 59,
-            "h": 58
+            "w": 57.328125,
+            "h": 50
           },
           {
-            "w": 59,
-            "h": 58
+            "w": 57.34375,
+            "h": 50
           },
           {
-            "w": 59,
-            "h": 58
+            "w": 57.328125,
+            "h": 50
           },
           {
-            "w": 59,
-            "h": 58
+            "w": 57.328125,
+            "h": 50
           }
         ],
         "top": [
           {
             "x": 8,
-            "y": 7,
-            "width": 71,
+            "y": 8.390625,
+            "width": 76,
             "height": 34,
-            "top": 7,
-            "right": 79,
-            "bottom": 41,
+            "top": 8.390625,
+            "right": 84,
+            "bottom": 42.390625,
             "left": 8
           },
           {
-            "x": 162.59375,
-            "y": 11.59375,
-            "width": 140.40625,
-            "height": 24.796875,
-            "top": 11.59375,
+            "x": 141.90625,
+            "y": 8,
+            "width": 161.09375,
+            "height": 34.796875,
+            "top": 8,
             "right": 303,
-            "bottom": 36.390625,
-            "left": 162.59375
+            "bottom": 42.796875,
+            "left": 141.90625
           },
           {
             "x": 309,
-            "y": 7,
+            "y": 8.390625,
             "width": 73,
             "height": 34,
-            "top": 7,
+            "top": 8.390625,
             "right": 382,
-            "bottom": 41,
+            "bottom": 42.390625,
             "left": 309
           }
         ],
@@ -1061,19 +1298,19 @@
       "ok": true,
       "detail": {
         "p0": {
-          "x": 82,
+          "x": 60,
           "y": 360
         },
         "now": {
-          "x": 210,
+          "x": 188,
           "y": 248
         },
         "counts": {
           "enemies": 2,
-          "shots": 2,
+          "shots": 1,
           "ebullets": 0,
           "capsules": 0,
-          "fx": 0,
+          "fx": 29,
           "options": 0
         }
       }
@@ -1115,94 +1352,94 @@
       }
     },
     {
-      "name": "rotating to landscape while playing switches to the 16:9 layout with powerbar and АПГРЕЙД inside the viewport",
+      "name": "rotating to landscape keeps the game full-screen with powerbar and АПГРЕЙД inside the viewport",
       "ok": true,
       "detail": {
         "gate": false,
         "needs": false,
         "state": "playing",
-        "W": 1280,
+        "W": 1558,
         "compact": false,
         "screen": {
-          "l": 149,
-          "t": 38,
-          "r": 695,
-          "b": 345,
-          "w": 546,
-          "h": 307
+          "l": 0,
+          "t": 0,
+          "r": 844,
+          "b": 390,
+          "w": 844,
+          "h": 390
         },
         "powerbar": {
-          "l": 149,
-          "t": 348,
-          "r": 695,
-          "b": 386,
-          "w": 546,
-          "h": 38
+          "l": 33.765625,
+          "t": 337,
+          "r": 810.234375,
+          "b": 385,
+          "w": 776.46875,
+          "h": 48
         },
         "upgrade": {
-          "l": 576.703125,
-          "t": 296,
-          "r": 688,
-          "b": 338,
+          "l": 726.703125,
+          "t": 294,
+          "r": 838,
+          "b": 336,
           "w": 111.296875,
           "h": 42
         },
         "slots": [
           {
-            "w": 87.828125,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 87.828125,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 87.84375,
-            "h": 34
+            "w": 124.421875,
+            "h": 38
           },
           {
-            "w": 87.828125,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 87.828125,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 87.84375,
-            "h": 34
+            "w": 124.421875,
+            "h": 38
           }
         ],
         "top": [
           {
-            "x": 8,
-            "y": 4,
-            "width": 189.984375,
+            "x": 16,
+            "y": 9.390625,
+            "width": 190.421875,
             "height": 30,
-            "top": 4,
-            "right": 197.984375,
-            "bottom": 34,
-            "left": 8
+            "top": 9.390625,
+            "right": 206.421875,
+            "bottom": 39.390625,
+            "left": 16
           },
           {
-            "x": 521.140625,
-            "y": 3.59375,
-            "width": 234.859375,
-            "height": 30.796875,
-            "top": 3.59375,
-            "right": 756,
-            "bottom": 34.390625,
-            "left": 521.140625
+            "x": 507.90625,
+            "y": 5,
+            "width": 240.09375,
+            "height": 38.796875,
+            "top": 5,
+            "right": 748,
+            "bottom": 43.796875,
+            "left": 507.90625
           },
           {
-            "x": 764,
-            "y": 3,
+            "x": 756,
+            "y": 8.390625,
             "width": 72,
             "height": 32,
-            "top": 3,
-            "right": 836,
-            "bottom": 35,
-            "left": 764
+            "top": 8.390625,
+            "right": 828,
+            "bottom": 40.390625,
+            "left": 756
           }
         ],
         "screenFits": true,
@@ -1215,12 +1452,12 @@
       "ok": true,
       "detail": {
         "pl0": {
-          "x": 788,
-          "y": 222
+          "x": 1055,
+          "y": 215
         },
         "now": {
-          "x": 922,
-          "y": 104
+          "x": 1189,
+          "y": 97
         }
       }
     },
@@ -1232,20 +1469,20 @@
         "needs": false,
         "state": "playing",
         "screen": {
-          "l": 8,
-          "t": 48,
-          "r": 382,
-          "b": 773,
-          "w": 374,
-          "h": 725
+          "l": 0,
+          "t": 0,
+          "r": 390,
+          "b": 844,
+          "w": 390,
+          "h": 844
         },
         "powerbar": {
           "l": 8,
-          "t": 779,
+          "t": 778,
           "r": 382,
-          "b": 837,
+          "b": 838,
           "w": 374,
-          "h": 58
+          "h": 60
         },
         "fits": true,
         "overflow": false
@@ -1257,185 +1494,185 @@
       "detail": []
     },
     {
-      "name": "landscape mobile 844x330: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
+      "name": "landscape mobile 844x330: full-screen canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
       "ok": true,
       "detail": {
         "gate": false,
         "state": "playing",
         "screen": {
-          "l": 202.5,
-          "t": 38.03125,
-          "r": 641.5,
-          "b": 284.96875,
-          "w": 439,
-          "h": 246.9375
+          "l": 0,
+          "t": 0,
+          "r": 844,
+          "b": 330,
+          "w": 844,
+          "h": 330
         },
         "powerbar": {
-          "l": 202.5,
-          "t": 287.96875,
-          "r": 641.5,
-          "b": 325.96875,
-          "w": 439,
-          "h": 38
+          "l": 33.765625,
+          "t": 277,
+          "r": 810.234375,
+          "b": 325,
+          "w": 776.46875,
+          "h": 48
         },
         "upgrade": {
-          "l": 523.203125,
-          "t": 235.96875,
-          "r": 634.5,
-          "b": 277.96875,
+          "l": 726.703125,
+          "t": 234,
+          "r": 838,
+          "b": 276,
           "w": 111.296875,
           "h": 42
         },
         "slots": [
           {
-            "w": 70,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 70,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 70,
-            "h": 34
+            "w": 124.421875,
+            "h": 38
           },
           {
-            "w": 70,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 70,
-            "h": 34
+            "w": 124.40625,
+            "h": 38
           },
           {
-            "w": 70,
-            "h": 34
+            "w": 124.421875,
+            "h": 38
           }
         ],
         "fits": true,
-        "aspectOk": true,
+        "fullScreen": true,
         "overflow": false
       }
     },
     {
-      "name": "landscape mobile 740x360: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
+      "name": "landscape mobile 740x360: full-screen canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
       "ok": true,
       "detail": {
         "gate": false,
         "state": "playing",
         "screen": {
-          "l": 124,
-          "t": 38.125,
-          "r": 616,
-          "b": 314.875,
-          "w": 492,
-          "h": 276.75
+          "l": 0,
+          "t": 0,
+          "r": 740,
+          "b": 360,
+          "w": 740,
+          "h": 360
         },
         "powerbar": {
-          "l": 124,
-          "t": 317.875,
-          "r": 616,
-          "b": 355.875,
-          "w": 492,
-          "h": 38
+          "l": 29.6015625,
+          "t": 307,
+          "r": 710.3984375,
+          "b": 355,
+          "w": 680.796875,
+          "h": 48
         },
         "upgrade": {
-          "l": 497.703125,
-          "t": 265.875,
-          "r": 609,
-          "b": 307.875,
+          "l": 622.703125,
+          "t": 264,
+          "r": 734,
+          "b": 306,
           "w": 111.296875,
           "h": 42
         },
         "slots": [
           {
-            "w": 78.828125,
-            "h": 34
+            "w": 108.453125,
+            "h": 38
           },
           {
-            "w": 78.828125,
-            "h": 34
+            "w": 108.46875,
+            "h": 38
           },
           {
-            "w": 78.84375,
-            "h": 34
+            "w": 108.46875,
+            "h": 38
           },
           {
-            "w": 78.828125,
-            "h": 34
+            "w": 108.46875,
+            "h": 38
           },
           {
-            "w": 78.828125,
-            "h": 34
+            "w": 108.46875,
+            "h": 38
           },
           {
-            "w": 78.84375,
-            "h": 34
+            "w": 108.46875,
+            "h": 38
           }
         ],
         "fits": true,
-        "aspectOk": true,
+        "fullScreen": true,
         "overflow": false
       }
     },
     {
-      "name": "landscape mobile 667x375: canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
+      "name": "landscape mobile 667x375: full-screen canvas, 6 upgrade slots and АПГРЕЙД all fit without clipping",
       "ok": true,
       "detail": {
         "gate": false,
         "state": "playing",
         "screen": {
-          "l": 74,
-          "t": 38.03125,
-          "r": 593,
-          "b": 329.96875,
-          "w": 519,
-          "h": 291.9375
+          "l": 0,
+          "t": 0,
+          "r": 667,
+          "b": 375,
+          "w": 667,
+          "h": 375
         },
         "powerbar": {
-          "l": 74,
-          "t": 332.96875,
-          "r": 593,
-          "b": 370.96875,
-          "w": 519,
-          "h": 38
+          "l": 26.6875,
+          "t": 322,
+          "r": 640.3125,
+          "b": 370,
+          "w": 613.625,
+          "h": 48
         },
         "upgrade": {
-          "l": 474.703125,
-          "t": 280.96875,
-          "r": 586,
-          "b": 322.96875,
+          "l": 549.703125,
+          "t": 279,
+          "r": 661,
+          "b": 321,
           "w": 111.296875,
           "h": 42
         },
         "slots": [
           {
-            "w": 83.328125,
-            "h": 34
+            "w": 97.265625,
+            "h": 38
           },
           {
-            "w": 83.328125,
-            "h": 34
+            "w": 97.265625,
+            "h": 38
           },
           {
-            "w": 83.34375,
-            "h": 34
+            "w": 97.28125,
+            "h": 38
           },
           {
-            "w": 83.328125,
-            "h": 34
+            "w": 97.265625,
+            "h": 38
           },
           {
-            "w": 83.328125,
-            "h": 34
+            "w": 97.265625,
+            "h": 38
           },
           {
-            "w": 83.34375,
-            "h": 34
+            "w": 97.28125,
+            "h": 38
           }
         ],
         "fits": true,
-        "aspectOk": true,
+        "fullScreen": true,
         "overflow": false
       }
     }

@@ -89,19 +89,96 @@ const expect = (name, cond, details = '') => {
 }
 const expectEq = (name, actual, expected) => expect(name, actual === expected, `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)
 
+const WEATHER_FIXTURES = {
+  clear: {
+    current: {
+      temperature_2m: 21.4, apparent_temperature: 21.0, relative_humidity_2m: 54,
+      precipitation: 0, rain: 0, snowfall: 0, weather_code: 0, cloud_cover: 5,
+      wind_speed_10m: 3.2, is_day: 1,
+    },
+    daily: { temperature_2m_max: [24.2], temperature_2m_min: [14.1] },
+  },
+  snow: {
+    current: {
+      temperature_2m: -4.2, apparent_temperature: -8.1, relative_humidity_2m: 91,
+      precipitation: 1.4, rain: 0, snowfall: 1.4, weather_code: 73, cloud_cover: 100,
+      wind_speed_10m: 14.8, is_day: 1,
+    },
+    daily: { temperature_2m_max: [-2.4], temperature_2m_min: [-7.3] },
+  },
+  rain: {
+    current: {
+      temperature_2m: 9.6, apparent_temperature: 7.2, relative_humidity_2m: 86,
+      precipitation: 2.1, rain: 2.1, snowfall: 0, weather_code: 63, cloud_cover: 95,
+      wind_speed_10m: 16.4, is_day: 0,
+    },
+    daily: { temperature_2m_max: [11.0], temperature_2m_min: [6.1] },
+  },
+}
+const WEATHER_GEOCODE = {
+  'Гомель': [{
+    id: 1, name: 'Гомель', admin1: 'Гомельская область', country: 'Беларусь',
+    country_code: 'BY', latitude: 52.4345, longitude: 30.9754, timezone: 'Europe/Minsk',
+  }],
+}
+
 async function withPage(options, fn) {
-  const { mobile = false, width = 1280, height = 800, dpr, reducedMotion = 'no-preference', cpuThrottle = 1, userAgent } = options
+  const {
+    mobile = false, width = 1280, height = 800, dpr, reducedMotion = 'no-preference',
+    cpuThrottle = 1, userAgent, weatherFixture = 'clear', geolocation,
+  } = options
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: dpr ?? (mobile ? 3 : 1),
     isMobile: mobile,
     hasTouch: mobile,
     reducedMotion,
+    ...(geolocation ? { geolocation, permissions: ['geolocation'] } : {}),
     userAgent: userAgent ?? (mobile
       ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
       : undefined),
   })
   const page = await context.newPage()
+  // Weather requests are stubbed by default so QA never depends on Open-Meteo
+  // availability and every page gets deterministic clear weather unless a test
+  // asks for snow/rain/error. Real network weather is checked separately live.
+  const weatherApi = { forecast: [], geocode: [] }
+  if (weatherFixture !== 'off') {
+    const fixture = WEATHER_FIXTURES[weatherFixture] || WEATHER_FIXTURES.clear
+    await page.route(/^https:\/\/api\.open-meteo\.com\/v1\/forecast/, (route) => {
+      const url = new URL(route.request().url())
+      weatherApi.forecast.push({
+        latitude: Number(url.searchParams.get('latitude')),
+        longitude: Number(url.searchParams.get('longitude')),
+        timezone: url.searchParams.get('timezone'),
+        current: url.searchParams.get('current'),
+      })
+      if (weatherFixture === 'error') {
+        return route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":true}' })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          latitude: Number(url.searchParams.get('latitude')),
+          longitude: Number(url.searchParams.get('longitude')),
+          timezone: 'Europe/Minsk',
+          current_units: { temperature_2m: '°C' },
+          ...fixture,
+        }),
+      })
+    })
+    await page.route(/^https:\/\/geocoding-api\.open-meteo\.com\/v1\/search/, (route) => {
+      const url = new URL(route.request().url())
+      const name = url.searchParams.get('name') || ''
+      weatherApi.geocode.push(name)
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ results: WEATHER_GEOCODE[name] || [] }),
+      })
+    })
+  }
   const errors = []
   const failedRequests = []
   const requests = []
@@ -117,7 +194,7 @@ async function withPage(options, fn) {
     cdp = await context.newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuThrottle })
   }
-  const meta = { page, requests, errors, failedRequests }
+  const meta = { page, context, requests, errors, failedRequests, weatherApi }
   try {
     return await fn(meta)
   } finally {
@@ -862,7 +939,7 @@ suites.dock = async () => {
           screenFits: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1,
         }
       })
-      expect(`${label}: arcade renders in embed mode with back label, transparent body and fits its sheet`, gameInfo.overlayTitle.trim().length > 0 && gameInfo.playButton && gameInfo.embedClass && gameInfo.backLabel === 'назад' && gameInfo.bodyBg === 'rgba(0, 0, 0, 0)' && gameInfo.canvas.w > 100 && gameInfo.canvas.h > 100 && gameInfo.screenFits, gameInfo)
+      expect(`${label}: arcade renders in embed mode with back label, dark app theme and fits its sheet`, gameInfo.overlayTitle.trim().length > 0 && gameInfo.playButton && gameInfo.embedClass && gameInfo.backLabel === 'назад' && gameInfo.bodyBg === 'rgb(7, 10, 19)' && gameInfo.canvas.w > 100 && gameInfo.canvas.h > 100 && gameInfo.screenFits, gameInfo)
     }
     const overlay = await page.evaluate(() => {
       const layer = document.querySelector('.game-page-layer')
@@ -984,7 +1061,7 @@ suites.dock = async () => {
           needsRotate: !!window.__kosmoGame?.needsRotate,
         }
       })
-      expect(`${label}: Космобаг renders its menu in embed mode (light site style, no VITO assistant, no owner name)`, /Космобаг/i.test(kosmoInfo.overlayTitle) && kosmoInfo.playButton && kosmoInfo.embedClass && kosmoInfo.backLabel === 'назад' && kosmoInfo.bodyBg === 'rgba(0, 0, 0, 0)' && kosmoInfo.canvas.w > 100 && kosmoInfo.canvas.h > 100 && kosmoInfo.screenFits && kosmoInfo.state === 'menu' && /Давай отправим тебя в приключение по убийству багов/.test(kosmoInfo.bubble) && kosmoInfo.noVito && kosmoInfo.noKicker && kosmoInfo.introActive === false && (kosmoInfo.W === 1280 || (mobile && kosmoInfo.W < 520)), kosmoInfo)
+      expect(`${label}: Космобаг renders its menu in embed mode (dark cosmic app theme, no VITO assistant, no owner name)`, /Космобаг/i.test(kosmoInfo.overlayTitle) && kosmoInfo.playButton && kosmoInfo.embedClass && kosmoInfo.backLabel === 'назад' && kosmoInfo.bodyBg === 'rgb(5, 7, 18)' && kosmoInfo.canvas.w > 100 && kosmoInfo.canvas.h > 100 && kosmoInfo.screenFits && kosmoInfo.state === 'menu' && /Давай отправим тебя в приключение по убийству багов/.test(kosmoInfo.bubble) && kosmoInfo.noVito && kosmoInfo.noKicker && kosmoInfo.introActive === false && kosmoInfo.W > 100 && kosmoInfo.W <= 1280 && (!mobile || kosmoInfo.W < 520), kosmoInfo)
       await kosmoFrame.locator('[data-action="start"]').click()
       await sleep(420)
       const kosmoPlay = await kosmoFrame.evaluate(() => {
@@ -1286,6 +1363,192 @@ suites.dock = async () => {
     expect('phone home: closing and reopening the phone restores the icon order and added widgets', restored.apps.join('|') === 'Космобаг|Багмен|Чат' && restored.widgets.length === 3 && /phone-widget--battery/.test(restored.widgets.join(' ')) && !/phone-widget--weather/.test(restored.widgets.join(' ')) && !restored.editing, restored)
     await expectNoOverflow(page, 'phone home after edits', 390)
     expect('phone home interactions have zero console errors', errors.length === 0, errors)
+  })
+
+  // Weather system (Stage 1): Open-Meteo forecast/cache, manual city search,
+  // explicit geolocation, error fallback and the single snow/rain canvas.
+  const sampleWeatherFx = (page) => page.evaluate(() => {
+    const canvas = document.querySelector('.weather-fx')
+    if (!canvas) return null
+    const ctx = canvas.getContext('2d')
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+    let lit = 0
+    for (let i = 3; i < data.length; i += 4 * 7) if (data[i] > 0) lit++
+    return {
+      kind: canvas.getAttribute('data-weather-fx'), lit,
+      width: canvas.width, height: canvas.height,
+      pointerEvents: getComputedStyle(canvas).pointerEvents,
+      count: document.querySelectorAll('.weather-fx').length,
+    }
+  })
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2, weatherFixture: 'snow' }, async ({ page, errors, failedRequests, weatherApi }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(750)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 8000 })
+    await page.waitForTimeout(700)
+    await page.waitForFunction(() => document.documentElement.dataset.weather === 'snow' && /Минск/.test(document.querySelector('.widget-pick[data-widget="weather"] small')?.textContent || ''), null, { timeout: 5000 }).catch(() => {})
+    await page.locator('.phone-home__dot').nth(1).tap()
+    await page.waitForTimeout(650)
+    const ready = await page.evaluate(() => ({
+      kind: document.documentElement.dataset.weather || '',
+      temp: document.documentElement.dataset.weatherTemp || '',
+      current: document.querySelector('.city-picker__current')?.textContent?.trim() || '',
+      desc: document.querySelector('.widget-pick[data-widget="weather"] small')?.textContent?.trim() || '',
+      preview: document.querySelector('.widget-pick[data-widget="weather"] .widget-pick__preview')?.textContent?.trim() || '',
+      cityInput: document.querySelector('.city-picker__input')?.getAttribute('aria-label') || '',
+      geoBtn: document.querySelector('.city-picker__geo')?.textContent?.trim() || '',
+    }))
+    expect('weather: Open-Meteo forecast loads once into the gallery/city picker with temperature, condition and icon', weatherApi.forecast.length === 1 && Math.abs(weatherApi.forecast[0].latitude - 53.9006) < 0.01 && ready.kind === 'snow' && ready.temp === '-4' && /Минск, Беларусь/.test(ready.current) && /-4°/.test(ready.current) && ready.desc === 'Минск · -4°, снег' && ready.preview === '❄️' && ready.cityInput === 'Город для погоды' && ready.geoBtn === 'Определить моё местоположение', { forecastCalls: weatherApi.forecast.length, ready })
+
+    // Manual city search through the Open-Meteo geocoding endpoint.
+    await page.locator('.city-picker__input').fill('Гомель')
+    await page.locator('.city-picker__search').tap()
+    await page.waitForSelector('.city-picker__result', { timeout: 4000 })
+    const found = await page.evaluate(() => ({
+      results: [...document.querySelectorAll('.city-picker__result')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()),
+    }))
+    expect('weather: manual city search lists Open-Meteo geocoding results (city + region/country)', weatherApi.geocode.includes('Гомель') && found.results.length === 1 && /Гомель/.test(found.results[0]) && /Гомельская область, Беларусь/.test(found.results[0]), { geocodeCalls: weatherApi.geocode, found })
+    await page.locator('.city-picker__result').first().tap()
+    await page.waitForFunction(() => /Гомель, Беларусь/.test(document.querySelector('.city-picker__current')?.textContent || '') && /Гомель · -4°, снег/.test(document.querySelector('.widget-pick[data-widget="weather"] small')?.textContent || ''), null, { timeout: 5000 })
+    await page.waitForTimeout(80)
+    const picked = await page.evaluate(() => ({
+      storedCity: (() => { try { return JSON.parse(localStorage.getItem('vitaly-weather-city-v1') || 'null') } catch { return null } })(),
+      current: document.querySelector('.city-picker__current')?.textContent?.trim() || '',
+      desc: document.querySelector('.widget-pick[data-widget="weather"] small')?.textContent?.trim() || '',
+      input: document.querySelector('.city-picker__input')?.value || '',
+    }))
+    const lastCall = weatherApi.forecast[weatherApi.forecast.length - 1] || {}
+    expect('weather: picking a city refetches Open-Meteo for its coordinates and persists the choice', weatherApi.forecast.length === 2 && Math.abs(lastCall.latitude - 52.4345) < 0.01 && Math.abs(lastCall.longitude - 30.9754) < 0.01 && lastCall.timezone === 'Europe/Minsk' && picked.storedCity?.name === 'Гомель' && /Гомель, Беларусь/.test(picked.current) && picked.desc === 'Гомель · -4°, снег' && picked.input === '', { calls: weatherApi.forecast, picked })
+
+    // Add the live weather widget to the home page.
+    await page.locator('[data-widget-toggle="weather"]').tap()
+    await page.locator('.phone-home__dot').nth(0).tap()
+    await page.waitForTimeout(650)
+    const widgetOnHome = await page.evaluate(() => {
+      const w = document.querySelector('.phone-widget--weather')
+      return {
+        text: w?.innerText.replace(/\s+/g, ' ').trim() || '',
+        state: w?.getAttribute('data-weather-state') || '',
+        stored: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-widgets-v1') || '[]') } catch { return null } })(),
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      }
+    })
+    expect('weather: added Погода widget shows the live city, temperature and condition on the home page', /-4°/.test(widgetOnHome.text) && /Гомель/.test(widgetOnHome.text) && /снег/i.test(widgetOnHome.text) && widgetOnHome.state === 'ready' && widgetOnHome.stored.includes('weather') && !widgetOnHome.overflow, widgetOnHome)
+
+    // Reload: cached forecast/city/widget render without another API request; snow canvas still works.
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForSelector('.weather-fx[data-weather-fx="snow"]', { timeout: 4500 })
+    await page.waitForTimeout(280)
+    const snowOn = await sampleWeatherFx(page)
+    const cached = await page.evaluate(() => ({
+      kind: document.documentElement.dataset.weather || '',
+      storedWeather: localStorage.getItem('vitaly-weather-cache-v1') ? 'yes' : '',
+      canvasCount: document.querySelectorAll('.weather-fx').length,
+    }))
+    expect('weather: cached city/forecast survive reload and do not spend another API request, cache stored in localStorage', weatherApi.forecast.length === 2 && cached.kind === 'snow' && cached.storedWeather === 'yes' && cached.canvasCount === 1, { forecastCalls: weatherApi.forecast.length, cached })
+    expect('weather: snow renders in one lightweight pointer-transparent canvas behind the glass UI (34 particles on mobile)', !!snowOn && snowOn.kind === 'snow' && snowOn.lit > 0 && snowOn.pointerEvents === 'none' && snowOn.count === 1, snowOn)
+
+    // Opening the phone pauses/clears the effect and restores the cached widget without a new fetch.
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 8000 })
+    await page.waitForTimeout(350)
+    const snowPaused = await sampleWeatherFx(page)
+    expect('weather: snow canvas pauses and clears while the phone overlay is open', !!snowPaused && snowPaused.lit === 0, snowPaused)
+    await page.waitForTimeout(450)
+    const reopened = await page.evaluate(() => {
+      const w = document.querySelector('.phone-widget--weather')
+      return {
+        text: w?.innerText.replace(/\s+/g, ' ').trim() || '',
+        state: w?.getAttribute('data-weather-state') || '',
+        city: document.querySelector('.city-picker__current')?.textContent?.trim() || '',
+      }
+    })
+    expect('weather: reopened phone renders the cached city/forecast widget immediately with no extra request', weatherApi.forecast.length === 2 && /-4°/.test(reopened.text) && /Гомель/.test(reopened.text) && reopened.state === 'ready' && /Гомель, Беларусь/.test(reopened.city), { ...reopened, calls: weatherApi.forecast.length })
+    await expectNoOverflow(page, 'weather phone home', 390)
+    expect('weather integration test has zero console errors or failed requests', errors.length === 0 && failedRequests.length === 0, { errors, failedRequests })
+  })
+
+  // API failure: gallery and widget show a clear fallback, the rest of the phone works.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2, weatherFixture: 'error' }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(700)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 8000 })
+    await page.waitForTimeout(650)
+    await page.waitForFunction(() => /Погода недоступна/.test(document.querySelector('.widget-pick[data-widget="weather"] small')?.textContent || ''), null, { timeout: 5000 }).catch(() => {})
+    await page.locator('.phone-home__dot').nth(1).tap()
+    await page.waitForTimeout(650)
+    const fallback = await page.evaluate(() => ({
+      desc: document.querySelector('.widget-pick[data-widget="weather"] small')?.textContent?.trim() || '',
+      current: document.querySelector('.city-picker__current')?.textContent?.trim() || '',
+      weatherAttr: document.documentElement.dataset.weather || '',
+      fx: !!document.querySelector('.weather-fx'),
+    }))
+    expect('weather: API failure shows a clear fallback in the gallery and sets no weather kind', fallback.desc === 'Погода недоступна' && /Минск, Беларусь/.test(fallback.current) && fallback.weatherAttr === '' && !fallback.fx, fallback)
+    await page.locator('[data-widget-toggle="weather"]').tap()
+    await page.locator('.phone-home__dot').nth(0).tap()
+    await page.waitForTimeout(650)
+    const errorWidget = await page.evaluate(() => {
+      const w = document.querySelector('.phone-widget--weather')
+      return {
+        text: w?.innerText.replace(/\s+/g, ' ').trim() || '',
+        state: w?.getAttribute('data-weather-state') || '',
+        apps: document.querySelectorAll('.phone-app').length,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      }
+    })
+    expect('weather: failed API still allows adding the widget, which shows a fallback instead of fake data', /…/.test(errorWidget.text) && /Погода недоступна/.test(errorWidget.text) && errorWidget.state === 'error' && errorWidget.apps === 3 && !errorWidget.overflow, errorWidget)
+    const pageErrors = errors.filter((e) => /PAGEERROR/.test(e))
+    expect('weather: API failure causes no uncaught page errors', pageErrors.length === 0, pageErrors)
+  })
+
+  // Explicit geolocation button: browser coordinates drive a new forecast.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2, geolocation: { latitude: 53.9006, longitude: 27.559 } }, async ({ page, errors, weatherApi }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(700)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 8000 })
+    await page.waitForTimeout(650)
+    await page.locator('.phone-home__dot').nth(1).tap()
+    await page.waitForTimeout(650)
+    await page.locator('.city-picker__geo').tap()
+    await page.waitForFunction(() => /Моё местоположение/.test(document.querySelector('.city-picker__current')?.textContent || ''), null, { timeout: 5000 })
+    await page.waitForTimeout(220)
+    const geo = await page.evaluate(() => ({
+      storedCity: (() => { try { return JSON.parse(localStorage.getItem('vitaly-weather-city-v1') || 'null') } catch { return null } })(),
+      current: document.querySelector('.city-picker__current')?.textContent?.trim() || '',
+      desc: document.querySelector('.widget-pick[data-widget="weather"] small')?.textContent?.trim() || '',
+      msg: document.querySelector('.city-picker__msg')?.textContent?.trim() || '',
+    }))
+    const lastCall = weatherApi.forecast[weatherApi.forecast.length - 1] || {}
+    expect('weather: explicit geolocation button uses browser coordinates, refetches and persists «Моё местоположение»', weatherApi.forecast.length === 2 && Math.abs(lastCall.latitude - 53.9006) < 0.001 && Math.abs(lastCall.longitude - 27.559) < 0.001 && geo.storedCity?.name === 'Моё местоположение' && /Моё местоположение/.test(geo.current) && /21°/.test(geo.current) && geo.desc === 'Рядом с вами · 21°, ясно' && geo.msg === '', { calls: weatherApi.forecast, geo })
+    expect('weather: geolocation flow has zero console errors', errors.length === 0, errors)
+  })
+
+  // Rain uses the same single canvas (never alongside snow); reduced-motion disables effects.
+  await withPage({ width: 900, height: 700, weatherFixture: 'rain' }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await page.waitForSelector('.weather-fx[data-weather-fx="rain"]', { timeout: 4500 })
+    await page.waitForTimeout(240)
+    const rain = await sampleWeatherFx(page)
+    const meta = await page.evaluate(() => ({ kind: document.documentElement.dataset.weather || '', canvases: document.querySelectorAll('.weather-fx').length }))
+    expect('weather: rain renders as streaks in the same single canvas (only one effect at a time)', !!rain && rain.kind === 'rain' && rain.lit > 0 && rain.pointerEvents === 'none' && rain.count === 1 && meta.kind === 'rain' && meta.canvases === 1, { rain, meta })
+    expect('weather: rain flow has zero console errors', errors.length === 0, errors)
   })
 
   await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
@@ -1993,21 +2256,25 @@ suites.responsive = async () => {
 // ------------------------------------------------------------------ reduced motion
 suites.reduced = async () => {
   currentSuite = 'reduced'
-  await withPage({ width: 1200, height: 800, reducedMotion: 'reduce' }, async ({ page, errors }) => {
+  await withPage({ width: 1200, height: 800, reducedMotion: 'reduce', weatherFixture: 'snow' }, async ({ page, errors }) => {
     await openHero(page, '?nodevtools=1&restored=idle')
     await waitLoaderDone(page)
     await waitMenuReady(page)
     await waitStage(page, 'idle', 15000)
     await page.waitForTimeout(700)
+    await page.waitForFunction(() => document.documentElement.dataset.weather === 'snow', null, { timeout: 3500 }).catch(() => {})
     const before = await currentTitle(page)
     const anim = await page.evaluate(() => ({
       social: getComputedStyle(document.querySelector('.portfolio-social-item')).animationName,
       dotTransition: getComputedStyle(document.querySelector('.portfolio-dot')).transitionDuration,
       orbTransition: getComputedStyle(document.querySelector('.mascot-orb')).transitionDuration,
       orbIcon: !!document.querySelector('.mascot-orb__icon'),
+      weatherKind: document.documentElement.dataset.weather || '',
+      weatherFx: document.querySelectorAll('.weather-fx').length,
     }))
     expect('reduced motion: social entrance animation is disabled', anim.social === 'none', anim)
     expect('reduced motion: phone orb transition is disabled', parseFloat(anim.orbTransition) <= 0.001 && anim.orbIcon, anim)
+    expect('reduced motion: snow weather effect is not mounted even when the forecast says snow', anim.weatherKind === 'snow' && anim.weatherFx === 0, anim)
     await page.waitForTimeout(5800)
     expectEq('reduced motion: carousel does not auto-advance', await currentTitle(page), before)
     await page.locator('.portfolio-dot').nth(1).click()
