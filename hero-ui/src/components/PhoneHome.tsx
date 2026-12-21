@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import mascotFace from '@/assets/mascot-face.webp'
 import {
   CHAT_MAX_HISTORY,
@@ -31,6 +41,84 @@ const chatIcon = (
     <path d="M8.2 12h.01M12 12h.01M15.8 12h.01" strokeWidth="2.2" />
   </svg>
 )
+
+type HomeAppId = 'bagmen' | 'kosmo' | 'chat'
+type ExtraWidgetId = 'weather' | 'battery' | 'note'
+
+const HOME_APPS: HomeAppId[] = ['bagmen', 'kosmo', 'chat']
+const EXTRA_WIDGET_IDS: ExtraWidgetId[] = ['weather', 'battery', 'note']
+const HOME_ORDER_KEY = 'vitaly-phone-apps-v1'
+const HOME_WIDGETS_KEY = 'vitaly-phone-widgets-v1'
+const HOME_LONG_PRESS_MS = 460
+
+const EXTRA_WIDGET_META: Record<ExtraWidgetId, { title: string; desc: string; preview: string }> = {
+  weather: { title: 'Погода', desc: 'Минск · −1°, снег', preview: '❄️' },
+  battery: { title: 'Батарея', desc: 'Заряд телефона', preview: '🔋' },
+  note: { title: 'Заметка', desc: 'Короткая запись', preview: '📝' },
+}
+
+const SHAKE_LINES: Record<HomeAppId, string> = {
+  bagmen: 'Эй, не тряси! У Багмена сейчас баги посыпятся 🤢',
+  kosmo: 'Осторожно, турбулентность! Корабль просит ремни 🚀',
+  chat: 'Сообщения перемешались… но я всё видел 🙂',
+}
+
+function loadHomeOrder(): HomeAppId[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(HOME_ORDER_KEY) || '[]')
+    if (Array.isArray(raw)) {
+      const seen = new Set<HomeAppId>()
+      const out: HomeAppId[] = []
+      for (const item of raw) {
+        if (typeof item === 'string' && (HOME_APPS as string[]).includes(item) && !seen.has(item as HomeAppId)) {
+          seen.add(item as HomeAppId)
+          out.push(item as HomeAppId)
+        }
+      }
+      for (const id of HOME_APPS) if (!seen.has(id)) out.push(id)
+      if (out.length === HOME_APPS.length) return out
+    }
+  } catch {}
+  return [...HOME_APPS]
+}
+
+function saveHomeOrder(order: HomeAppId[]) {
+  try {
+    window.localStorage.setItem(HOME_ORDER_KEY, JSON.stringify(order))
+  } catch {}
+}
+
+function loadExtraWidgets(): ExtraWidgetId[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(HOME_WIDGETS_KEY) || '[]')
+    if (Array.isArray(raw)) {
+      const seen = new Set<ExtraWidgetId>()
+      const out: ExtraWidgetId[] = []
+      for (const item of raw) {
+        if (typeof item === 'string' && (EXTRA_WIDGET_IDS as string[]).includes(item) && !seen.has(item as ExtraWidgetId)) {
+          seen.add(item as ExtraWidgetId)
+          out.push(item as ExtraWidgetId)
+        }
+      }
+      return out
+    }
+  } catch {}
+  return []
+}
+
+function saveExtraWidgets(widgets: ExtraWidgetId[]) {
+  try {
+    window.localStorage.setItem(HOME_WIDGETS_KEY, JSON.stringify(widgets))
+  } catch {}
+}
+
+function prefersReducedMotionPref() {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -101,24 +189,379 @@ type PhoneHomeProps = {
   onChat: (origin: DOMRect) => void
 }
 
+type DragState = {
+  id: HomeAppId
+  pointerId: number
+  el: HTMLButtonElement
+  startX: number
+  startY: number
+  dragging: boolean
+  moved: boolean
+  suppressClick: boolean
+  lastX: number
+  lastDir: number
+  reversals: number
+  lastReversalAt: number
+  shaken: boolean
+}
+
 /**
- * iOS / iPadOS-style home screen inside the mascot's phone. No portfolio labels
- * and no owner name — just a live clock/calendar widget, app grid with Багмен
- * and Чат, page dots and the home indicator.
+ * iOS / iPadOS-style home screen inside the mascot's phone: swipeable pages
+ * (home + widget gallery), live clock/calendar widgets, addable extra widgets,
+ * long-press icon jiggle/reorder with a playful shake reaction.
  */
 export function PhoneHome({ onBack, onGame, onChat }: PhoneHomeProps) {
   const now = useClock()
   const date = formatDate(now)
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+
+  const [order, setOrder] = useState<HomeAppId[]>(loadHomeOrder)
+  const orderRef = useRef(order)
+  orderRef.current = order
+  const [addedWidgets, setAddedWidgets] = useState<ExtraWidgetId[]>(loadExtraWidgets)
+  const [page, setPage] = useState(0)
+  const pageRef = useRef(0)
+  const pagesRef = useRef<HTMLDivElement>(null)
+  const [editing, setEditing] = useState(false)
+  const editingRef = useRef(false)
+  const [dropTarget, setDropTarget] = useState<HomeAppId | null>(null)
+  const dropTargetRef = useRef<HomeAppId | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+  const [battery, setBattery] = useState(84)
+  const dragRef = useRef<DragState | null>(null)
+  const pressTimerRef = useRef<number | null>(null)
+  const suppressClickRef = useRef(false)
+  const suppressTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    let mounted = true
+    let batt: (EventTarget & { level: number }) | null = null
+    const update = () => {
+      if (mounted && batt) setBattery(Math.max(0, Math.min(100, Math.round(batt.level * 100))))
+    }
+    try {
+      const getBattery = (navigator as Navigator & { getBattery?: () => Promise<EventTarget & { level: number }> }).getBattery
+      if (typeof getBattery === 'function') {
+        getBattery.call(navigator).then((b) => {
+          if (!mounted) return
+          batt = b
+          update()
+          b.addEventListener?.('levelchange', update)
+        }).catch(() => {})
+      }
+    } catch {}
+    return () => {
+      mounted = false
+      try {
+        batt?.removeEventListener?.('levelchange', update)
+      } catch {}
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+      if (pressTimerRef.current) window.clearTimeout(pressTimerRef.current)
+      if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    const onResize = () => {
+      const el = pagesRef.current
+      if (!el) return
+      el.scrollLeft = pageRef.current * el.clientWidth
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const setEditMode = useCallback((on: boolean) => {
+    editingRef.current = on
+    setEditing(on)
+    if (!on) {
+      dropTargetRef.current = null
+      setDropTarget(null)
+    }
+  }, [])
+
+  const showToast = useCallback((message: string) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    setToast(message)
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null
+      setToast(null)
+    }, 2600)
+  }, [])
+
+  const triggerShake = useCallback((id: HomeAppId) => {
+    showToast(SHAKE_LINES[id])
+    try {
+      navigator.vibrate?.(12)
+    } catch {}
+  }, [showToast])
+
+  const moveApp = useCallback((id: HomeAppId, targetId: HomeAppId) => {
+    setOrder((prev) => {
+      const from = prev.indexOf(id)
+      const to = prev.indexOf(targetId)
+      if (from < 0 || to < 0 || from === to) return prev
+      const next = [...prev]
+      next.splice(from, 1)
+      next.splice(to, 0, id)
+      saveHomeOrder(next)
+      return next
+    })
+  }, [])
+
+  const toggleWidget = useCallback((id: ExtraWidgetId) => {
+    setAddedWidgets((prev) => {
+      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      saveExtraWidgets(next)
+      return next
+    })
+  }, [])
+
+  const onPagesScroll = useCallback(() => {
+    const el = pagesRef.current
+    if (!el) return
+    const idx = Math.max(0, Math.min(1, Math.round(el.scrollLeft / Math.max(1, el.clientWidth))))
+    if (idx !== pageRef.current) {
+      pageRef.current = idx
+      setPage(idx)
+    }
+  }, [])
+
+  const goPage = useCallback((index: number) => {
+    const el = pagesRef.current
+    if (!el) return
+    const idx = Math.max(0, Math.min(1, index))
+    pageRef.current = idx
+    setPage(idx)
+    el.scrollTo({ left: idx * el.clientWidth, behavior: prefersReducedMotionPref() ? 'auto' : 'smooth' })
+  }, [])
+
+  const onAppPointerDown = (event: ReactPointerEvent<HTMLButtonElement>, id: HomeAppId) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (dragRef.current) return
+    if (pressTimerRef.current) {
+      window.clearTimeout(pressTimerRef.current)
+      pressTimerRef.current = null
+    }
+    const el = event.currentTarget
+    dragRef.current = {
+      id,
+      pointerId: event.pointerId,
+      el,
+      startX: event.clientX,
+      startY: event.clientY,
+      dragging: editingRef.current,
+      moved: false,
+      suppressClick: false,
+      lastX: event.clientX,
+      lastDir: 0,
+      reversals: 0,
+      lastReversalAt: 0,
+      shaken: false,
+    }
+    try {
+      el.setPointerCapture(event.pointerId)
+    } catch {}
+    if (!editingRef.current) {
+      pressTimerRef.current = window.setTimeout(() => {
+        pressTimerRef.current = null
+        const d = dragRef.current
+        if (!d || d.id !== id) return
+        d.dragging = true
+        d.suppressClick = true
+        editingRef.current = true
+        setEditing(true)
+        try {
+          navigator.vibrate?.(8)
+        } catch {}
+      }, HOME_LONG_PRESS_MS)
+    }
+  }
+
+  const onAppPointerMove = (event: ReactPointerEvent<HTMLButtonElement>, id: HomeAppId) => {
+    const d = dragRef.current
+    if (!d || d.pointerId !== event.pointerId || d.id !== id) return
+    const dx = event.clientX - d.startX
+    const dy = event.clientY - d.startY
+    if (!d.dragging) {
+      // Moved before the long press completed: let the page swipe / cancel the press.
+      if (Math.hypot(dx, dy) > 8) {
+        if (pressTimerRef.current) {
+          window.clearTimeout(pressTimerRef.current)
+          pressTimerRef.current = null
+        }
+      }
+      return
+    }
+    if (!d.moved && Math.hypot(dx, dy) > 4) d.moved = true
+    if (!d.moved) return
+    event.preventDefault()
+    d.el.classList.add('is-dragging')
+    d.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(1.06)`
+
+    const nowMs = performance.now()
+    const step = event.clientX - d.lastX
+    if (Math.abs(step) > 1.5) {
+      const dir = Math.sign(step)
+      if (d.lastDir && dir !== d.lastDir) {
+        d.reversals += 1
+        if (!d.shaken && d.reversals >= 3 && nowMs - d.lastReversalAt < 1600) {
+          d.shaken = true
+          triggerShake(d.id)
+        }
+        d.lastReversalAt = nowMs
+      }
+      if (dir !== d.lastDir) d.lastDir = dir
+      d.lastX = event.clientX
+    }
+
+    const apps = Array.from(d.el.parentElement?.querySelectorAll<HTMLButtonElement>('.phone-app') || [])
+    let nearest: HomeAppId | null = null
+    let best = Infinity
+    for (const el of apps) {
+      const other = el.getAttribute('data-app') as HomeAppId | null
+      if (!other || other === id) continue
+      const r = el.getBoundingClientRect()
+      const cx = r.left + r.width / 2
+      const cy = r.top + r.height / 2
+      const dist = Math.hypot(event.clientX - cx, event.clientY - cy)
+      if (dist < Math.max(r.width, r.height) * 1.15 && dist < best) {
+        best = dist
+        nearest = other
+      }
+    }
+    if (nearest !== dropTargetRef.current) {
+      dropTargetRef.current = nearest
+      setDropTarget(nearest)
+    }
+  }
+
+  const finishAppDrag = (event: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    const d = dragRef.current
+    if (!d || d.pointerId !== event.pointerId) return
+    if (pressTimerRef.current) {
+      window.clearTimeout(pressTimerRef.current)
+      pressTimerRef.current = null
+    }
+    d.el.classList.remove('is-dragging')
+    d.el.style.transform = ''
+    if (!cancelled && d.dragging && d.moved && dropTargetRef.current) {
+      moveApp(d.id, dropTargetRef.current)
+    }
+    if (d.dragging || d.moved || d.suppressClick) {
+      suppressClickRef.current = true
+      if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current)
+      suppressTimerRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false
+        suppressTimerRef.current = null
+      }, 160)
+    }
+    dragRef.current = null
+    dropTargetRef.current = null
+    setDropTarget(null)
+    try {
+      if (d.el.hasPointerCapture(event.pointerId)) d.el.releasePointerCapture(event.pointerId)
+    } catch {}
+  }
+
+  const onAppClick = (event: ReactMouseEvent<HTMLButtonElement>, id: HomeAppId) => {
+    if (editingRef.current || suppressClickRef.current) {
+      event.preventDefault()
+      suppressClickRef.current = false
+      return
+    }
+    if (id === 'bagmen') onGame('bagmen', tileRect(event))
+    else if (id === 'kosmo') onGame('kosmo', tileRect(event))
+    else onChat(tileRect(event))
+  }
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {
+      if (editingRef.current) {
+        setEditMode(false)
+        event.stopPropagation()
+        return
+      }
       event.stopPropagation()
       onBack()
     }
   }
 
+  const renderApp = (id: HomeAppId, index: number) => {
+    const className =
+      `phone-app phone-app--${id === 'bagmen' ? 'game' : id}` +
+      (editing ? ' is-jiggling' : '') +
+      (dropTarget === id ? ' is-drop-target' : '')
+    const label = id === 'bagmen' ? 'Багмен' : id === 'kosmo' ? 'Космобаг' : 'Чат'
+    const aria = id === 'bagmen' ? 'Багмен — открыть игру' : id === 'kosmo' ? 'Космобаг — открыть игру' : 'Чат — открыть приложение'
+    return (
+      <button
+        key={id}
+        type="button"
+        className={className}
+        data-app={id}
+        style={{ ['--i' as string]: index }}
+        onPointerDown={(event) => onAppPointerDown(event, id)}
+        onPointerMove={(event) => onAppPointerMove(event, id)}
+        onPointerUp={(event) => finishAppDrag(event, false)}
+        onPointerCancel={(event) => finishAppDrag(event, true)}
+        onContextMenu={(event) => event.preventDefault()}
+        onClick={(event) => onAppClick(event, id)}
+        aria-label={aria}
+      >
+        <span className="phone-app__tile" aria-hidden="true">
+          {id === 'bagmen' && <img src="./game/assets/vitaly/closed.webp" alt="" width={256} height={256} draggable={false} />}
+          {id === 'kosmo' && <img src="./kosmo/assets/sprites/ship.png" alt="" width={300} height={182} draggable={false} />}
+          {id === 'chat' && chatIcon}
+        </span>
+        <span className="phone-app__label">{label}</span>
+      </button>
+    )
+  }
+
+  const renderExtraWidget = (id: ExtraWidgetId) => {
+    if (id === 'weather') {
+      return (
+        <div key={id} className="phone-widget phone-widget--weather" aria-hidden="true">
+          <span className="phone-widget__label">погода</span>
+          <strong className="phone-widget__weather">−1°</strong>
+          <span className="phone-widget__sub">Минск · снег</span>
+        </div>
+      )
+    }
+    if (id === 'battery') {
+      return (
+        <div key={id} className="phone-widget phone-widget--battery" aria-hidden="true">
+          <span className="phone-widget__label">батарея</span>
+          <div className="phone-widget__battery"><i style={{ width: `${battery}%` }} /></div>
+          <strong className="phone-widget__pct">{battery}%</strong>
+          <span className="phone-widget__sub">заряда хватит до вечера</span>
+        </div>
+      )
+    }
+    return (
+      <div key={id} className="phone-widget phone-widget--note" aria-hidden="true">
+        <span className="phone-widget__label">заметка</span>
+        <p className="phone-widget__note">Не забыть: выложить кейсы и дописать «О себе».</p>
+      </div>
+    )
+  }
+
   return (
-    <section className="phone-home" aria-label="Домашний экран телефона" onKeyDown={onKeyDown}>
+    <section
+      className={`phone-home${editing ? ' is-editing' : ''}`}
+      aria-label="Домашний экран телефона"
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        if (editingRef.current && event.target === event.currentTarget) setEditMode(false)
+      }}
+    >
       <StatusBar />
 
       <div className="phone-home__bar">
@@ -132,43 +575,98 @@ export function PhoneHome({ onBack, onGame, onChat }: PhoneHomeProps) {
           <span className="lg-button__icon" aria-hidden="true">{backIcon}</span>
           <span>назад</span>
         </button>
+        {editing && (
+          <button type="button" className="phone-home__done" onClick={() => setEditMode(false)}>
+            Готово
+          </button>
+        )}
       </div>
 
-      <div className="phone-home__main">
-        <div className="phone-home__widgets" aria-hidden="true">
-          <div className="phone-widget phone-widget--clock">
-            <span className="phone-widget__label">время</span>
-            <strong className="phone-widget__time">{time}</strong>
-            <span className="phone-widget__sub">{date.weekday}, {date.day} {date.month}</span>
-          </div>
-          <div className="phone-widget phone-widget--calendar">
-            <span className="phone-widget__month">{date.monthUp}</span>
-            <strong className="phone-widget__day">{date.day}</strong>
-            <span className="phone-widget__sub">{date.weekday}</span>
-          </div>
-        </div>
+      <div
+        className="phone-pages"
+        ref={pagesRef}
+        onScroll={onPagesScroll}
+        aria-label="Страницы домашнего экрана"
+      >
+        <section className="phone-page phone-page--home" aria-label="Главная страница">
+          <div className="phone-home__main">
+            <div className="phone-home__widgets" aria-hidden="true">
+              <div className="phone-widget phone-widget--clock">
+                <span className="phone-widget__label">время</span>
+                <strong className="phone-widget__time">{time}</strong>
+                <span className="phone-widget__sub">{date.weekday}, {date.day} {date.month}</span>
+              </div>
+              <div className="phone-widget phone-widget--calendar">
+                <span className="phone-widget__month">{date.monthUp}</span>
+                <strong className="phone-widget__day">{date.day}</strong>
+                <span className="phone-widget__sub">{date.weekday}</span>
+              </div>
+              {addedWidgets.map(renderExtraWidget)}
+            </div>
 
-        <div className="phone-home__apps" role="group" aria-label="Приложения">
-          <button type="button" className="phone-app phone-app--game" onClick={(event) => onGame('bagmen', tileRect(event))} aria-label="Багмен — открыть игру">
-            <span className="phone-app__tile" aria-hidden="true">
-              <img src="./game/assets/vitaly/closed.webp" alt="" width={256} height={256} draggable={false} />
-            </span>
-            <span className="phone-app__label">Багмен</span>
-          </button>
-          <button type="button" className="phone-app phone-app--kosmo" onClick={(event) => onGame('kosmo', tileRect(event))} aria-label="Космобаг — открыть игру">
-            <span className="phone-app__tile" aria-hidden="true">
-              <img src="./kosmo/assets/sprites/ship.png" alt="" width={300} height={182} draggable={false} />
-            </span>
-            <span className="phone-app__label">Космобаг</span>
-          </button>
-          <button type="button" className="phone-app phone-app--chat" onClick={(event) => onChat(tileRect(event))} aria-label="Чат — открыть приложение">
-            <span className="phone-app__tile" aria-hidden="true">{chatIcon}</span>
-            <span className="phone-app__label">Чат</span>
-          </button>
-        </div>
+            <div className={`phone-home__apps${editing ? ' is-editing' : ''}`} role="group" aria-label="Приложения">
+              {order.map(renderApp)}
+            </div>
+          </div>
+        </section>
+
+        <section className="phone-page phone-page--widgets" aria-label="Виджеты">
+          <div className="widget-gallery">
+            <header className="widget-gallery__head">
+              <span className="widget-gallery__kicker">виджеты</span>
+              <h2 className="widget-gallery__title">Добавь на экран</h2>
+              <p className="widget-gallery__sub">Свайпни влево-вправо, чтобы листать страницы. Нажми «+», и виджет появится на главной.</p>
+            </header>
+            <div className="widget-gallery__list">
+              {EXTRA_WIDGET_IDS.map((id) => {
+                const meta = EXTRA_WIDGET_META[id]
+                const added = addedWidgets.includes(id)
+                return (
+                  <div key={id} className={`widget-pick${added ? ' is-added' : ''}`} data-widget={id}>
+                    <span className="widget-pick__preview" aria-hidden="true">{meta.preview}</span>
+                    <span className="widget-pick__text">
+                      <b>{meta.title}</b>
+                      <small>{meta.desc}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="widget-pick__btn"
+                      data-widget-toggle={id}
+                      aria-pressed={added}
+                      aria-label={added ? `Убрать виджет «${meta.title}»` : `Добавить виджет «${meta.title}»`}
+                      onClick={() => toggleWidget(id)}
+                    >
+                      {added ? '✓' : '+'}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
       </div>
 
-      <div className="phone-home__dots" aria-hidden="true"><i className="is-active" /><i /></div>
+      {toast && (
+        <div className="phone-home__toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+
+      <div className="phone-home__dots" role="tablist" aria-label="Страницы">
+        {[0, 1].map((i) => (
+          <button
+            key={i}
+            type="button"
+            role="tab"
+            aria-selected={page === i}
+            aria-label={i === 0 ? 'Главная страница' : 'Виджеты'}
+            className="phone-home__dot"
+            onClick={() => goPage(i)}
+          >
+            <i className={page === i ? 'is-active' : ''} />
+          </button>
+        ))}
+      </div>
       <footer className="phone-home__footer" aria-hidden="true">
         <span className="phone-home__homebar" />
       </footer>

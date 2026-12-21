@@ -650,6 +650,25 @@ suites.dock = async () => {
     expect(`${label}: bottom-right launcher is a single phone-icon orb (no face, no floating bubbles)`, launcher.rect.width >= 56 && launcher.rect.height >= 56 && launcher.rect.right <= width - 8 && launcher.rect.bottom <= height - 8 && launcher.rect.left > width * 0.7 && launcher.rect.top > height * 0.7 && launcher.imgOk && /phone-dock/.test(launcher.imgSrc) && launcher.imgRect && launcher.imgRect.width > 20 && !launcher.legacyFace && launcher.bubbles === 0 && !launcher.actions && !launcher.oldToast && /меню телефона/i.test(launcher.label), launcher)
 
     // Press the phone button: mascot takes the phone out, turns the screen to us, camera dives in.
+    await page.evaluate(() => {
+      window.__qaHandoff = null
+      const obs = new MutationObserver(() => {
+        const layer = document.querySelector('.phone-menu-layer.is-open')
+        if (!layer || window.__qaHandoff) return
+        const veil = document.getElementById('phoneVeil')
+        const home = document.querySelector('.phone-home')
+        const main = document.querySelector('.phone-home__main')
+        window.__qaHandoff = {
+          veilAtOpen: veil ? +getComputedStyle(veil).opacity : null,
+          homeAnim: home ? getComputedStyle(home).animationName : '',
+          homeTransform: home ? getComputedStyle(home).transform : '',
+          mainAnim: main ? getComputedStyle(main).animationName : '',
+          layerAfterAnim: getComputedStyle(layer, '::after').animationName,
+        }
+        obs.disconnect()
+      })
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+    })
     const tPress = Date.now()
     await press('.mascot-orb')
     await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'in', null, { timeout: 4000 }).catch(() => {})
@@ -705,7 +724,11 @@ suites.dock = async () => {
       return {
         cls: layer.className, layerAnim: getComputedStyle(layer).animationName, z: +getComputedStyle(layer).zIndex,
         glowAnim: getComputedStyle(layer, '::after').animationName,
-        homeAnim: getComputedStyle(home).animationName, homeCanvases: home.querySelectorAll('canvas').length,
+        homeAnim: getComputedStyle(home).animationName, homeTransform: getComputedStyle(home).transform, homeCanvases: home.querySelectorAll('canvas').length,
+        mainAnim: getComputedStyle(home.querySelector('.phone-home__main')).animationName,
+        mainTransform: getComputedStyle(home.querySelector('.phone-home__main')).transform,
+        mainOpacity: getComputedStyle(home.querySelector('.phone-home__main')).opacity,
+        veil: document.getElementById('phoneVeil') ? +getComputedStyle(document.getElementById('phoneVeil')).opacity : null,
         rect: lr.toJSON(), home: hr.toJSON(), backLabel: back?.textContent?.trim() || '',
         homeText: home.innerText || '', widgets,
         clockText: document.querySelector('.phone-widget__time')?.textContent?.trim() || '',
@@ -730,7 +753,9 @@ suites.dock = async () => {
     const layoutOk = mobile
       ? menu?.home.width === width && menu?.island === 'block' && menu?.statusDate === 'none'
       : !!menu && menu.home.width <= 1180 && menu.home.width >= 900 && menu.island === 'none' && menu.statusDate !== 'none'
-    expect(`${label}: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels`, !!menu && menu.layerAnim === 'none' && menu.glowAnim === 'phone-handoff-glow' && /phone-home-settle/.test(menu.homeAnim) && menu.homeCanvases === 0 && menu.z === 6 && menu.rect.width === width && menu.rect.height === height && menu.home.height === height && layoutOk && menu.backLabel === 'назад' && menu.status && menu.widgets.length === 2 && menu.widgets.every((w) => w.width >= 150 && w.left >= 0 && w.right <= width + 1) && clockNear(menu.clockText, menu.expectedClock) && clockNear(menu.statusClock, menu.expectedClock) && /\d/.test(menu.dayText) && menu.dots === 2 && menu.homebar && !/Виталий/i.test(menu.homeText) && !/портфолио/i.test(menu.homeText) && menu.apps.length === 3 && menu.apps[0].label === 'Багмен' && menu.apps[1].label === 'Космобаг' && menu.apps[2].label === 'Чат' && menu.apps.every((a) => a.tile.width >= tileMin && a.tile.width <= tileMax && a.rect.left >= 0 && a.rect.right <= width + 1) && menu.dive === 'inside' && menu.face === 'front' && menu.screen && /is-phone-menu-mode/.test(menu.uiCls) && /is-phone-diving/.test(menu.bodyCls) && menu.slabOpacity < 0.05 && menu.dockHidden && menu.replayHidden && menu.panelInert && !menu.oldGameLayer, menu)
+    expect(`${label}: phone opens an iOS/iPadOS-style home screen without owner name or portfolio labels`, !!menu && menu.layerAnim === 'none' && menu.glowAnim === 'none' && menu.homeAnim === 'none' && menu.homeTransform === 'none' && menu.mainAnim === 'phone-unlock-home' && menu.mainTransform === 'none' && menu.mainOpacity === '1' && menu.veil === 0 && menu.homeCanvases === 0 && menu.z === 6 && menu.rect.width === width && menu.rect.height === height && menu.home.height === height && layoutOk && menu.backLabel === 'назад' && menu.status && menu.widgets.length === 2 && menu.widgets.every((w) => w.width >= 150 && w.left >= 0 && w.right <= width + 1) && clockNear(menu.clockText, menu.expectedClock) && clockNear(menu.statusClock, menu.expectedClock) && /\d/.test(menu.dayText) && menu.dots === 2 && menu.homebar && !/Виталий/i.test(menu.homeText) && !/портфолио/i.test(menu.homeText) && menu.apps.length === 3 && menu.apps[0].label === 'Багмен' && menu.apps[1].label === 'Космобаг' && menu.apps[2].label === 'Чат' && menu.apps.every((a) => a.tile.width >= tileMin && a.tile.width <= tileMax && a.rect.left >= 0 && a.rect.right <= width + 1) && menu.dive === 'inside' && menu.face === 'front' && menu.screen && /is-phone-menu-mode/.test(menu.uiCls) && /is-phone-diving/.test(menu.bodyCls) && menu.slabOpacity < 0.05 && menu.dockHidden && menu.replayHidden && menu.panelInert && !menu.oldGameLayer, menu)
+    const handoff = await page.evaluate(() => window.__qaHandoff)
+    expect(`${label}: phone handoff is hidden behind the opaque veil and the home screen unlocks in place (no flash, no late shift)`, !!handoff && handoff.veilAtOpen !== null && handoff.veilAtOpen >= 0.95 && handoff.homeAnim === 'none' && handoff.homeTransform === 'none' && handoff.mainAnim === 'phone-unlock-home' && handoff.layerAfterAnim === 'none', handoff)
     await screenshot(page, `phone-menu-${label}`)
 
     // Chat app: opens from the icon with an iOS zoom, returns to the home screen on «Домой».
@@ -1129,6 +1154,139 @@ suites.dock = async () => {
     'data: [DONE]',
     '',
   ].join('\n')
+
+  // Phone home extras: swipeable pages, widget gallery, jiggle/edit mode,
+  // icon reordering with persistence, and the shake easter egg.
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(500)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 8000 })
+    await page.waitForTimeout(700)
+
+    const pages0 = await page.evaluate(() => {
+      const el = document.querySelector('.phone-pages')
+      return {
+        scrollLeft: el.scrollLeft, clientW: el.clientWidth, scrollW: el.scrollWidth,
+        dots: [...document.querySelectorAll('.phone-home__dots i')].map((i) => i.className),
+        widgets: document.querySelectorAll('.phone-home__widgets .phone-widget').length,
+        apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
+      }
+    })
+    expect('phone home: two horizontally swipeable pages (home + widgets) with page dots', pages0.scrollLeft === 0 && Math.abs(pages0.scrollW - pages0.clientW * 2) <= 2 && pages0.dots[0] === 'is-active' && pages0.dots[1] === '' && pages0.widgets === 2 && pages0.apps.join('|') === 'Багмен|Космобаг|Чат', pages0)
+    await expectNoOverflow(page, 'phone home pages', 390)
+
+    // Native horizontal touch swipe to the widget gallery page.
+    const pagesBox = await page.locator('.phone-pages').boundingBox()
+    const cdp = await page.context().newCDPSession(page)
+    const swipeY = pagesBox.y + pagesBox.height * 0.5
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pagesBox.x + pagesBox.width * 0.85, y: swipeY, id: 1 }] })
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: pagesBox.x + pagesBox.width * (0.85 - i * 0.075), y: swipeY, id: 1 }] })
+      await page.waitForTimeout(16)
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(750)
+    const pages1 = await page.evaluate(() => {
+      const el = document.querySelector('.phone-pages')
+      const g = document.querySelector('.widget-gallery')?.getBoundingClientRect()
+      return {
+        scrollLeft: Math.round(el.scrollLeft), clientW: el.clientWidth,
+        dots: [...document.querySelectorAll('.phone-home__dots i')].map((i) => i.className),
+        galleryInView: !!g && g.left >= -1 && g.left < innerWidth,
+        picks: [...document.querySelectorAll('.widget-pick')].map((p) => ({
+          id: p.getAttribute('data-widget'), title: p.querySelector('b')?.textContent || '',
+          pressed: p.querySelector('button')?.getAttribute('aria-pressed') || '',
+        })),
+      }
+    })
+    expect('phone home: swiping sideways turns to the widget gallery page and updates the dots', Math.abs(pages1.scrollLeft - pages1.clientW) <= 2 && pages1.dots[1] === 'is-active' && pages1.galleryInView && pages1.picks.length === 3 && pages1.picks.map((p) => p.id).join('|') === 'weather|battery|note' && pages1.picks.every((p) => p.pressed === 'false'), pages1)
+
+    // Add weather + battery widgets, go back home; remove weather via the gallery.
+    await page.locator('[data-widget-toggle="weather"]').tap()
+    await page.locator('[data-widget-toggle="battery"]').tap()
+    await page.waitForTimeout(150)
+    await page.locator('.phone-home__dot').nth(0).tap()
+    await page.waitForTimeout(650)
+    const added = await page.evaluate(() => ({
+      scrollLeft: Math.round(document.querySelector('.phone-pages').scrollLeft),
+      widgets: [...document.querySelectorAll('.phone-home__widgets .phone-widget')].map((w) => w.className),
+      stored: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-widgets-v1') || '[]') } catch { return null } })(),
+      batteryPct: document.querySelector('.phone-widget--battery .phone-widget__pct')?.textContent || '',
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }))
+    expect('phone home: widgets added from the gallery appear on the home page and persist (Погода, Батарея)', added.scrollLeft === 0 && added.widgets.length === 4 && /phone-widget--weather/.test(added.widgets.join(' ')) && /phone-widget--battery/.test(added.widgets.join(' ')) && added.stored.join('|') === 'weather|battery' && /\d+%/.test(added.batteryPct) && !added.overflow, added)
+    await page.locator('.phone-home__dot').nth(1).tap()
+    await page.waitForTimeout(650)
+    await page.locator('[data-widget-toggle="weather"]').tap()
+    await page.waitForTimeout(150)
+    const removed = await page.evaluate(() => ({
+      pressed: document.querySelector('[data-widget-toggle="weather"]')?.getAttribute('aria-pressed'),
+      stored: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-widgets-v1') || '[]') } catch { return null } })(),
+    }))
+    expect('phone home: tapping the check removes a widget from the gallery list', removed.pressed === 'false' && removed.stored.join('|') === 'battery', removed)
+    await page.locator('.phone-home__dot').nth(0).tap()
+    await page.waitForTimeout(650)
+
+    // Long-press an icon → iOS jiggle/edit mode; shake → playful toast; drag to reorder.
+    const appCenter = async (id) => { const b = await page.locator(`[data-app="${id}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+    const bag = await appCenter('bagmen')
+    const kos = await appCenter('kosmo')
+    await page.mouse.move(bag.x, bag.y)
+    await page.mouse.down()
+    await page.waitForTimeout(560)
+    const editOn = await page.evaluate(() => ({
+      editing: document.querySelector('.phone-home').classList.contains('is-editing'),
+      jiggle: getComputedStyle(document.querySelector('[data-app="bagmen"]')).animationName,
+      done: !!document.querySelector('.phone-home__done'),
+      pagesOverflow: getComputedStyle(document.querySelector('.phone-pages')).overflowX,
+    }))
+    expect('phone home: long-press on an icon enters iOS jiggle/edit mode with a Готово button', editOn.editing && editOn.jiggle === 'phone-jiggle' && editOn.done && editOn.pagesOverflow === 'hidden', editOn)
+    for (const dx of [-14, 14, -14, 14, -14]) await page.mouse.move(bag.x + dx, bag.y, { steps: 2 })
+    await page.waitForTimeout(120)
+    const shook = await page.evaluate(() => ({ visible: !!document.querySelector('.phone-home__toast'), text: document.querySelector('.phone-home__toast')?.textContent?.trim() || '' }))
+    expect('phone home: shaking a jiggling icon triggers a playful toast for that app', shook.visible && /не тряси|баги посыпятся/.test(shook.text), shook)
+    await page.mouse.move(kos.x, kos.y, { steps: 8 })
+    await page.waitForTimeout(120)
+    const dragState = await page.evaluate(() => ({
+      dragging: document.querySelector('.phone-app.is-dragging')?.getAttribute('data-app') || null,
+      target: document.querySelector('.phone-app.is-drop-target')?.getAttribute('data-app') || null,
+    }))
+    await page.mouse.up()
+    await page.waitForTimeout(220)
+    const reordered = await page.evaluate(() => ({
+      editing: document.querySelector('.phone-home').classList.contains('is-editing'),
+      apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
+      stored: (() => { try { return JSON.parse(localStorage.getItem('vitaly-phone-apps-v1') || '[]') } catch { return null } })(),
+    }))
+    expect('phone home: dragging an icon onto another swaps their places and persists the new order', dragState.dragging === 'bagmen' && dragState.target === 'kosmo' && reordered.editing && reordered.apps.join('|') === 'Космобаг|Багмен|Чат' && reordered.stored.join('|') === 'kosmo|bagmen|chat', { dragState, reordered })
+    await page.locator('.phone-home__done').tap()
+    await page.waitForTimeout(160)
+    const doneState = await page.evaluate(() => ({
+      editing: document.querySelector('.phone-home').classList.contains('is-editing'),
+      anim: getComputedStyle(document.querySelector('[data-app="bagmen"]')).animationName,
+    }))
+    expect('phone home: Готово exits edit mode and stops the jiggle', !doneState.editing && doneState.anim === 'none', doneState)
+
+    // Close and reopen the phone: icon order and added widget are restored from localStorage.
+    await page.locator('.phone-home__back').tap()
+    await page.waitForFunction(() => !document.querySelector('.phone-menu-layer'), null, { timeout: 3000 })
+    await page.waitForTimeout(350)
+    await page.locator('.mascot-orb').tap()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 8000 })
+    await page.waitForTimeout(700)
+    const restored = await page.evaluate(() => ({
+      apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent.trim()),
+      widgets: [...document.querySelectorAll('.phone-widget')].map((w) => w.className),
+      editing: document.querySelector('.phone-home').classList.contains('is-editing'),
+    }))
+    expect('phone home: closing and reopening the phone restores the icon order and added widgets', restored.apps.join('|') === 'Космобаг|Багмен|Чат' && restored.widgets.length === 3 && /phone-widget--battery/.test(restored.widgets.join(' ')) && !/phone-widget--weather/.test(restored.widgets.join(' ')) && !restored.editing, restored)
+    await expectNoOverflow(page, 'phone home after edits', 390)
+    expect('phone home interactions have zero console errors', errors.length === 0, errors)
+  })
 
   await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
     const groqRequests = []
@@ -1909,9 +2067,11 @@ suites.reduced = async () => {
         apps: [...document.querySelectorAll('.phone-app__label')].map((e) => e.textContent?.trim()),
         dive: stageEl?.dataset.phoneDive || 'idle', phase: window.__heroSim?.phoneDive?.().phase,
         phone: window.__heroSim?.phoneVisible?.() === true,
+        veil: document.getElementById('phoneVeil') ? +getComputedStyle(document.getElementById('phoneVeil')).opacity : null,
+        mainAnim: getComputedStyle(document.querySelector('.phone-home__main')).animationName,
       }
     })
-    expect('reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions', reducedPhone.layerAnim === 'none' && reducedPhone.layerOpacity === 1 && parseFloat(reducedPhone.tileTransition) <= 0.001 && parseFloat(reducedPhone.homeTransition) <= 0.001 && reducedPhone.widgets === 2 && !/Виталий|портфолио/i.test(reducedPhone.homeText) && reducedPhone.apps.join('|') === 'Багмен|Космобаг|Чат' && reducedPhone.dive === 'idle' && reducedPhone.phase === 'idle' && !reducedPhone.phone, reducedPhone)
+    expect('reduced motion: iOS phone home opens instantly (visible) without camera dive or transitions', reducedPhone.layerAnim === 'none' && reducedPhone.layerOpacity === 1 && parseFloat(reducedPhone.tileTransition) <= 0.001 && parseFloat(reducedPhone.homeTransition) <= 0.001 && reducedPhone.widgets === 2 && !/Виталий|портфолио/i.test(reducedPhone.homeText) && reducedPhone.apps.join('|') === 'Багмен|Космобаг|Чат' && reducedPhone.dive === 'idle' && reducedPhone.phase === 'idle' && !reducedPhone.phone && reducedPhone.veil === 0 && reducedPhone.mainAnim === 'none', reducedPhone)
     // Reduced chat app: opens instantly full-screen with no clip-path animation.
     await page.locator('.phone-app--chat').click()
     await page.waitForSelector('.phone-chat-app.is-open', { timeout: 2000 })

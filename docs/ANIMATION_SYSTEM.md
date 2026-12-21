@@ -187,16 +187,50 @@ Get_Up 6 mm, Dust_Off 13 mm, Wave_Greeting 0 mm, Talk* 0 mm, ButtonGag 4 mm`.
   tiles with squircle radius (~22%) 62–72 px phone and 84–98 px desktop, page dots and home
   indicator. **No owner name, no «портфолио» chip/badge.** Site menu/socials/dock/replay
   stay hidden via `body.is-phone-diving`; panel inert. Chat no longer shows a toast.
-- **Seamless handoff (no last-frame jump):** `PortfolioMenu.requestPhone()` mounts the phone
-  menu layer early in `.phone-menu-layer.is-preload` (hidden/inert) during the 1.6 s dive so
-  fonts/images/layout are already painted; the `<GlassLayer>` WebGL lens was removed from
-  the phone back button (pure CSS `.lg-button`), eliminating the extra canvas and the ~300 ms
-  main-thread stall at mount. On `.is-open` the layer background is opaque immediately (no
-  ghosted cross-dissolve with the 3D canvas); a radial white glass flash
-  (`::after`, `phone-handoff-glow 560ms`) masks the 3D-screen → DOM-home swap while
-  `.phone-home` settles from `scale(1.045)/1.09` + low opacity over 520/600 ms
-  (`phone-home-settle-mobile/ipad`). Verified with CDP screencast: continuous frames across
-  the handoff (no 300 ms gap), smooth glow/settle, no double icons.
+- **Seamless handoff (no seam, no end shift):** `PortfolioMenu.requestPhone()` mounts the
+  phone menu layer early in `.phone-menu-layer.is-preload` (hidden/inert) during the dive so
+  fonts/images/layout are already painted; the `<GlassLayer>` WebGL lens is not used on the
+  phone back button (pure CSS `.lg-button`). The 3D phone screen itself is **blank pastel
+  wallpaper** matching the phone-menu gradient (`drawPhoneScreen()` only draws the same
+  `#f9fcff → #e9f2fb → #f3f8fd → #fdfbff` gradient + four radial blobs; no mini icons or
+  widgets, so there is nothing to mismatch the DOM home while zooming). A full-screen
+  screen-coloured veil (`#phoneVeil`, z-index 40, exact phone-layer background) fades in
+  over the last 0.30 s of the 0.78 s camera push (`PHONE_VEIL_IN`), reaches opacity 1 before
+  `phone-menu-open`, completely hiding the 3D-canvas → DOM-home swap; once the real layer is
+  mounted the veil dissolves over it in 0.36 s (`PHONE_VEIL_OUT`, easeOutCubic) from
+  `updatePhoneVeil()` even while the opaque phone layer pauses the 3D scene. `.phone-home`
+  itself has no settle/scale animation — widgets/apps are already in final position; the
+  home content appears like an iPhone unlock: `.phone-home__main` runs
+  `phone-unlock-home 560ms` (opacity 0→1, scale 1.12→1, blur 10px→0) and status/bar/footer
+  run `phone-unlock-fade 380ms` (60 ms delay), both `backwards` so they never fight the
+  later app-open blur. Verified with CDP screencast at 1440×900: mascot with blank phone →
+  camera fills screen with clean pastel → DOM home unlocks in place, zero double icons,
+  no seam, no end shift; reduced motion skips dive/veil/unlock entirely.
+- **Swipable home pages & widgets:** `.phone-pages` is a native horizontal scroll-snap
+  strip with two `.phone-page` slides (346 px wide on a 390 phone, 1-page width each):
+  page 1 = widgets grid + apps, page 2 = `.widget-gallery` with three addable iOS-style
+  widgets (Погода −1° Минск, Батарея with live `navigator.getBattery` fallback 84%, Заметка).
+  Added widgets are stored in `localStorage` (`vitaly-phone-widgets-v1`) and render as
+  `.phone-widget--*` cards on page 1; gallery `+`/`✓` buttons (`[data-widget-toggle]`)
+  add/remove them. Page dots are two `role="tab"` buttons (`.phone-home__dot` with inner
+  `<i>`), updated from native `onScroll` (`round(scrollLeft / clientWidth)`) and clickable
+  (`scrollTo` smooth, instant under reduced motion). Horizontal swipe works by native
+  touch panning (`.phone-page` only contains vertical overscroll, so pan chains to the
+  pages strip).
+- **iOS icon edit mode:** long-press (~460 ms) on a `.phone-app` enters `is-editing` on
+  `.phone-home`: icons get `phone-jiggle 300ms infinite` (alternating rotation, staggered by
+  `nth-child`), pages lock horizontal scroll, and a dark glass «Готово» pill appears in the
+  bar (Escape also exits edit mode instead of leaving the phone). While held/edited, the
+  app follows the pointer via `translate3d + scale(1.06)` with pointer capture; the nearest
+  other app gets `.is-drop-target`; releasing reorders `vitaly-phone-apps-v1` (persisted to
+  `localStorage`, restored on reopening the phone) and blocks the synthetic click. Holding
+  and wiggling an icon (3 horizontal reversals within 1.6 s) triggers a playful toast
+  (`#/ .phone-home__toast`) with an app-specific joke: Багмен «Эй, не тряси! У Багмена
+  сейчас баги посыпятся 🤢», Космобаг «Осторожно, турбулентность! Корабль просит ремни 🚀»,
+  Чат «Сообщения перемешались… но я всё видел 🙂» (+ optional `navigator.vibrate(12)`).
+  Clicking an app in normal mode still opens the games/chat via `tileRect`; touch callout
+  and selection are disabled on icons. Reduced motion disables jiggle/toast animation and
+  page scroll stays instant.
 - **iOS app opening:** `PhoneHome` passes the tapped `.phone-app__tile` rect to `openGame` /
   `openChat`. Their layers get inline `clip-path: appClip(rect, w*0.24)` (frame 1) then
   transition to `inset(0 0 0 0 round 0px)` (`clip-path 560ms cubic-bezier(0.32,0.72,0,1)` for

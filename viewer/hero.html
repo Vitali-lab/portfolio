@@ -142,6 +142,20 @@
      list has no free margin for the mascot/rope, so nothing overlaps the content. */
   #quoteAnchor.is-narrow-mission { display: none; }
 
+  /* Soft screen-coloured veil that hides the 3D-canvas → DOM-home handoff: it ramps
+     to full opacity at the end of the camera dive and dissolves over the already
+     final (un-animated) phone home screen, so there is no seam and no late shift. */
+  #phoneVeil {
+    position: fixed; inset: 0; z-index: 40;
+    pointer-events: none; opacity: 0; will-change: opacity;
+    background:
+      radial-gradient(48% 42% at 10% 12%, rgba(168, 205, 255, 0.78), transparent 72%),
+      radial-gradient(44% 40% at 92% 14%, rgba(255, 198, 224, 0.58), transparent 74%),
+      radial-gradient(46% 42% at 86% 88%, rgba(176, 224, 255, 0.58), transparent 74%),
+      radial-gradient(50% 44% at 6% 92%, rgba(210, 198, 255, 0.5), transparent 74%),
+      linear-gradient(155deg, #f9fcff 0%, #e9f2fb 42%, #f3f8fd 72%, #fdfbff 100%);
+  }
+
   /* DevTools button-press prank: one big fast explosion -> black screen -> 404 with 3-click resume. */
   #boom-prank {
     position: fixed;
@@ -436,6 +450,7 @@
 <div id="stage"></div>
 <div id="portfolio-ui" aria-hidden="true"></div>
 <div class="quote-anchor" id="quoteAnchor"><div class="quote" id="quote" role="status" aria-live="polite"><span id="quoteText"></span><span class="cursor" id="quoteCursor">▍</span></div></div>
+<div id="phoneVeil" aria-hidden="true"></div>
 <button class="replay" id="replay">ещё раз</button>
 
 <!-- Runtime chat config: OpenRouter/Groq key or Cloudflare Worker proxy URL (see comments inside). -->
@@ -450,6 +465,7 @@ const quoteText = document.getElementById('quoteText');
 const quoteCursor = document.getElementById('quoteCursor');
 const replayBtn = document.getElementById('replay');
 const portfolioUi = document.getElementById('portfolio-ui');
+const phoneVeil = document.getElementById('phoneVeil');
 const loaderEl = document.getElementById('loader');
 const loaderBar = document.getElementById('loaderBar');
 const loaderTextEl = document.getElementById('loaderText');
@@ -792,6 +808,8 @@ const PHONE_SCREEN_HALF_H = 0.0798;  // local y half-size of the visible display
 const PHONE_PRESENT_TIME = 0.36;     // flip the phone front-to-camera
 const PHONE_ZOOM_TIME = 0.72;        // cinematic push-in into the screen
 const PHONE_ZOOM_DELAY = 0.06;
+const PHONE_VEIL_IN = 0.30;          // screen-coloured veil washes in over the last part of the push
+const PHONE_VEIL_OUT = 0.36;         // ...then dissolves over the final phone home screen
 const PHONE_EXIT_TIME = 0.42;        // snappy return to the menu
 const PHONE_MENU_TAKE_AT = 0.8;      // start the dive once the phone is out of the pocket
 
@@ -920,6 +938,7 @@ const phoneDive = {
   phase: 'idle', // idle | in | inside | out
   t: 0,
   fired: false,
+  veilOut: 0,
   fromPhonePos: new THREE.Vector3(),
   fromPhoneQuat: new THREE.Quaternion(),
   fromCamPos: new THREE.Vector3(),
@@ -2083,7 +2102,10 @@ addEventListener('portfolio:dock', (event) => {
 let phoneMenuPending = false;
 
 function requestPhoneMenu() {
-  const openMenu = () => window.dispatchEvent(new CustomEvent('portfolio:phone-menu-open'));
+  const openMenu = () => {
+    if (phoneVeil) phoneVeil.style.opacity = '0';
+    window.dispatchEvent(new CustomEvent('portfolio:phone-menu-open'));
+  };
   if (!appLaunched || !model || !phoneLoaded) { openMenu(); return; }
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { openMenu(); return; }
@@ -2150,220 +2172,54 @@ function statusClockLabel() {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-function drawPhoneScreen(active) {
-  phoneScreenActive = active || 'home';
+function drawPhoneScreen() {
+  phoneScreenActive = "home";
   if (!phoneScreenCanvas) {
-    phoneScreenCanvas = document.createElement('canvas');
+    phoneScreenCanvas = document.createElement("canvas");
     phoneScreenCanvas.width = 512;
     phoneScreenCanvas.height = 1060;
   }
-  const g = phoneScreenCanvas.getContext('2d');
+  const g = phoneScreenCanvas.getContext("2d");
   const W = 512, H = 1060;
   g.clearRect(0, 0, W, H);
   g.save();
   rrPath(g, 0, 0, W, H, 62);
   g.clip();
 
-  // iOS-style pastel wallpaper (no portfolio text, no dots)
-  const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#f9fcff');
-  bg.addColorStop(0.38, '#e9f2fb');
-  bg.addColorStop(0.72, '#f2f7fc');
-  bg.addColorStop(1, '#fdfbff');
+  // Same pastel wallpaper as the phone-menu layer. The 3D phone is intentionally
+  // blank while the camera dives in: no mini icons/widgets to mismatch the DOM
+  // home. Icons appear only at full screen with the unlock animation.
+  const ang = 155 * Math.PI / 180;
+  const dx = Math.sin(ang), dy = -Math.cos(ang);
+  const L = Math.abs(W * dx) + Math.abs(H * dy);
+  const bg = g.createLinearGradient(
+    W / 2 - dx * L / 2, H / 2 - dy * L / 2,
+    W / 2 + dx * L / 2, H / 2 + dy * L / 2
+  );
+  bg.addColorStop(0, "#f9fcff");
+  bg.addColorStop(0.42, "#e9f2fb");
+  bg.addColorStop(0.72, "#f3f8fd");
+  bg.addColorStop(1, "#fdfbff");
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
-  let rg = g.createRadialGradient(70, 130, 0, 70, 130, 430);
-  rg.addColorStop(0, 'rgba(176, 210, 255, 0.78)');
-  rg.addColorStop(1, 'rgba(176, 210, 255, 0)');
-  g.fillStyle = rg;
-  g.fillRect(0, 0, W, H);
-  rg = g.createRadialGradient(470, 210, 0, 470, 210, 400);
-  rg.addColorStop(0, 'rgba(255, 207, 228, 0.62)');
-  rg.addColorStop(1, 'rgba(255, 207, 228, 0)');
-  g.fillStyle = rg;
-  g.fillRect(0, 0, W, H);
-  rg = g.createRadialGradient(90, 920, 0, 90, 920, 430);
-  rg.addColorStop(0, 'rgba(190, 226, 255, 0.62)');
-  rg.addColorStop(1, 'rgba(190, 226, 255, 0)');
-  g.fillStyle = rg;
-  g.fillRect(0, 0, W, H);
-  rg = g.createRadialGradient(450, 880, 0, 450, 880, 380);
-  rg.addColorStop(0, 'rgba(224, 214, 255, 0.55)');
-  rg.addColorStop(1, 'rgba(224, 214, 255, 0)');
-  g.fillStyle = rg;
-  g.fillRect(0, 0, W, H);
 
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  const statusTime = hh + ':' + mm;
-
-  // status bar (live local time)
-  g.fillStyle = 'rgba(12, 14, 16, 0.86)';
-  g.font = "600 23px Onest, ui-sans-serif, system-ui, sans-serif";
-  g.textBaseline = 'middle';
-  g.textAlign = 'left';
-  g.fillText(statusTime, 42, 49);
-  g.fillStyle = '#0c0e10';
-  rrPath(g, W / 2 - 75, 25, 150, 42, 21);
-  g.fill();
-  for (let i = 0; i < 4; i++) {
-    g.fillStyle = 'rgba(12, 14, 16, 0.86)';
-    const bh = 6 + i * 4;
-    rrPath(g, 378 + i * 8, 58 - bh, 5, bh, 2);
-    g.fill();
-  }
-  g.strokeStyle = 'rgba(12, 14, 16, 0.58)';
-  g.lineWidth = 2.4;
-  rrPath(g, 432, 38, 36, 20, 6);
-  g.stroke();
-  g.fillStyle = 'rgba(12, 14, 16, 0.86)';
-  rrPath(g, 436, 42, 24, 12, 3);
-  g.fill();
-  rrPath(g, 470, 44, 3, 8, 1.5);
-  g.fill();
-
-  let weekday = 'пятница', day = '18', month = 'декабря', monthUp = 'ДЕКАБРЬ';
-  try {
-    weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'long' }).format(now);
-    day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric' }).format(now);
-    month = new Intl.DateTimeFormat('ru-RU', { month: 'long' }).format(now);
-    monthUp = month.toLocaleUpperCase('ru-RU');
-  } catch (e) {}
-
-  // iOS widgets: clock + calendar
-  const widget = (x, y, w, h, r) => {
+  const blob = (xPct, yPct, rxPct, ryPct, r, gc, b, a) => {
     g.save();
-    g.shadowColor = 'rgba(15, 18, 22, 0.12)';
-    g.shadowBlur = 26;
-    g.shadowOffsetY = 10;
-    g.fillStyle = 'rgba(255, 255, 255, 0.78)';
-    rrPath(g, x, y, w, h, r);
-    g.fill();
-    g.restore();
-    g.save();
-    g.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-    g.lineWidth = 2;
-    rrPath(g, x, y, w, h, r);
-    g.stroke();
+    g.translate(W * xPct / 100, H * yPct / 100);
+    g.scale(W * rxPct / 100, H * ryPct / 100);
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    grad.addColorStop(0, "rgba(" + r + ", " + gc + ", " + b + ", " + a + ")");
+    grad.addColorStop(1, "rgba(" + r + ", " + gc + ", " + b + ", 0)");
+    g.fillStyle = grad;
+    g.fillRect(-2, -2, 4, 4);
     g.restore();
   };
-  widget(38, 112, 204, 204, 46);
-  widget(270, 112, 204, 204, 46);
-  g.textAlign = 'left';
-  g.fillStyle = 'rgba(12, 14, 16, 0.5)';
-  g.font = "600 15px Onest, ui-sans-serif, system-ui, sans-serif";
-  g.fillText('ВРЕМЯ', 64, 142);
-  g.fillStyle = '#0c0e10';
-  g.font = "600 58px Onest, ui-sans-serif, system-ui, sans-serif";
-  g.fillText(hh + ':' + mm, 62, 214);
-  g.fillStyle = 'rgba(12, 14, 16, 0.55)';
-  g.font = "500 17px Onest, ui-sans-serif, system-ui, sans-serif";
-  g.fillText(weekday + ', ' + day + ' ' + month, 64, 270);
-
-  g.textAlign = 'center';
-  g.fillStyle = 'rgba(12, 14, 16, 0.5)';
-  g.font = "600 15px Onest, ui-sans-serif, system-ui, sans-serif";
-  g.fillText(monthUp, 372, 144);
-  g.fillStyle = '#0c0e10';
-  g.font = "600 92px Onest, ui-sans-serif, system-ui, sans-serif";
-  g.fillText(day, 372, 232);
-  g.fillStyle = 'rgba(12, 14, 16, 0.55)';
-  g.font = "500 16px Onest, ui-sans-serif, system-ui, sans-serif";
-  g.fillText(weekday, 372, 286);
-
-  // apps grid (3 apps: Багмен, Космобаг, Чат)
-  const tile = 76;
-  const apps = [
-    { id: 'game', x: 106, label: 'Багмен' },
-    { id: 'kosmo', x: 218, label: 'Космобаг' },
-    { id: 'chat', x: 330, label: 'Чат' },
-  ];
-  const top = 398;
-  for (const app of apps) {
-    const half = tile / 2;
-    const cx = app.x + half;
-    g.save();
-    g.shadowColor = 'rgba(15, 18, 22, 0.16)';
-    g.shadowBlur = 18;
-    g.shadowOffsetY = 8;
-    g.fillStyle = '#ffffff';
-    rrPath(g, app.x, top, tile, tile, 19);
-    g.fill();
-    g.restore();
-    g.save();
-    const tg = g.createLinearGradient(app.x, top, app.x + tile, top + tile);
-    tg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-    tg.addColorStop(0.55, 'rgba(248, 251, 254, 0.88)');
-    tg.addColorStop(1, 'rgba(231, 240, 248, 0.82)');
-    g.fillStyle = tg;
-    rrPath(g, app.x, top, tile, tile, 19);
-    g.fill();
-    g.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-    g.lineWidth = 1.5;
-    g.stroke();
-    if (app.id === 'game') {
-      if (phoneScreenGameIcon && phoneScreenGameIcon.complete && phoneScreenGameIcon.naturalWidth) {
-        g.drawImage(phoneScreenGameIcon, cx - 30, top + tile / 2 - 31, 60, 60);
-      } else {
-        g.fillStyle = '#f7d64a';
-        g.beginPath();
-        g.arc(cx, top + tile / 2, 25, 0, Math.PI * 2);
-        g.fill();
-      }
-    } else if (app.id === 'kosmo') {
-      if (phoneScreenKosmoIcon && phoneScreenKosmoIcon.complete && phoneScreenKosmoIcon.naturalWidth) {
-        g.drawImage(phoneScreenKosmoIcon, cx - 32, top + tile / 2 - 20, 64, 39);
-      } else {
-        g.fillStyle = '#ffd23f';
-        g.beginPath();
-        g.ellipse(cx, top + tile / 2, 26, 14, -0.2, 0, Math.PI * 2);
-        g.fill();
-      }
-    } else {
-      g.strokeStyle = '#0c0e10';
-      g.lineWidth = 4;
-      g.lineCap = 'round';
-      g.lineJoin = 'round';
-      rrPath(g, cx - 23, top + 19, 46, 34, 13);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(cx - 7, top + 50);
-      g.lineTo(cx - 14, top + 60);
-      g.lineTo(cx + 3, top + 51);
-      g.stroke();
-      g.fillStyle = '#0c0e10';
-      for (let i = -1; i <= 1; i++) {
-        g.beginPath();
-        g.arc(cx + i * 11, top + 36, 2.3, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-    g.restore();
-    g.textAlign = 'center';
-    g.fillStyle = '#0c0e10';
-    g.font = "500 18px Onest, ui-sans-serif, system-ui, sans-serif";
-    g.fillText(app.label, cx, top + tile + 27);
-  }
-
-  // page dots + home indicator
-  const dotsY = 824;
-  const dots = [-18, 0, 18];
-  for (let i = 0; i < dots.length; i++) {
-    g.fillStyle = i === 0 ? 'rgba(12, 14, 16, 0.62)' : 'rgba(12, 14, 16, 0.2)';
-    g.beginPath();
-    g.arc(W / 2 + dots[i], dotsY, 4, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.fillStyle = 'rgba(12, 14, 16, 0.3)';
-  rrPath(g, W / 2 - 88, H - 28, 176, 8, 4);
-  g.fill();
+  blob(10, 12, 48, 42, 168, 205, 255, 0.78);
+  blob(92, 14, 44, 40, 255, 198, 224, 0.58);
+  blob(86, 88, 46, 42, 176, 224, 255, 0.58);
+  blob(6, 92, 50, 44, 210, 198, 255, 0.5);
 
   g.restore();
-  g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-  g.lineWidth = 2;
-  rrPath(g, 1, 1, W - 2, H - 2, 61);
-  g.stroke();
   if (phoneScreenTexture) phoneScreenTexture.needsUpdate = true;
 }
 
@@ -2387,15 +2243,19 @@ function initPhoneScreen() {
   phoneScreenSprite.renderOrder = 10;
   phoneScreenSprite.visible = false;
   scene.add(phoneScreenSprite);
-  phoneScreenGameIcon = new Image();
-  phoneScreenGameIcon.onload = () => { if (phoneScreenActive === 'home' || phoneScreenActive === 'game') drawPhoneScreen(phoneScreenActive); };
-  phoneScreenGameIcon.src = './game/assets/vitaly/closed.webp';
-  phoneScreenKosmoIcon = new Image();
-  phoneScreenKosmoIcon.onload = () => { if (phoneScreenActive === 'home') drawPhoneScreen(phoneScreenActive); };
-  phoneScreenKosmoIcon.src = './kosmo/assets/sprites/ship.png';
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => { if (!phoneScreenAssetsLoaded) { phoneScreenAssetsLoaded = true; drawPhoneScreen(phoneScreenActive); } });
-  }
+}
+
+// Dissolve the screen-coloured phone veil after the 3D dive. Runs even while the
+// opaque phone layer pauses the 3D scene (the main loop returns early there), so
+// the swap is completely hidden and the final home screen has no shift.
+function updatePhoneVeil(dt) {
+  if (!phoneVeil || phoneDive.phase !== 'inside' || !phoneDive.fired) return;
+  if (phoneDive.veilOut >= PHONE_VEIL_OUT) { phoneVeil.style.opacity = '0'; return; }
+  if (!document.querySelector('.phone-menu-layer.is-open')) { phoneVeil.style.opacity = '1'; return; }
+  phoneDive.veilOut += dt;
+  const vk = THREE.MathUtils.clamp(phoneDive.veilOut / PHONE_VEIL_OUT, 0, 1);
+  const ve = 1 - Math.pow(1 - vk, 3);
+  phoneVeil.style.opacity = vk >= 1 ? '0' : (1 - ve).toFixed(3);
 }
 
 function updatePhoneScreen() {
@@ -2433,6 +2293,8 @@ function startPhoneDive() {
   phoneDive.phase = 'in';
   phoneDive.t = 0;
   phoneDive.fired = false;
+  phoneDive.veilOut = 0;
+  if (phoneVeil) phoneVeil.style.opacity = '0';
   phoneRoot.updateWorldMatrix(true, false);
   phoneRoot.getWorldPosition(phoneDive.fromPhonePos);
   phoneRoot.getWorldQuaternion(phoneDive.fromPhoneQuat);
@@ -2446,6 +2308,7 @@ function startPhoneDive() {
 
 function startPhoneExit() {
   if (!phoneRoot || !phoneLoaded) return;
+  if (phoneVeil) phoneVeil.style.opacity = '0';
   if (phoneDive.phase === 'in') {
     // Closed before the sheet ever opened: cancel cleanly.
     finishPhoneDive();
@@ -2471,6 +2334,8 @@ function finishPhoneDive() {
   phoneDive.phase = 'idle';
   phoneDive.t = 0;
   phoneDive.fired = false;
+  phoneDive.veilOut = 0;
+  if (phoneVeil) phoneVeil.style.opacity = '0';
   document.body.classList.remove('is-phone-diving', 'is-phone-exiting', 'is-game-open');
   stage.dataset.phoneDive = 'idle';
   if (phoneScreenSprite) phoneScreenSprite.visible = false;
@@ -2527,7 +2392,12 @@ function updatePhoneCinema(dt) {
     camera.lookAt(_diveLook);
     camera.updateMatrixWorld(true);
 
-    if (t >= PHONE_ZOOM_DELAY + PHONE_ZOOM_TIME) {
+    const tZoomEnd = PHONE_ZOOM_DELAY + PHONE_ZOOM_TIME;
+    if (phoneVeil) {
+      const vp = THREE.MathUtils.clamp((t - (tZoomEnd - PHONE_VEIL_IN)) / PHONE_VEIL_IN, 0, 1);
+      phoneVeil.style.opacity = (vp * vp * (3 - 2 * vp)).toFixed(3);
+    }
+    if (t >= tZoomEnd) {
       // Snap to the exact screen-filling endpoint and hand over to the arcade sheet.
       camera.position.copy(_diveEndCam);
       camera.lookAt(_diveScreenCenter);
@@ -2539,6 +2409,8 @@ function updatePhoneCinema(dt) {
       if (!phoneDive.fired) {
         phoneDive.fired = true;
         phoneDive.phase = 'inside';
+        phoneDive.veilOut = 0;
+        if (phoneVeil) phoneVeil.style.opacity = '1';
         stage.dataset.phoneDive = 'inside';
         // Keep .is-phone-diving while the phone menu is up so site chrome stays hidden.
         window.dispatchEvent(new CustomEvent('portfolio:phone-menu-open'));
@@ -4267,7 +4139,7 @@ function maybeStart() {
     },
     headQuat: () => headBone ? headBone.getWorldQuaternion(new THREE.Quaternion()).toArray() : null,
     phoneVisible: () => !!(phoneRoot && phoneRoot.visible),
-    phoneDive: () => ({ phase: phoneDive.phase, t: +phoneDive.t.toFixed(3), screenVisible: !!(phoneScreenSprite && phoneScreenSprite.visible), screenOverlay: !!(phoneScreenSprite && phoneScreenSprite.material && phoneScreenSprite.material.depthTest === false), face: stage.dataset.phoneFace || '' }),
+    phoneDive: () => ({ phase: phoneDive.phase, t: +phoneDive.t.toFixed(3), screenVisible: !!(phoneScreenSprite && phoneScreenSprite.visible), screenOverlay: !!(phoneScreenSprite && phoneScreenSprite.material && phoneScreenSprite.material.depthTest === false), face: stage.dataset.phoneFace || '', veilOpacity: phoneVeil ? +(phoneVeil.style.opacity || 0) : 0 }),
   };
   requestAnimationFrame(() => {
     warmUpScene(() => {
@@ -4612,6 +4484,7 @@ function animate() {
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
   const simDt = dt * TIME_SCALE;
+  updatePhoneVeil(dt);
   // A full-screen section sheet is opaque: stop 3D work while it covers the hero.
   if (appLaunched && isPageCoverOpen() && !isMissionPageOpen()) return;
   frameIndex += 1;
