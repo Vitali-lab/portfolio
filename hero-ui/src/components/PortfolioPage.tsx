@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react'
 import { GlassLayer } from '@/components/liquid-glass'
 import { ProjectsCase } from './ProjectsCase'
 import { BlogBoard } from './BlogBoard'
-import { UniverseGlyph } from './UniverseGlyph'
 import { SOFT_OPTICS } from './glass-optics'
 import { COUNT, SECTIONS, type Section, type SectionId } from './portfolio-data'
 
@@ -71,7 +70,7 @@ function NextSection({ next, onNavigate, glassControls = true }: { next: Section
         onClick={() => onNavigate(next.id)}
         aria-label={`Следующий раздел: ${next.label}`}
       >
-        {glassControls && <GlassLayer material="clear" tint={0.04} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+        {glassControls && <GlassLayer material="clear" tint={0.04} pull={false} optics={SOFT_OPTICS} except="#stage" />}
         <span className="lg-button__icon" aria-hidden="true">{arrowIcon}</span>
         <span className="lg-button__text">
           <span className="lg-button__eyebrow">следующий раздел</span>
@@ -191,7 +190,7 @@ export function PortfolioPage({ section, index, open, glassControls = true, onBa
           aria-label="Вернуться к меню"
           onClick={onBack}
         >
-          {glassControls && <GlassLayer material="clear" tint={0.04} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+          {glassControls && <GlassLayer material="clear" tint={0.04} pull={false} optics={SOFT_OPTICS} except="#stage" />}
           <span className="lg-button__icon" aria-hidden="true">{backIcon}</span>
           <span>назад</span>
         </button>
@@ -204,7 +203,6 @@ export function PortfolioPage({ section, index, open, glassControls = true, onBa
 
       <main className={`portfolio-page__content${isProjects ? ' is-case' : section.id === 'blog' ? ' is-blog' : ''}`}>
         <div className="portfolio-page__intro">
-          <UniverseGlyph id={section.id} className="universe-glyph--page" />
           <h1 className="portfolio-page__title">{section.label}</h1>
           <p className="portfolio-page__body">{section.body}</p>
         </div>

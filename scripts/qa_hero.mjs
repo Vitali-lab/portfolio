@@ -1851,7 +1851,10 @@ suites.dock = async () => {
     expect('music offline test has zero console errors', errors.length === 0, errors)
   })
 
-  // Now Playing on the main site screen: compact liquid-glass capsule, only while playing.
+  // Main-screen music player widget: flat white glass card with cover, title,
+  // seek + times, shuffle / prev / play-pause / next / repeat and stop; draggable
+  // anywhere on screen (pointer/touch, clamped, position remembered) and adapted
+  // to mobile. Pausing keeps it (play resumes); stop removes it.
   await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
     await setupSoundCloud(page)
     await openHero(page, '?nodevtools=1&restored=idle')
@@ -1859,8 +1862,8 @@ suites.dock = async () => {
     await waitMenuReady(page)
     await waitStage(page, 'idle', 15000)
     await page.waitForTimeout(550)
-    const initial = await page.evaluate(() => ({ widget: !!document.querySelector('.main-now-playing'), overflow: document.documentElement.scrollWidth > innerWidth + 1 }))
-    expect('main now playing: hidden on the main screen until music is playing', initial.widget === false && !initial.overflow, initial)
+    const initial = await page.evaluate(() => ({ widget: !!document.querySelector('[data-main-player]'), overflow: document.documentElement.scrollWidth > innerWidth + 1 }))
+    expect('main player: hidden on the main screen until music starts', initial.widget === false && !initial.overflow, initial)
     await page.locator('.mascot-orb').tap()
     await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
     await page.waitForTimeout(650)
@@ -1871,103 +1874,289 @@ suites.dock = async () => {
     await page.locator('.music-app .music-btn--play').tap()
     await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 4000 })
     await page.waitForTimeout(750)
-    expect('main now playing: stays hidden while the phone menu is open', await page.evaluate(() => !document.querySelector('.main-now-playing') && !document.querySelector('.phone-home__now')), await page.evaluate(() => ({ main: !!document.querySelector('.main-now-playing'), phone: !!document.querySelector('.phone-home__now') })))
+    expect('main player: stays hidden while the phone menu is open', await page.evaluate(() => !document.querySelector('[data-main-player]') && !document.querySelector('.phone-home__now')), await page.evaluate(() => ({ main: !!document.querySelector('[data-main-player]'), phone: !!document.querySelector('.phone-home__now') })))
     await page.locator('.music-app__back').tap()
     await page.waitForFunction(() => !document.querySelector('.music-app'), null, { timeout: 3000 })
     await page.waitForTimeout(350)
-    expect('main now playing: no widget on the phone home screen', await page.evaluate(() => !document.querySelector('.phone-home__now') && !document.querySelector('.now-playing') && !document.querySelector('.main-now-playing')), await page.evaluate(() => document.querySelector('.phone-home')?.innerText || ''))
+    expect('main player: no widget on the phone home screen', await page.evaluate(() => !document.querySelector('.phone-home__now') && !document.querySelector('.now-playing') && !document.querySelector('[data-main-player]')), await page.evaluate(() => document.querySelector('.phone-home')?.innerText || ''))
     await page.locator('.phone-home__back').tap()
     await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'idle' && document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 6000 })
-    await page.waitForSelector('.main-now-playing', { timeout: 3000 })
-    await page.waitForTimeout(500)
+    await page.waitForSelector('[data-main-player]', { timeout: 3000 })
+    await page.waitForTimeout(600)
     const widget = await page.evaluate(() => {
-      const root = document.querySelector('.main-now-playing')
-      const glass = root?.querySelector('.main-now-playing__glass')
-      const cs = glass ? getComputedStyle(glass) : null
+      const root = document.querySelector('[data-main-player]')
+      const surface = root?.querySelector('.main-player__surface')
+      const cs = surface ? getComputedStyle(surface) : null
       const r = root?.getBoundingClientRect()
-      const gr = glass?.getBoundingClientRect()
-      const art = root?.querySelector('.main-now-playing__art img')
+      const art = root?.querySelector('.main-player__cover img')
+      const gradients = []
+      for (const el of [root, ...root.querySelectorAll('*')].filter(Boolean)) {
+        for (const pseudo of [null, '::before', '::after']) {
+          const style = getComputedStyle(el, pseudo)
+          if (/gradient/.test(style.backgroundImage)) gradients.push(`${el.className || el.tagName}${pseudo || ''}`)
+        }
+      }
+      const orb = document.querySelector('.mascot-orb')?.getBoundingClientRect()
       return {
-        title: root?.querySelector('.main-now-playing__meta b')?.textContent?.trim(),
-        artist: root?.querySelector('.main-now-playing__meta small')?.textContent?.trim(),
+        title: root?.querySelector('.main-player__title')?.textContent?.trim(),
+        artist: root?.querySelector('.main-player__artist')?.textContent?.trim(),
         art: art?.getAttribute('src') || '',
         artLoaded: !!art && art.complete && art.naturalWidth > 0,
-        buttons: [...(root?.querySelectorAll('.main-now-playing__btn') || [])].map((b) => b.getAttribute('aria-label')),
-        ranges: [...(root?.querySelectorAll('.main-now-playing__range') || [])].map((i) => i.getAttribute('aria-label')),
+        buttons: [...(root?.querySelectorAll('.main-player__btn') || [])].map((b) => b.getAttribute('aria-label')),
+        shufflePressed: root?.querySelector('.main-player__btn--shuffle')?.getAttribute('aria-pressed'),
+        repeatPressed: root?.querySelector('.main-player__btn--repeat')?.getAttribute('aria-pressed'),
+        stopLabel: root?.querySelector('.main-player__stop')?.getAttribute('aria-label'),
+        stopTitle: root?.querySelector('.main-player__stop')?.getAttribute('title'),
+        ranges: [...(root?.querySelectorAll('.main-player__range') || [])].map((i) => i.getAttribute('aria-label')),
         rangeCount: root?.querySelectorAll('input[type="range"]').length ?? 0,
-        stopTitle: root?.querySelector('.main-now-playing__btn--stop')?.getAttribute('title'),
+        times: [...(root?.querySelectorAll('.main-player__time') || [])].map((t) => t.textContent?.trim()),
+        coverH: Math.round(root?.querySelector('.main-player__cover')?.getBoundingClientRect().height || 0),
         backdrop: cs?.backdropFilter || cs?.webkitBackdropFilter || '',
         bgImage: cs?.backgroundImage || '',
         bgColor: cs?.backgroundColor || '',
         border: cs?.borderTopWidth || '',
         radius: cs?.borderRadius || '',
         shadow: cs?.boxShadow || '',
+        playing: root?.getAttribute('data-playing'),
+        dragging: root?.getAttribute('data-dragging'),
+        gradients,
         rect: r?.toJSON(),
-        glassRect: gr?.toJSON(),
+        orb: orb?.toJSON(),
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       }
     })
-    expect('main now playing: compact liquid-glass capsule with art, title, artist', widget.title === 'Северный ветер' && widget.artist === 'Первый артист' && widget.art.includes('artworks-one-t500x500.jpg') && widget.artLoaded && /blur\(/.test(widget.backdrop) && /gradient/.test(widget.bgImage) && widget.border === '1px' && widget.radius === '999px' && widget.shadow.length > 10, widget)
-    expect('main now playing: capsule is sleek (single row, ≤64px tall, ≤330px wide, inside the screen)', widget.glassRect && widget.glassRect.height <= 64 && widget.glassRect.width <= 330 && widget.rect.left >= 0 && widget.rect.right <= 390 && widget.rect.bottom <= 844 && widget.rect.top >= 660 && !widget.overflow, widget)
-    expect('main now playing: only prev, next and a clear stop button, single thin scrubber (no bulky volume row)', widget.buttons.join('|') === 'Предыдущий трек|Следующий трек|Остановить музыку' && widget.ranges.join('|') === 'Позиция трека' && widget.rangeCount === 1 && widget.stopTitle === 'Стоп', widget)
-    await screenshot(page, 'main-now-playing')
-    const beforeTime = await page.evaluate(() => window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0)
-    await page.waitForTimeout(600)
-    const ticking = await page.evaluate((b) => ({ time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0, before: b, fill: document.querySelector('.main-now-playing__range')?.style.getPropertyValue('--fill') || '' }), beforeTime)
-    expect('main now playing: capsule reflects live playback time in its filled scrubber', ticking.time > ticking.before + 0.25 && /%$/.test(ticking.fill) && parseFloat(ticking.fill) > 0, ticking)
-    await page.locator('.main-now-playing__range').fill('500')
+    expect('main player: flat white liquid-glass card with cover, title, artist and no CSS gradients', widget.title === 'Северный ветер' && widget.artist === 'Первый артист' && widget.art.includes('artworks-one-t500x500.jpg') && widget.artLoaded && /blur\(/.test(widget.backdrop) && widget.bgImage === 'none' && /^rgba?\(255, 255, 255/.test(widget.bgColor || '') && /saturate/.test(widget.backdrop) && widget.border === '1px' && parseFloat(widget.radius) >= 20 && widget.shadow.length > 10 && widget.gradients.length === 0 && widget.playing === 'true' && widget.dragging === 'false', widget)
+    expect('main player: mobile layout fits the 390px screen above contacts, centred and inside viewport', !!widget.rect && widget.rect.width >= 220 && widget.rect.width <= 280 && widget.rect.height >= 220 && widget.rect.height <= 400 && widget.rect.left >= 0 && widget.rect.right <= 390 && widget.rect.top >= 0 && widget.rect.bottom <= 844 && Math.abs((widget.rect.left + widget.rect.right) / 2 - 195) <= 2 && widget.rect.bottom <= (widget.orb?.top || 772) - 8 && widget.coverH >= 100 && !widget.overflow, widget)
+    expect('main player: controls are shuffle, prev, play/pause, next, repeat + stop and one seek range with times', widget.buttons.join('|') === 'Перемешать треки|Предыдущий трек|Пауза|Следующий трек|Повтор трека' && widget.stopLabel === 'Остановить музыку' && widget.stopTitle === 'Стоп' && widget.ranges.join('|') === 'Позиция трека' && widget.rangeCount === 1 && widget.times.length === 2 && widget.times.every((t) => /^\d+:\d{2}$/.test(t || '')) && widget.times[1] === '3:00' && widget.shufflePressed === 'false' && widget.repeatPressed === 'false', widget)
+    await screenshot(page, 'main-player')
+
+    // Live progress + seek + times.
+    const beforeTime = await page.evaluate(() => ({
+      time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0,
+      fill: parseFloat(document.querySelector('.main-player__seek-fill')?.style.width || '0'),
+    }))
+    await page.waitForTimeout(650)
+    const ticking = await page.evaluate((b) => ({
+      time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0,
+      before: b,
+      fill: parseFloat(document.querySelector('.main-player__seek-fill')?.style.width || '0'),
+      currentLabel: document.querySelector('.main-player__time--current')?.textContent?.trim() || '',
+    }), beforeTime)
+    expect('main player: progress fill and current time track live playback', ticking.time > ticking.before.time + 0.25 && ticking.fill > ticking.before.fill && /^\d+:\d{2}$/.test(ticking.currentLabel), ticking)
+    await page.locator('.main-player__range').fill('500')
     await page.waitForTimeout(450)
-    const controls = await page.evaluate(() => ({ time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0, duration: window.__vitaliMusic?.getState()?.soundcloud?.duration || 0, fill: document.querySelector('.main-now-playing__range')?.style.getPropertyValue('--fill') || '' }))
-    expect('main now playing: the thin scrubber seeks to about 50%', Math.abs(controls.time - controls.duration * 0.5) < 7 && Math.abs(parseFloat(controls.fill) - 50) < 3, controls)
-    await page.locator('.main-now-playing__btn[aria-label="Следующий трек"]').tap()
-    await page.waitForFunction(() => document.querySelector('.main-now-playing__meta b')?.textContent?.trim() === 'Тихий вечер', null, { timeout: 4000 })
-    const next = await page.evaluate(() => ({ title: document.querySelector('.main-now-playing__meta b')?.textContent?.trim(), artist: document.querySelector('.main-now-playing__meta small')?.textContent?.trim(), art: document.querySelector('.main-now-playing__art img')?.getAttribute('src') || '' }))
-    expect('main now playing: next control switches the track/artist/art in place', next.title === 'Тихий вечер' && next.artist === 'Второй артист' && next.art.includes('artworks-cover-t500x500.jpg'), next)
-    await page.locator('.main-now-playing__btn[aria-label="Предыдущий трек"]').tap()
-    await page.waitForFunction(() => document.querySelector('.main-now-playing__meta b')?.textContent?.trim() === 'Северный ветер', null, { timeout: 4000 })
-    // Opening the phone hides the main capsule; closing returns it while still playing.
+    const sought = await page.evaluate(() => ({
+      time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0,
+      duration: window.__vitaliMusic?.getState()?.soundcloud?.duration || 0,
+      fill: parseFloat(document.querySelector('.main-player__seek-fill')?.style.width || '0'),
+      currentLabel: document.querySelector('.main-player__time--current')?.textContent?.trim() || '',
+    }))
+    expect('main player: seek range jumps to about 50% and updates fill + label', Math.abs(sought.time - sought.duration * 0.5) < 7 && Math.abs(sought.fill - 50) < 3 && /^1:3\d$/.test(sought.currentLabel), sought)
+
+    // Pause keeps the widget (resume works); play resumes.
+    await page.locator('.main-player__btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('[data-main-player]')?.getAttribute('data-playing') === 'false', null, { timeout: 4000 })
+    await page.waitForTimeout(350)
+    const paused = await page.evaluate(() => ({
+      visible: !!document.querySelector('[data-main-player]'),
+      label: document.querySelector('.main-player__btn--play')?.getAttribute('aria-label'),
+      pressed: document.querySelector('.main-player__btn--play')?.getAttribute('aria-pressed'),
+      time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0,
+      stubPlaying: window.__scStub?.state?.playing,
+    }))
+    expect('main player: pausing keeps the card visible with time preserved and a play button', paused.visible && paused.label === 'Воспроизвести' && paused.pressed === 'false' && paused.time > 5 && paused.stubPlaying === false, paused)
+    await screenshot(page, 'main-player-paused')
+    await page.locator('.main-player__btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('[data-main-player]')?.getAttribute('data-playing') === 'true', null, { timeout: 4000 })
+    await page.waitForTimeout(500)
+    const resumed = await page.evaluate((pausedTime) => ({
+      time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0,
+      label: document.querySelector('.main-player__btn--play')?.getAttribute('aria-label'),
+      stubPlaying: window.__scStub?.state?.playing,
+      pausedTime,
+    }), paused.time)
+    expect('main player: play resumes from the paused position and flips the button back to pause', resumed.label === 'Пауза' && resumed.stubPlaying === true && resumed.time > resumed.pausedTime + 0.2, resumed)
+
+    // Next / previous switch track, artist and cover in place.
+    await page.locator('.main-player__btn[aria-label="Следующий трек"]').tap()
+    await page.waitForFunction(() => document.querySelector('.main-player__title')?.textContent?.trim() === 'Тихий вечер', null, { timeout: 4000 })
+    const next = await page.evaluate(() => ({
+      title: document.querySelector('.main-player__title')?.textContent?.trim(),
+      artist: document.querySelector('.main-player__artist')?.textContent?.trim(),
+      art: document.querySelector('.main-player__cover img')?.getAttribute('src') || '',
+      artLoaded: (() => { const art = document.querySelector('.main-player__cover img'); return !!art && art.complete && art.naturalWidth > 0 })(),
+    }))
+    expect('main player: next switches track, artist and cover in place', next.title === 'Тихий вечер' && next.artist === 'Второй артист' && next.art.includes('artworks-cover-t500x500.jpg') && next.artLoaded, next)
+    await page.locator('.main-player__btn[aria-label="Предыдущий трек"]').tap()
+    await page.waitForFunction(() => document.querySelector('.main-player__title')?.textContent?.trim() === 'Северный ветер', null, { timeout: 4000 })
+
+    // Shuffle toggle changes next-track selection; repeat toggle loops on FINISH.
+    await page.locator('.main-player__btn--shuffle').tap()
+    await page.waitForFunction(() => document.querySelector('.main-player__btn--shuffle')?.getAttribute('aria-pressed') === 'true', null, { timeout: 2000 })
+    const shuffleOn = await page.evaluate(() => ({ pressed: document.querySelector('.main-player__btn--shuffle')?.getAttribute('aria-pressed'), active: document.querySelector('.main-player__btn--shuffle')?.classList.contains('is-active'), state: window.__vitaliMusic?.getState()?.shuffle }))
+    expect('main player: shuffle toggles on with pressed state', shuffleOn.pressed === 'true' && shuffleOn.active && shuffleOn.state === true, shuffleOn)
+    await page.locator('.main-player__btn[aria-label="Следующий трек"]').tap()
+    await page.waitForFunction(() => { const t = document.querySelector('.main-player__title')?.textContent?.trim(); return t === 'Тихий вечер' || t === 'Третий трек' }, null, { timeout: 4000 })
+    const shuffled = await page.evaluate(() => document.querySelector('.main-player__title')?.textContent?.trim())
+    expect('main player: shuffle skips to a different track (not the current one)', shuffled === 'Тихий вечер' || shuffled === 'Третий трек', shuffled)
+    await page.locator('.main-player__btn--shuffle').tap()
+    await page.waitForFunction(() => document.querySelector('.main-player__btn--shuffle')?.getAttribute('aria-pressed') === 'false', null, { timeout: 2000 })
+    await page.locator('.main-player__btn--repeat').tap()
+    await page.waitForFunction(() => document.querySelector('.main-player__btn--repeat')?.getAttribute('aria-pressed') === 'true', null, { timeout: 2000 })
+    const repeatOn = await page.evaluate(() => ({ pressed: document.querySelector('.main-player__btn--repeat')?.getAttribute('aria-pressed'), active: document.querySelector('.main-player__btn--repeat')?.classList.contains('is-active'), state: window.__vitaliMusic?.getState()?.repeat }))
+    expect('main player: repeat toggles on with pressed state', repeatOn.pressed === 'true' && repeatOn.active && repeatOn.state === true, repeatOn)
+    await page.waitForTimeout(350)
+    await page.evaluate(() => { window.__scStub.state.playing = false; (window.__scStub?.listeners?.FINISH || []).forEach((fn) => fn()) })
+    await page.waitForTimeout(150)
+    const looped = await page.evaluate(() => ({ playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying, stubPlaying: window.__scStub?.state?.playing, visible: !!document.querySelector('[data-main-player]'), pressed: document.querySelector('.main-player__btn--play')?.getAttribute('aria-pressed') }))
+    expect('main player: with repeat on, FINISH restarts the track and keeps playing', looped.playing === true && looped.stubPlaying === true && looped.visible && looped.pressed === 'true', looped)
+    await page.locator('.main-player__btn--repeat').tap()
+    await page.waitForFunction(() => document.querySelector('.main-player__btn--repeat')?.getAttribute('aria-pressed') === 'false', null, { timeout: 2000 })
+    await page.waitForTimeout(350)
+    await page.evaluate(() => { window.__scStub.state.playing = false; (window.__scStub?.listeners?.FINISH || []).forEach((fn) => fn()) })
+    await page.waitForTimeout(150)
+    const stoppedLoop = await page.evaluate(() => ({ playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying, stubPlaying: window.__scStub?.state?.playing, pressed: document.querySelector('.main-player__btn--play')?.getAttribute('aria-pressed') }))
+    expect('main player: with repeat off, FINISH pauses instead of looping', stoppedLoop.playing === false && stoppedLoop.stubPlaying === false && stoppedLoop.pressed === 'false', stoppedLoop)
+    // Resume so the card stays active for the remaining checks.
+    await page.locator('.main-player__btn--play').tap()
+    await page.waitForFunction(() => document.querySelector('[data-main-player]')?.getAttribute('data-playing') === 'true', null, { timeout: 4000 })
+
+    // Opening the phone hides the card; closing returns it at the same place.
+    const beforePhone = await page.evaluate(() => { const r = document.querySelector('[data-main-player]')?.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top) } })
     await page.locator('.mascot-orb').tap()
     await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
-    await page.waitForTimeout(400)
-    const whilePhone = await page.evaluate(() => ({ mainWidget: !!document.querySelector('.main-now-playing'), mainVisible: (() => { const el = document.querySelector('.main-now-playing'); return el ? getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0 : false })() }))
-    expect('main now playing: hidden while the phone is open', !whilePhone.mainWidget && !whilePhone.mainVisible, whilePhone)
+    await page.waitForTimeout(350)
+    expect('main player: hidden while the phone is open', await page.evaluate(() => !document.querySelector('[data-main-player]')), await page.evaluate(() => !!document.querySelector('[data-main-player]')))
     await page.locator('.phone-home__back').tap()
     await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'idle' && document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 6000 })
-    await page.waitForSelector('.main-now-playing', { timeout: 3000 })
-    // Stop turns music off, rewinds and removes the capsule.
-    await page.locator('.main-now-playing__btn--stop').tap()
-    await page.waitForFunction(() => !document.querySelector('.main-now-playing'), null, { timeout: 3000 })
-    const off = await page.evaluate(() => ({ widget: !!document.querySelector('.main-now-playing'), playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying, time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0, stub: window.__scStub?.state?.playing }))
-    expect('main now playing: stop button stops the music, rewinds and removes the capsule', !off.widget && off.playing === false && off.stub === false && off.time < 0.4, off)
+    await page.waitForSelector('[data-main-player]', { timeout: 3000 })
+    await page.waitForTimeout(350)
+    const afterPhone = await page.evaluate(() => { const r = document.querySelector('[data-main-player]')?.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), visible: !!r } })
+    expect('main player: returns after the phone at the same default spot', afterPhone.visible && Math.abs(afterPhone.left - beforePhone.left) <= 1 && Math.abs(afterPhone.top - beforePhone.top) <= 1, { beforePhone, afterPhone })
+
+    // Drag & drop anywhere: pointer drag moves the card, clamps to the viewport, persists.
+    const startRect = await page.evaluate(() => document.querySelector('[data-main-player]')?.getBoundingClientRect().toJSON())
+    const dragBox = await page.locator('.main-player__title').boundingBox()
+    await page.mouse.move(dragBox.x + dragBox.width / 2, dragBox.y + dragBox.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(dragBox.x + dragBox.width / 2 + 40, dragBox.y + dragBox.height / 2 + 40, { steps: 6 })
+    const dragged = await page.evaluate(() => { const el = document.querySelector('[data-main-player]'); const r = el.getBoundingClientRect(); return { drag: el.getAttribute('data-dragging'), x: r.left, y: r.top } })
+    await page.mouse.up()
+    const dropped = await page.evaluate(() => { const el = document.querySelector('[data-main-player]'); const r = el.getBoundingClientRect(); return { drag: el.getAttribute('data-dragging'), x: r.left, y: r.top, saved: JSON.parse(localStorage.getItem('vitaly-player-widget-pos-v1') || 'null') } })
+    expect('main player: dragging moves the card with the pointer and stops on release', dragged.drag === 'true' && dropped.drag === 'false' && Math.abs((dropped.x - startRect.left) - 40) <= 1.5 && Math.abs((dropped.y - startRect.top) - 40) <= 1.5 && dropped.saved && Math.abs(dropped.saved.left - dropped.x) <= 1 && Math.abs(dropped.saved.top - dropped.y) <= 1, { startRect, dragged, dropped })
+
+    // Drag far past the top-left corner: stays inside the viewport with an 8px edge.
+    const boxLeft = await page.locator('.main-player__title').boundingBox()
+    await page.mouse.move(boxLeft.x + boxLeft.width / 2, boxLeft.y + boxLeft.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(2, 2, { steps: 5 })
+    await page.mouse.up()
+    const clampedTopLeft = await page.evaluate(() => { const r = document.querySelector('[data-main-player]').getBoundingClientRect(); return { left: r.left, top: r.top } })
+    expect('main player: dragging past top-left clamps to the viewport edge', Math.abs(clampedTopLeft.left - 8) <= 0.6 && Math.abs(clampedTopLeft.top - 8) <= 0.6, clampedTopLeft)
+
+    // Drag far past the bottom-right corner: clamped inside and saved.
+    const boxRight = await page.locator('.main-player__title').boundingBox()
+    await page.mouse.move(boxRight.x + boxRight.width / 2, boxRight.y + boxRight.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(388, 842, { steps: 5 })
+    await page.mouse.up()
+    const clampedBottomRight = await page.evaluate(() => { const el = document.querySelector('[data-main-player]'); const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, saved: JSON.parse(localStorage.getItem('vitaly-player-widget-pos-v1') || 'null'), overflow: document.documentElement.scrollWidth > innerWidth + 1 } })
+    expect('main player: dragging past bottom-right clamps on screen (8px margin), saves position, no overflow', Math.abs(clampedBottomRight.right - (390 - 8)) <= 0.6 && Math.abs(clampedBottomRight.bottom - (844 - 8)) <= 0.6 && clampedBottomRight.left >= 8 && clampedBottomRight.top >= 8 && clampedBottomRight.saved && Math.abs(clampedBottomRight.saved.left - clampedBottomRight.left) <= 1 && Math.abs(clampedBottomRight.saved.top - clampedBottomRight.top) <= 1 && !clampedBottomRight.overflow, clampedBottomRight)
+
+    // Stop turns music off, rewinds and removes the widget (still hidden afterwards).
+    await page.locator('.main-player__stop').tap()
+    await page.waitForFunction(() => !document.querySelector('[data-main-player]'), null, { timeout: 3000 })
+    const off = await page.evaluate(() => ({ widget: !!document.querySelector('[data-main-player]'), playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying, time: window.__vitaliMusic?.getState()?.soundcloud?.currentTime || 0, stub: window.__scStub?.state?.playing }))
+    expect('main player: stop button stops the music, rewinds and removes the card', !off.widget && off.playing === false && off.stub === false && off.time < 0.4, off)
     await page.waitForTimeout(500)
-    const staysHidden = await page.evaluate(() => ({ widget: !!document.querySelector('.main-now-playing'), playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying }))
-    expect('main now playing: remains hidden when music is paused/off (only shown while playing)', !staysHidden.widget && staysHidden.playing === false, staysHidden)
-    await expectNoOverflow(page, 'main screen with now playing', 390)
-    expect('main now playing test has zero console errors', errors.length === 0, errors)
+    const staysHidden = await page.evaluate(() => ({ widget: !!document.querySelector('[data-main-player]'), playing: window.__vitaliMusic?.getState()?.soundcloud?.isPlaying }))
+    expect('main player: remains hidden after stop', !staysHidden.widget && staysHidden.playing === false, staysHidden)
+    await expectNoOverflow(page, 'main screen with music player', 390)
+    expect('main player test has zero console errors', errors.length === 0, errors)
   })
 
-  // Blog section on the main site: internal notes (no source names, no external links),
-  // filters, in-site reader and English → Russian translation.
+  // Desktop: default spot on the right clear of menu/mascot/dock; drag anywhere.
+  await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
+    await setupSoundCloud(page)
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(500)
+    await page.locator('.mascot-orb').click()
+    await page.waitForSelector('.phone-menu-layer.is-settled', { timeout: 10000 })
+    await page.waitForTimeout(600)
+    await page.locator('[data-app="music"] .phone-app__tile').click()
+    await page.waitForSelector('.phone-music-app.is-open', { timeout: 4000 })
+    await page.waitForFunction(() => window.__vitaliMusic?.debug()?.soundcloud?.ready === true, null, { timeout: 5000 })
+    await page.waitForTimeout(250)
+    await page.locator('.music-app .music-btn--play').click()
+    await page.waitForFunction(() => document.querySelector('.music-app')?.getAttribute('data-status') === 'playing', null, { timeout: 4000 })
+    await page.waitForTimeout(400)
+    await page.locator('.music-app__back').click()
+    await page.waitForFunction(() => !document.querySelector('.music-app'), null, { timeout: 3000 })
+    await page.waitForTimeout(300)
+    await page.locator('.phone-home__back').click()
+    await page.waitForFunction(() => document.getElementById('stage')?.dataset.phoneDive === 'idle' && document.getElementById('stage')?.dataset.state === 'idle', null, { timeout: 6000 })
+    await page.waitForSelector('[data-main-player]', { timeout: 3000 })
+    await page.waitForTimeout(600)
+    const desktop = await page.evaluate(() => {
+      const r = document.querySelector('[data-main-player]').getBoundingClientRect().toJSON()
+      const slab = document.querySelector('.portfolio-panel').getBoundingClientRect().toJSON()
+      const orb = document.querySelector('.mascot-orb').getBoundingClientRect().toJSON()
+      const overlap = (a, b) => !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom)
+      return { r, slab, orb, overlapsSlab: overlap(r, slab), overlapsOrb: overlap(r, orb), overflow: document.documentElement.scrollWidth > innerWidth + 1 }
+    })
+    expect('main player desktop: card sits on the right below the menu, clear of slab/dock, inside the viewport', desktop.r.width >= 250 && desktop.r.width <= 300 && desktop.r.right <= 1440 && desktop.r.bottom <= 900 && desktop.r.left > 720 && !desktop.overlapsSlab && !desktop.overlapsOrb && !desktop.overflow, desktop)
+    await screenshot(page, 'main-player-desktop')
+    // Drag to the middle of the screen with the mouse.
+    const box = await page.locator('.main-player__title').boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(760, 470, { steps: 7 })
+    await page.mouse.up()
+    const moved = await page.evaluate(() => { const el = document.querySelector('[data-main-player]'); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, right: r.right, bottom: r.bottom, saved: JSON.parse(localStorage.getItem('vitaly-player-widget-pos-v1') || 'null') } })
+    expect('main player desktop: drag & drop moves the card to the cursor anywhere on screen and remembers it', moved.x > 400 && moved.x < 1000 && moved.y > 200 && moved.y < 700 && moved.right <= 1440 && moved.bottom <= 900 && moved.saved && Math.abs(moved.saved.left - moved.x) <= 1 && Math.abs(moved.saved.top - moved.y) <= 1, moved)
+    // Drag far right: clamps on the desktop viewport too.
+    const box2 = await page.locator('.main-player__title').boundingBox()
+    await page.mouse.move(box2.x + box2.width / 2, box2.y + box2.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(1430, 300, { steps: 5 })
+    await page.mouse.up()
+    const clamped = await page.evaluate(() => { const r = document.querySelector('[data-main-player]').getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, overflow: document.documentElement.scrollWidth > innerWidth + 1 } })
+    expect('main player desktop: right-edge clamp keeps the whole card on screen (8px margin)', Math.abs(clamped.right - (1440 - 8)) <= 0.6 && clamped.left >= 8 && clamped.top >= 8 && !clamped.overflow, clamped)
+    expect('main player desktop test has zero console errors', errors.length === 0, errors)
+  })
+
+  // Blog section on the main site: only the best readable articles, one article
+  // per row (no filters, categories, source names, authors or external links),
+  // in-site full-article reader and English → Russian translation.
   await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
     let habrCalls = 0
-    let devCalls = 0
+    let devListCalls = 0
+    let devArticleCalls = 0
     let hnTopCalls = 0
     let translateCalls = 0
     const translateQueries = []
     await page.route('**/radar-habr.json', (route) => {
       habrCalls++
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [
-        { id: 'habr:1', title: 'React 20: что нового', summary: 'Привет, Хабр! Обзор релиза React и новых хуков.', author: 'HabrAuthor', publishedAt: '2026-12-20T10:00:00Z', url: 'https://habr.com/ru/articles/1/', tags: ['react', 'frontend'] },
-        { id: 'habr:2', title: 'Нейросети в браузере', summary: 'Запускаем LLM локально.', author: 'AI Автор', publishedAt: '2026-12-19T10:00:00Z', url: 'https://habr.com/ru/articles/2/', tags: ['ai'] },
+        { id: 'habr:1', title: 'React 20: что нового', summary: 'Привет, Хабр! Обзор релиза React и новых хуков.', content: 'Обзор релиза React и новых хуков.\n\nВ новой версии ускорили рендер списков и обновили документацию по хукам. Разбираем, что изменилось для повседневной разработки.', author: 'HabrAuthor', publishedAt: '2026-12-20T10:00:00Z', url: 'https://habr.com/ru/articles/1/', tags: ['react', 'frontend'] },
+        { id: 'habr:2', title: 'Короткая заметка', summary: 'Без текста.', author: 'HabrAuthor', publishedAt: '2026-12-20T09:00:00Z', url: 'https://habr.com/ru/articles/3/', tags: ['ai'] },
+        { id: 'habr:3', title: 'Нейросети в браузере', summary: 'Запускаем LLM локально.', content: 'Запускаем LLM прямо в браузере.\n\nМодель квантуется до нескольких мегабайт и отвечает без сервера — показываем замеры скорости на ноутбуке.', author: 'AI Автор', publishedAt: '2026-12-19T10:00:00Z', url: 'https://habr.com/ru/articles/2/', tags: ['ai'] },
       ] }) })
     })
-    await page.route(/^https:\/\/dev\.to\/api\/articles/, (route) => {
-      devCalls++
+    await page.route(/^https:\/\/dev\.to\/api\/articles\?/, (route) => {
+      devListCalls++
       return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([
         { id: 11, title: 'TypeScript tips', description: 'Five <b>typed</b> tricks &amp; patterns for large apps', url: 'https://dev.to/u/ts-tips', published_at: '2026-12-21T08:00:00Z', reading_time_minutes: 4, tag_list: 'typescript,webdev', user: { name: 'Dev Author' } },
-        { id: 12, title: 'CSS container queries', description: 'Frontend layout without media queries', url: 'https://dev.to/u/css-cq', published_at: '2026-12-18T08:00:00Z', reading_time_minutes: 3, tag_list: 'css,frontend', user: { name: 'CSS Person' } },
+        { id: 12, title: 'CSS container queries', description: 'Frontend layout without media queries', url: 'https://dev.to/u/css-cq', published_at: '2026-12-17T08:00:00Z', reading_time_minutes: 3, tag_list: 'css,frontend', user: { name: 'CSS Person' } },
         { id: 13, title: 'Duplicate link', description: 'dup', url: 'https://habr.com/ru/articles/1/', published_at: '2026-12-21T08:00:00Z', reading_time_minutes: 2, tag_list: 'react', user: { name: 'Dup' } },
       ]) })
+    })
+    await page.route(/^https:\/\/dev\.to\/api\/articles\/11$/, (route) => {
+      devArticleCalls++
+      return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: 11, body_html: '<p>First paragraph about typed tricks and patterns for large applications.</p><p>Second paragraph with practical examples and benchmarks for big projects.</p>' }) })
     })
     await page.route(/^https:\/\/hacker-news\.firebaseio\.com\/v0\/topstories\.json/, (route) => {
       hnTopCalls++
@@ -1986,6 +2175,8 @@ suites.dock = async () => {
       }
       const translatedText = q.includes('TypeScript tips') ? 'Приёмы TypeScript'
         : q.includes('Five') ? 'Пять приёмов для больших приложений'
+        : q.includes('First paragraph') ? 'Первый абзац о типизированных приёмах для больших приложений.'
+        : q.includes('Second paragraph') ? 'Второй абзац с примерами и замерами для крупных проектов.'
         : q.includes('CSS container') ? 'Контейнерные запросы CSS'
         : q.includes('layout') ? 'Вёрстка без медиазапросов'
         : `Перевод: ${q}`
@@ -2005,9 +2196,9 @@ suites.dock = async () => {
       const panel = document.querySelector('.portfolio-panel')
       const tr = title?.getBoundingClientRect()
       const pr = panel?.getBoundingClientRect()
-      return { universe: document.querySelector('.portfolio-ui')?.getAttribute('data-universe'), title: title?.textContent?.trim(), fits: !!tr && !!pr && tr.left >= pr.left + 8 && tr.right <= pr.right - 8, activeDot: [...document.querySelectorAll('.portfolio-dot')].findIndex((d) => d.classList.contains('is-active')), counter: document.querySelector('.portfolio-counter__value')?.textContent?.trim(), glyph: document.querySelector('.portfolio-slide:not([aria-hidden="true"]) .universe-glyph')?.getAttribute('class') || '' }
+      return { universe: document.querySelector('.portfolio-ui')?.getAttribute('data-universe'), title: title?.textContent?.trim(), fits: !!tr && !!pr && tr.left >= pr.left + 8 && tr.right <= pr.right - 8, activeDot: [...document.querySelectorAll('.portfolio-dot')].findIndex((d) => d.classList.contains('is-active')), counter: document.querySelector('.portfolio-counter__value')?.textContent?.trim(), glyph: document.querySelector('.portfolio-slide:not([aria-hidden="true"]) .universe-glyph') ? 'present' : '' }
     })
-    expect('blog: fifth menu slide is «Блог» with its own universe tint, pixel glyph and fitted title', slide.universe === 'blog' && slide.title === 'Блог' && slide.fits && slide.activeDot === 4 && slide.counter === '05' && /universe-glyph--blog/.test(slide.glyph), slide)
+    expect('blog: fifth menu slide is «Блог» with its own universe tint and fitted title (no glyph badge)', slide.universe === 'blog' && slide.title === 'Блог' && slide.fits && slide.activeDot === 4 && slide.counter === '05' && slide.glyph === '', slide)
     await page.locator('.portfolio-panel').tap({ position: { x: 150, y: 90 } })
     await page.waitForSelector('.portfolio-page-layer.is-open.is-settled', { timeout: 6000 })
     await page.waitForFunction(() => window.__vitaliRadar?.debug()?.status === 'ready' && document.querySelectorAll('.blog-card').length === 5, null, { timeout: 8000 })
@@ -2016,48 +2207,62 @@ suites.dock = async () => {
       const layer = document.querySelector('.portfolio-page-layer')
       const pageEl = document.querySelector('.portfolio-page')
       const board = document.querySelector('[data-blog-board]')
-      const text = board?.innerText || ''
-      const cards = [...document.querySelectorAll('.blog-card')].map((card) => ({
-        id: card.getAttribute('data-blog-item'),
-        lang: card.getAttribute('data-lang'),
-        translated: card.getAttribute('data-translated'),
-        title: card.querySelector('.blog-card__open')?.textContent?.trim(),
-        summary: card.querySelector('.blog-card__summary')?.textContent?.trim() || '',
-        cat: card.querySelector('.blog-card__cat')?.textContent?.trim(),
-        date: card.querySelector('.blog-card__top time')?.textContent?.trim(),
-        read: card.querySelector('.blog-card__read')?.textContent?.trim() || '',
-        hasTranslate: !!card.querySelector('[data-blog-translate]'),
-        hasSourceAttr: card.hasAttribute('data-source'),
-        links: card.querySelectorAll('a[href]').length,
-      }))
+      const grid = document.querySelector('.blog-grid')
+      const gridRect = grid?.getBoundingClientRect()
+      const cards = [...document.querySelectorAll('.blog-card')].map((card) => {
+        const r = card.getBoundingClientRect()
+        const time = card.querySelector('.blog-card__meta time')
+        return {
+          id: card.getAttribute('data-blog-item'),
+          lang: card.getAttribute('data-lang'),
+          translated: card.getAttribute('data-translated'),
+          title: card.querySelector('.blog-card__open')?.textContent?.trim(),
+          summary: card.querySelector('.blog-card__summary')?.textContent?.trim() || '',
+          datetime: time?.getAttribute('datetime') || '',
+          date: time?.textContent?.trim() || '',
+          read: card.querySelector('.blog-card__read')?.textContent?.trim() || '',
+          hasTranslate: !!card.querySelector('[data-blog-translate]'),
+          hasCat: !!card.querySelector('.blog-card__cat'),
+          links: card.querySelectorAll('a[href]').length,
+          actions: [...card.querySelectorAll('.blog-card__actions button')].map((b) => b.textContent?.trim() || ''),
+          top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width,
+        }
+      })
       return {
         section: layer?.getAttribute('data-section'),
         title: document.querySelector('.portfolio-page__title')?.textContent?.trim(),
         pageAnim: pageEl ? getComputedStyle(pageEl).animationName : '',
-        glyph: document.querySelector('.universe-glyph--page')?.getAttribute('class') || '',
-        filters: [...document.querySelectorAll('.blog-filter')].map((b) => ({ id: b.getAttribute('data-blog-filter'), text: b.textContent?.trim(), active: b.classList.contains('is-active') })),
+        glyph: document.querySelector('.universe-glyph--page') ? 'present' : '',
+        filters: document.querySelectorAll('.blog-filter, [data-blog-filter]').length,
+        refresh: document.querySelectorAll('[data-blog-refresh]').length,
+        more: document.querySelectorAll('.blog-more, [data-blog-more]').length,
         cards,
+        gridWidth: gridRect?.width || 0,
         links: board?.querySelectorAll('a[href]').length ?? -1,
-        mentionsSource: /хабр|habr|dev community|hacker news|dev\.to|news\.ycombinator/i.test(text),
-        mentionsAuthor: /HabrAuthor|Dev Author|CSS Person|AI Автор/.test(text),
+        mentionsSource: /хабр|habr|dev community|hacker news|dev\.to|news\.ycombinator/i.test(board?.innerText || ''),
+        mentionsAuthor: /HabrAuthor|Dev Author|CSS Person|AI Автор/.test(board?.innerText || ''),
         debug: window.__vitaliRadar?.debug(),
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       }
     })
     const byId = Object.fromEntries(blog.cards.map((c) => [c.id, c]))
-    expect('blog: opens with the unified page-enter animation, 3 filters (Все/AI/Разработка) and 5 deduped readable notes', blog.section === 'blog' && blog.title === 'Блог' && /page-enter/.test(blog.pageAnim || '') && /universe-glyph--blog/.test(blog.glyph || '') && blog.filters.map((f) => f.id).join('|') === 'all|ai|dev' && blog.filters.map((f) => f.text).join('|') === 'Все|AI|Разработка' && blog.filters[0].active && blog.cards.length === 5 && !!byId['devto:11'] && !!byId['devto:12'] && !!byId['hn:1'] && !!byId['habr:1'] && !!byId['habr:2'] && !byId['devto:13'] && !byId['hn:2'], blog)
-    expect('blog: reads like own notes — no source badges/names/authors, no external links or source attrs', blog.links === 0 && !blog.mentionsSource && !blog.mentionsAuthor && blog.cards.every((c) => !c.hasSourceAttr && c.links === 0), blog)
-    expect('blog: cards carry clean title, excerpt, category, date and reading time (source names scrubbed)', byId['devto:11'].title === 'TypeScript tips' && byId['devto:11'].summary === 'Five typed tricks & patterns for large apps' && byId['devto:11'].cat === 'TypeScript' && byId['devto:11'].read === '4 мин' && byId['habr:2'].cat === 'AI' && /^\d+ мин$/.test(byId['habr:1'].read) && /^\d+ мин$/.test(byId['hn:1'].read) && byId['habr:1'].summary === 'Обзор релиза React и новых хуков.' && byId['hn:1'].title === 'tiny JS runtime' && byId['hn:1'].summary === 'A tiny JavaScript runtime written in Rust, with examples and benchmarks.', { devto11: byId['devto:11'], hn1: byId['hn:1'], habr1: byId['habr:1'], habr2: byId['habr:2'] })
-    expect('blog: English notes are marked EN with a translate action; Russian notes have none', byId['devto:11'].lang === 'en' && byId['devto:11'].hasTranslate && byId['devto:12'].lang === 'en' && byId['devto:12'].hasTranslate && byId['hn:1'].lang === 'en' && byId['hn:1'].hasTranslate && byId['habr:1'].lang === 'ru' && !byId['habr:1'].hasTranslate && byId['habr:2'].lang === 'ru' && !byId['habr:2'].hasTranslate, byId)
-    expect('blog: feed sources load once each and results are cached in localStorage', habrCalls === 1 && devCalls === 1 && hnTopCalls === 1 && blog.debug?.fetches === 1 && blog.debug?.cache === true, { habrCalls, devCalls, hnTopCalls, debug: blog.debug })
+    const sortedIds = blog.cards.map((c) => c.id).slice().sort().join('|')
+    expect('blog: opens with the unified page-enter animation, curated to 5 best articles and no filters/categories/refresh/more', blog.section === 'blog' && blog.title === 'Блог' && /page-enter/.test(blog.pageAnim || '') && blog.glyph === '' && blog.filters === 0 && blog.refresh === 0 && blog.more === 0 && sortedIds === 'devto:11|devto:12|habr:1|habr:3|hn:1' && blog.cards.every((c) => c.title && c.summary && c.date && /^\d+ мин чтения$/.test(c.read)), blog)
+    const rowsOk = blog.cards.every((c, i) => c.width >= blog.gridWidth - 1 && c.left >= 0 && c.right <= 390 && (i === 0 || c.top >= blog.cards[i - 1].bottom - 1))
+    const newestFirst = blog.cards.every((c, i) => i === 0 || Date.parse(blog.cards[i - 1].datetime) >= Date.parse(c.datetime))
+    expect('blog: articles are full-width rows — one per line, newest first, readable excerpt on every card', rowsOk && newestFirst && !blog.overflow, { rowsOk, newestFirst, gridWidth: blog.gridWidth, rects: blog.cards.map((c) => ({ id: c.id, top: Math.round(c.top), bottom: Math.round(c.bottom), width: Math.round(c.width) })) })
+    expect('blog: reads like own notes — no source badges/names/authors, categories, external links or source attrs', blog.links === 0 && !blog.mentionsSource && !blog.mentionsAuthor && blog.cards.every((c) => c.links === 0 && !c.hasCat), blog)
+    expect('blog: cards show clean title + excerpt + reading time; cards translated only when English', byId['habr:1'].title === 'React 20: что нового' && byId['habr:1'].summary === 'Обзор релиза React и новых хуков.' && byId['habr:1'].actions.join('|') === 'Читать' && byId['devto:11'].title === 'TypeScript tips' && byId['devto:11'].summary === 'Five typed tricks & patterns for large apps' && byId['devto:11'].read === '4 мин чтения' && byId['devto:11'].actions.join('|') === 'Перевести|Читать' && byId['hn:1'].title === 'tiny JS runtime' && byId['hn:1'].summary === 'A tiny JavaScript runtime written in Rust, with examples and benchmarks.' && byId['devto:12'].actions.join('|') === 'Перевести|Читать', { habr1: byId['habr:1'], devto11: byId['devto:11'], hn1: byId['hn:1'] })
+    expect('blog: English notes are marked EN with a translate action; Russian notes have none', byId['devto:11'].lang === 'en' && byId['devto:11'].hasTranslate && byId['devto:12'].lang === 'en' && byId['devto:12'].hasTranslate && byId['hn:1'].lang === 'en' && byId['hn:1'].hasTranslate && byId['habr:1'].lang === 'ru' && !byId['habr:1'].hasTranslate && byId['habr:3'].lang === 'ru' && !byId['habr:3'].hasTranslate, byId)
+    expect('blog: feed sources load once each and results are cached in localStorage', habrCalls === 1 && devListCalls === 1 && hnTopCalls === 1 && blog.debug?.fetches === 1 && blog.debug?.cache === true, { habrCalls, devListCalls, hnTopCalls, debug: blog.debug })
     expect('blog: no horizontal overflow', !blog.overflow, blog.overflow)
     await screenshot(page, 'blog-section')
 
-    // In-site reader: opens a note without leaving the portfolio.
-    await page.locator('.blog-card[data-blog-item="devto:11"] .blog-card__open').tap()
+    // In-site reader: a Russian article opens with its real paragraphs.
+    await page.locator('.blog-card[data-blog-item="habr:1"] .blog-card__open').tap()
     await page.waitForSelector('[data-blog-reader]', { timeout: 3000 })
     await page.waitForTimeout(350)
-    const reader = await page.evaluate(() => {
+    const readerRu = await page.evaluate(() => {
       const r = document.querySelector('[data-blog-reader]')
       return {
         id: r?.getAttribute('data-blog-article'),
@@ -2065,12 +2270,12 @@ suites.dock = async () => {
         paragraphs: [...(r?.querySelectorAll('.blog-reader__body p') || [])].map((p) => p.textContent?.trim()),
         links: r?.querySelectorAll('a[href]').length ?? -1,
         hasBack: !!r?.querySelector('[data-blog-reader-back]'),
-        hasTranslate: !!r?.querySelector('[data-blog-translate="devto:11"]'),
+        hasTranslate: !!r?.querySelector('[data-blog-translate]'),
         gridGone: !document.querySelector('.blog-grid'),
         bodyText: r?.innerText || '',
       }
     })
-    expect('blog: reader opens the note in-site with title, body, back button and no external links', reader.id === 'devto:11' && reader.title === 'TypeScript tips' && reader.paragraphs.join(' ') === 'Five typed tricks & patterns for large apps' && reader.links === 0 && reader.hasBack && reader.hasTranslate && reader.gridGone && !/хабр|habr|dev community|hacker news|dev\.to/i.test(reader.bodyText), reader)
+    expect('blog: reader opens a full Russian article in-site with its paragraphs, back button and no external links', readerRu.id === 'habr:1' && readerRu.title === 'React 20: что нового' && readerRu.paragraphs.length === 2 && readerRu.paragraphs[0] === 'Обзор релиза React и новых хуков.' && /ускорили рендер списков/.test(readerRu.paragraphs[1] || '') && readerRu.links === 0 && readerRu.hasBack && !readerRu.hasTranslate && readerRu.gridGone && !/хабр|habr|dev\.to/i.test(readerRu.bodyText), readerRu)
     await screenshot(page, 'blog-reader')
     await page.locator('[data-blog-reader-back]').tap()
     await page.waitForSelector('.blog-grid', { timeout: 3000 })
@@ -2099,13 +2304,40 @@ suites.dock = async () => {
     })
     expect('blog: toggling back shows the original text instantly without a new request', restored.title === 'TypeScript tips' && restored.summary === 'Five typed tricks & patterns for large apps' && /Перевести/.test(restored.btn || '') && translateCalls === 2, { restored, translateCalls })
 
-    // Reader uses the translation: cached title switches instantly, no extra network call.
+    // English article reader loads the full DEV.to body lazily, then translates cached title + paragraphs.
     await page.locator('.blog-card[data-blog-item="devto:11"] .blog-card__open').tap()
     await page.waitForSelector('[data-blog-reader]', { timeout: 3000 })
+    await page.waitForFunction(() => document.querySelectorAll('[data-blog-reader] .blog-reader__body p').length === 2, null, { timeout: 4000 })
+    const readerEn = await page.evaluate(() => {
+      const r = document.querySelector('[data-blog-reader]')
+      return {
+        title: r?.querySelector('.blog-reader__title')?.textContent?.trim(),
+        paragraphs: [...(r?.querySelectorAll('.blog-reader__body p') || [])].map((p) => p.textContent?.trim()),
+        hasTranslate: !!r?.querySelector('[data-blog-translate="devto:11"]'),
+        cachedArticle: !!JSON.parse(localStorage.getItem('vitaly-blog-articles-v1') || '{}')['devto:11'],
+      }
+    })
+    expect('blog: reader loads the full English article body (2 paragraphs) from the DEV article endpoint and caches it', readerEn.title === 'TypeScript tips' && readerEn.paragraphs.join('|') === 'First paragraph about typed tricks and patterns for large applications.|Second paragraph with practical examples and benchmarks for big projects.' && readerEn.hasTranslate && readerEn.cachedArticle && devArticleCalls === 1, { readerEn, devArticleCalls })
     await page.locator('[data-blog-reader] [data-blog-translate="devto:11"]').tap()
-    await page.waitForFunction(() => document.querySelector('.blog-reader__title')?.textContent?.trim() === 'Приёмы TypeScript', null, { timeout: 3000 })
-    const readerTranslated = await page.evaluate(() => ({ title: document.querySelector('.blog-reader__title')?.textContent?.trim(), paragraphs: [...document.querySelectorAll('.blog-reader__body p')].map((p) => p.textContent?.trim()), chip: document.querySelector('.blog-reader__foot')?.textContent?.replace(/\s+/g, ' ').trim() || '' }))
-    expect('blog: reader translates the note from cache and marks it as a translation', readerTranslated.title === 'Приёмы TypeScript' && readerTranslated.paragraphs.join(' ') === 'Пять приёмов для больших приложений' && /Перевод/.test(readerTranslated.chip) && translateCalls === 2, { readerTranslated, translateCalls })
+    await page.waitForFunction(() => document.querySelector('.blog-reader__title')?.textContent?.trim() === 'Приёмы TypeScript' && document.querySelector('[data-blog-reader]')?.getAttribute('data-translated') === 'true', null, { timeout: 4000 })
+    const readerTranslated = await page.evaluate(() => ({
+      title: document.querySelector('.blog-reader__title')?.textContent?.trim(),
+      paragraphs: [...document.querySelectorAll('.blog-reader__body p')].map((p) => p.textContent?.trim()),
+      btn: document.querySelector('[data-blog-reader] [data-blog-translate="devto:11"]')?.textContent?.trim(),
+    }))
+    expect('blog: reader translates the cached title/excerpt and each English paragraph to Russian', readerTranslated.title === 'Приёмы TypeScript' && readerTranslated.paragraphs.join(' ') === 'Первый абзац о типизированных приёмах для больших приложений. Второй абзац с примерами и замерами для крупных проектов.' && /Оригинал/.test(readerTranslated.btn || '') && translateCalls === 4, { readerTranslated, translateCalls, translateQueries })
+    await screenshot(page, 'blog-reader-translated')
+    await page.locator('[data-blog-reader] [data-blog-translate="devto:11"]').tap()
+    await page.waitForFunction(() => document.querySelector('.blog-reader__title')?.textContent?.trim() === 'TypeScript tips', null, { timeout: 3000 })
+    const readerBack = await page.evaluate(() => ({ paragraphs: [...document.querySelectorAll('.blog-reader__body p')].map((p) => p.textContent?.trim()), btn: document.querySelector('[data-blog-reader] [data-blog-translate="devto:11"]')?.textContent?.trim() }))
+    expect('blog: reader can flip back to the original paragraphs instantly without new requests', readerBack.paragraphs.join('|').startsWith('First paragraph about typed tricks') && /Перевести/.test(readerBack.btn || '') && translateCalls === 4, { readerBack, translateCalls })
+    await page.locator('[data-blog-reader-back]').tap()
+    await page.waitForSelector('.blog-grid', { timeout: 3000 })
+
+    // Reopening the cached article body does not hit the DEV article endpoint again.
+    await page.locator('.blog-card[data-blog-item="devto:11"] .blog-card__open').tap()
+    await page.waitForFunction(() => document.querySelectorAll('[data-blog-reader] .blog-reader__body p').length === 2, null, { timeout: 3000 })
+    expect('blog: cached article body reopens without a second article request', devArticleCalls === 1 && devListCalls === 1, { devArticleCalls, devListCalls })
     await page.locator('[data-blog-reader-back]').tap()
     await page.waitForSelector('.blog-grid', { timeout: 3000 })
 
@@ -2118,19 +2350,6 @@ suites.dock = async () => {
     })
     expect('blog: failed translation keeps the original and shows a retryable message', trError.title === 'tiny JS runtime' && trError.translated === 'false' && /Перевод временно недоступен/.test(trError.error || '') && /Перевести/.test(trError.btn || '') && trError.disabled === false, trError)
 
-    // AI filter, then Разработка; manual refresh keeps the filter.
-    await page.locator('[data-blog-filter="ai"]').tap()
-    await page.waitForTimeout(150)
-    const ai = await page.evaluate(() => ({ titles: [...document.querySelectorAll('.blog-card__open')].map((e) => e.textContent?.trim()), active: document.querySelector('.blog-filter.is-active')?.getAttribute('data-blog-filter'), meta: document.querySelector('.blog-board__meta')?.textContent?.trim() }))
-    expect('blog: AI filter shows only AI notes', ai.active === 'ai' && ai.titles.join('|') === 'Нейросети в браузере' && ai.meta === '1 из 5', ai)
-    await page.locator('[data-blog-filter="dev"]').tap()
-    await page.waitForTimeout(150)
-    const dev = await page.evaluate(() => ({ count: document.querySelectorAll('.blog-card').length, active: document.querySelector('.blog-filter.is-active')?.getAttribute('data-blog-filter') }))
-    expect('blog: Разработка filter shows all non-AI notes', dev.active === 'dev' && dev.count === 4, dev)
-    await page.locator('[data-blog-refresh]').tap()
-    await page.waitForFunction(() => window.__vitaliRadar?.debug()?.fetches === 2 && window.__vitaliRadar?.debug()?.refreshing === false, null, { timeout: 6000 })
-    const refreshed = await page.evaluate(() => ({ fetches: window.__vitaliRadar?.debug()?.fetches, count: document.querySelectorAll('.blog-card').length, active: document.querySelector('.blog-filter.is-active')?.getAttribute('data-blog-filter'), links: document.querySelector('[data-blog-board]')?.querySelectorAll('a[href]').length ?? -1 }))
-    expect('blog: manual refresh re-fetches all sources, keeps the filter and still shows no external links', refreshed.fetches === 2 && habrCalls === 2 && devCalls === 2 && hnTopCalls === 2 && refreshed.count === 4 && refreshed.active === 'dev' && refreshed.links === 0, { refreshed, habrCalls, devCalls, hnTopCalls })
     await page.locator('.portfolio-page__back').tap()
     await page.waitForFunction(() => !document.querySelector('.portfolio-page-layer'), null, { timeout: 5000 })
     await expectNoOverflow(page, 'blog section back to menu', 390)
@@ -2805,6 +3024,92 @@ suites.pages = async () => {
     })
     expect('mobile: Escape closes the page directly back to the menu and returns the dock', afterEscape.menuOpen && !afterEscape.covered && afterEscape.state === 'idle' && !afterEscape.missionClosing && afterEscape.dockVisible, afterEscape)
     expect('mobile pages suite has zero console errors', errors.length === 0, errors)
+  })
+
+  // Section heading hand-off: the flying title lands exactly on the page
+  // heading / menu slide heading with matching font styling, and the page
+  // sheet fades without transforming its text (no jump/jitter on open/close).
+  await withPage({ width: 1440, height: 900 }, async ({ page, errors }) => {
+    await openHero(page, '?nodevtools=1&restored=idle')
+    await waitLoaderDone(page)
+    await waitMenuReady(page)
+    await waitStage(page, 'idle', 15000)
+    await page.waitForTimeout(550)
+    await page.locator('.portfolio-dot').nth(3).click()
+    await page.waitForTimeout(900)
+    const slideRest = await page.evaluate(() => {
+      const el = document.querySelector('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__title')
+      const r = el?.getBoundingClientRect()
+      const cs = el ? getComputedStyle(el) : null
+      return { title: el?.textContent?.trim(), x: r?.left || 0, y: r?.top || 0, weight: cs?.fontWeight || '', tracking: cs?.letterSpacing || '' }
+    })
+    await page.locator('.portfolio-panel').click({ position: { x: 600, y: 70 } })
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.portfolio-morph-title') || document.body).visibility === 'visible', null, { timeout: 2500 })
+    const openMid = await page.evaluate(() => {
+      const morph = document.querySelector('.portfolio-morph-title')
+      const ms = morph ? getComputedStyle(morph) : null
+      const target = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(morph?.style.transform || '')
+      const pageEl = document.querySelector('.portfolio-page.is-open')
+      const ps = pageEl ? getComputedStyle(pageEl) : null
+      return {
+        visible: ms?.visibility === 'visible',
+        section: morph?.getAttribute('data-section') || '',
+        weight: ms?.fontWeight || '',
+        tracking: ms?.letterSpacing || '',
+        targetX: target ? parseFloat(target[1]) : null,
+        targetY: target ? parseFloat(target[2]) : null,
+        pageAnim: ps?.animationName || '',
+        pageTransform: ps?.transform || '',
+      }
+    })
+    await page.waitForFunction(() => {
+      const morph = document.querySelector('.portfolio-morph-title')
+      const layer = document.querySelector('.portfolio-page-layer')
+      return (!morph || getComputedStyle(morph).visibility === 'hidden') && layer?.classList.contains('is-settled')
+    }, null, { timeout: 4000 })
+    await page.waitForTimeout(220)
+    const opened = await page.evaluate(() => {
+      const title = document.querySelector('.portfolio-page__title')
+      const r = title?.getBoundingClientRect()
+      const ts = title ? getComputedStyle(title) : null
+      const morph = document.querySelector('.portfolio-morph-title')
+      const pageEl = document.querySelector('.portfolio-page.is-open')
+      const ps = pageEl ? getComputedStyle(pageEl) : null
+      return { title: title?.textContent?.trim(), x: r?.left || 0, y: r?.top || 0, weight: ts?.fontWeight || '', tracking: ts?.letterSpacing || '', opacity: ts?.opacity || '', morphVisible: morph ? getComputedStyle(morph).visibility : 'hidden', pageTransform: ps?.transform || '' }
+    })
+    expect('section title open: morph title carries the section style and lands pixel-exactly on the page heading', openMid.visible && openMid.section === 'stack' && openMid.weight === opened.weight && openMid.tracking === opened.tracking && opened.opacity === '1' && opened.morphVisible === 'hidden' && openMid.targetX !== null && Math.abs(openMid.targetX - opened.x) <= 1 && Math.abs(openMid.targetY - opened.y) <= 1, { slideRest, openMid, opened })
+    expect('section title open: page sheet uses page-enter fade without transforming its text', /page-enter/.test(openMid.pageAnim) && openMid.pageTransform === 'none' && opened.pageTransform === 'none', { openMid, opened })
+
+    await page.locator('.portfolio-page__back').click()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.portfolio-morph-title') || document.body).visibility === 'visible', null, { timeout: 2500 })
+    const closeMid = await page.evaluate(() => {
+      const morph = document.querySelector('.portfolio-morph-title')
+      const ms = morph ? getComputedStyle(morph) : null
+      const target = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(morph?.style.transform || '')
+      const layer = document.querySelector('.portfolio-page-layer.is-closing')
+      const pageEl = layer?.querySelector('.portfolio-page')
+      return {
+        visible: ms?.visibility === 'visible',
+        section: morph?.getAttribute('data-section') || '',
+        weight: ms?.fontWeight || '',
+        tracking: ms?.letterSpacing || '',
+        targetX: target ? parseFloat(target[1]) : null,
+        targetY: target ? parseFloat(target[2]) : null,
+        closing: !!layer,
+        pageTransform: pageEl ? getComputedStyle(pageEl).transform : '',
+      }
+    })
+    await page.waitForFunction(() => !document.querySelector('.portfolio-page-layer') && getComputedStyle(document.querySelector('.portfolio-morph-title') || document.body).visibility === 'hidden', null, { timeout: 4000 })
+    await page.waitForTimeout(180)
+    const closed = await page.evaluate(() => {
+      const el = document.querySelector('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__title')
+      const r = el?.getBoundingClientRect()
+      const cs = el ? getComputedStyle(el) : null
+      return { title: el?.textContent?.trim(), x: r?.left || 0, y: r?.top || 0, weight: cs?.fontWeight || '', tracking: cs?.letterSpacing || '', visible: el ? getComputedStyle(el).visibility === 'visible' : false }
+    })
+    expect('section title close: morph title carries the section style and lands pixel-exactly on the menu heading', closeMid.visible && closeMid.section === 'stack' && closeMid.closing && closeMid.weight === closed.weight && closeMid.tracking === closed.tracking && closed.visible && closeMid.targetX !== null && Math.abs(closeMid.targetX - closed.x) <= 1 && Math.abs(closeMid.targetY - closed.y) <= 1 && Math.abs(closed.x - slideRest.x) <= 1 && Math.abs(closed.y - slideRest.y) <= 1, { slideRest, closeMid, closed })
+    expect('section title close: closing sheet fades without transforming the text', closeMid.pageTransform === 'none', closeMid)
+    expect('section title continuity test has zero console errors', errors.length === 0, errors)
   })
 }
 

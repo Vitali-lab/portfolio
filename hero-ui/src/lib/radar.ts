@@ -13,6 +13,8 @@ export type RadarItem = {
   id: string
   title: string
   summary: string
+  /** Longer readable article body (Habr feed extract, HN self-post text or a loaded DEV.to article). */
+  content?: string
   source: RadarSource
   sourceLabel: string
   author: string
@@ -46,7 +48,7 @@ export const RADAR_CATEGORIES: Array<{ id: RadarCategory; label: string }> = [
   { id: 'tools', label: 'Инструменты' },
 ]
 
-const CACHE_KEY = 'vitaly-radar-cache-v2'
+const CACHE_KEY = 'vitaly-radar-cache-v3'
 export const RADAR_CACHE_TTL_MS = 30 * 60 * 1000
 const MAX_ITEMS = 96
 const DEVTO_URL = 'https://dev.to/api/articles?top=7&per_page=30'
@@ -63,6 +65,7 @@ function detectLang(title: string, summary: string): RadarLang {
 /** The Blog reads as the owner's own notes: scrub greetings/source names from feed copy. */
 function neutralize(text: string): string {
   return text
+    .replace(/https?:\/\/\S+/gi, ' ')
     .replace(/(?:^|\s)привет,?\s*хабр[!.,:]?\s*/gi, ' ')
     .replace(/на\s+хабре/gi, 'в блоге')
     .replace(/хабре/gi, 'блоге')
@@ -71,9 +74,20 @@ function neutralize(text: string): string {
     .replace(/\bhabr\b/gi, 'blog')
     .replace(/\bdev\.to\b/gi, 'blog')
     .replace(/\bhacker news\b/gi, 'сообщество')
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
     .replace(/^[\s!.,:;—-]+/, '')
     .trim()
+}
+
+/** Cut at a word boundary with an ellipsis so excerpts never end mid-word. */
+function truncate(text: string, max: number): string {
+  const t = text.trim()
+  if (t.length <= max) return t
+  const cut = t.slice(0, max - 1)
+  const atWord = cut.replace(/\s+\S*$/, '').replace(/[\s,;:.!?—–-]+$/, '')
+  return `${atWord || cut.trimEnd()}…`
 }
 
 function cleanHtml(raw: unknown, max: number): string {
@@ -85,7 +99,31 @@ function cleanHtml(raw: unknown, max: number): string {
   } catch {
     text = raw.replace(/<[^>]+>/g, ' ')
   }
-  return text.replace(/\s+/g, ' ').trim().slice(0, max)
+  return truncate(text.replace(/\s+/g, ' '), max)
+}
+
+function cleanMultiline(raw: unknown, max: number): string {
+  if (typeof raw !== 'string' || !raw.trim()) return ''
+  const text = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, '\n\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  if (text.length <= max) return text
+  const cut = text.slice(0, max - 1)
+  const atWord = cut.replace(/\s+\S*$/, '').replace(/[\s,;:.!?—–-]+$/, '')
+  return `${atWord || cut.trimEnd()}…`
 }
 
 function isHttpUrl(value: unknown): value is string {
@@ -142,10 +180,12 @@ async function fetchHabr(): Promise<RadarItem[]> {
     if (!title || !isHttpUrl(url)) continue
     const tags = Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 8) : []
     const summary = neutralize(cleanHtml(row.summary, 220))
+    const content = neutralize(cleanMultiline(row.content, 2200)) || summary
     items.push({
       id: cleanId(row.id, `habr:${url}`),
       title,
       summary,
+      content,
       source: 'habr',
       sourceLabel: 'Хабр',
       author: cleanHtml(row.author, 60) || 'Хабр',
@@ -216,15 +256,17 @@ async function fetchHackerNews(): Promise<RadarItem[]> {
     if (row.type !== 'story' || row.dead || row.deleted) return
     const title = neutralize(cleanHtml(row.title, 180).replace(/^(?:Show|Ask|Launch|Tell)\s+HN\s*:\s*/i, ''))
     if (!title) return
-    // Link-only HN posts have no text to read — skip them; only self-posts with a real note stay.
-    const selfText = neutralize(cleanHtml(row.text, 320))
+    // Link-only HN posts have no text to read — strip bare URLs and skip empty notes;
+    // only self-posts with a real readable excerpt stay in the blog.
+    const selfText = neutralize(cleanHtml(row.text, 420).replace(/https?:\/\/\S+/gi, ' '))
     if (selfText.length < 24) return
     const id = chosen[index] ?? row.id
     const url = isHttpUrl(row.url) ? row.url : `https://news.ycombinator.com/item?id=${id}`
     items.push({
       id: `hn:${id}`,
       title,
-      summary: selfText,
+      summary: selfText.slice(0, 220),
+      content: selfText,
       source: 'hn',
       sourceLabel: 'Hacker News',
       author: cleanHtml(row.by, 60) || 'HN',
@@ -271,6 +313,7 @@ function validateItem(value: unknown): RadarItem | null {
     id: row.id,
     title: row.title,
     summary: typeof row.summary === 'string' ? row.summary : '',
+    content: typeof row.content === 'string' && row.content.trim() ? row.content.slice(0, 2400) : undefined,
     source: row.source,
     sourceLabel: typeof row.sourceLabel === 'string' ? row.sourceLabel : row.source,
     author: typeof row.author === 'string' ? row.author : '',
@@ -445,4 +488,120 @@ if (typeof window !== 'undefined') {
     refresh: refreshRadar,
     setCategory: setRadarCategory,
   }
+}
+
+
+/* ── Blog curation & full-article loading ─────────────────────────────────── */
+
+const DEV_ARTICLE_CACHE_KEY = 'vitaly-blog-articles-v1'
+const devArticleCache = new Map<string, string>()
+let devArticleCacheLoaded = false
+
+function loadDevArticleCache() {
+  if (devArticleCacheLoaded || typeof window === 'undefined') return
+  devArticleCacheLoaded = true
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(DEV_ARTICLE_CACHE_KEY) || '{}') as unknown
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+        if (typeof value === 'string' && value.trim()) devArticleCache.set(key, value)
+      }
+    }
+  } catch {}
+}
+
+function saveDevArticleCache() {
+  if (typeof window === 'undefined') return
+  try {
+    const entries = [...devArticleCache.entries()].slice(-40)
+    window.localStorage.setItem(DEV_ARTICLE_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)))
+  } catch {}
+}
+
+function htmlToParagraphs(html: string): string[] {
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    doc.querySelectorAll('script, style, noscript, svg, figure, iframe').forEach((node) => node.remove())
+    const blocks = [...doc.querySelectorAll('p, li, h2, h3, h4, blockquote')]
+      .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+      .filter((text) => text.length >= 30)
+    return blocks
+  } catch {
+    return []
+  }
+}
+
+export function paragraphsOf(text: string): string[] {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .split(/\n{2,}/)
+    .map((part) => part.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+}
+
+/** Loads the readable article body for a DEV.to feed item (cached in localStorage). */
+export async function fetchDevArticleBody(item: RadarItem): Promise<string> {
+  if (item.content && item.content.trim()) return item.content
+  loadDevArticleCache()
+  const cached = devArticleCache.get(item.id)
+  if (cached) {
+    item.content = cached
+    return cached
+  }
+  const id = item.id.replace(/^devto:/, '')
+  const res = await fetch(`https://dev.to/api/articles/${encodeURIComponent(id)}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(`Статья недоступна (${res.status})`)
+  const json = (await res.json()) as { body_html?: unknown }
+  const paragraphs = typeof json.body_html === 'string' ? htmlToParagraphs(json.body_html) : []
+  let body = paragraphs.slice(0, 8).join('\n\n')
+  if (!body) throw new Error('В статье нет текста')
+  if (body.length > 2400) body = `${body.slice(0, 2380).replace(/\s+\S*$/, '')}…`
+  devArticleCache.set(item.id, body)
+  saveDevArticleCache()
+  item.content = body
+  return body
+}
+
+function articleScore(item: RadarItem): number {
+  const body = (item.content || item.summary || '').trim()
+  const length = Math.min(body.length, 1500)
+  const minutes = Math.min(item.readingMinutes || 4, 12)
+  const ageHours = Math.max(0, (Date.now() - Date.parse(item.publishedAt)) / 3600000)
+  return length + minutes * 30 - Math.min(ageHours, 240) * 0.35
+}
+
+/**
+ * “Only the best”: pick a compact, varied set of substantial articles.
+ * Long readable bodies and practical reading time win; very fresh pieces get a
+ * small boost; short stubs without a real excerpt are ignored.
+ */
+export function curateBlogItems(items: RadarItem[], limit = 8): RadarItem[] {
+  const candidates = items.filter((item) => {
+    const body = (item.content || item.summary || '').trim()
+    return body.length >= 30
+  })
+  const quota: Record<RadarSource, number> = { habr: 4, devto: 4, hn: 2 }
+  const picked: RadarItem[] = []
+  const seen = new Set<string>()
+  for (const source of ['habr', 'devto', 'hn'] as RadarSource[]) {
+    const pool = candidates
+      .filter((item) => item.source === source)
+      .sort((a, b) => articleScore(b) - articleScore(a))
+    for (const item of pool.slice(0, quota[source])) {
+      if (!seen.has(item.id)) { picked.push(item); seen.add(item.id) }
+    }
+  }
+  picked.sort((a, b) => articleScore(b) - articleScore(a))
+  const selected = picked.slice(0, limit)
+  const rest = candidates
+    .filter((item) => !selected.includes(item))
+    .sort((a, b) => articleScore(b) - articleScore(a))
+  for (const item of rest) {
+    if (selected.length >= limit) break
+    selected.push(item)
+  }
+  return selected.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
 }

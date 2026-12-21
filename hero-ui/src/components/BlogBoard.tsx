@@ -1,37 +1,32 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, Languages, LoaderCircle, RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { ArrowRight, ChevronLeft, Languages, LoaderCircle } from 'lucide-react'
 import {
+  curateBlogItems,
   ensureRadarLoaded,
+  fetchDevArticleBody,
   getRadarState,
-  refreshRadar,
-  setRadarCategory,
+  paragraphsOf,
   subscribeRadar,
-  type RadarCategory,
   type RadarItem,
 } from '../lib/radar'
 import { isEnglishText, translateText } from '../lib/translate'
-
-type BlogFilter = 'all' | 'ai' | 'dev'
 
 type TranslatedEntry =
   | { status: 'loading' }
   | { status: 'done'; title: string; summary: string }
   | { status: 'error'; error: string }
 
-const FILTERS: Array<{ id: BlogFilter; label: string }> = [
-  { id: 'all', label: 'Все' },
-  { id: 'ai', label: 'AI' },
-  { id: 'dev', label: 'Разработка' },
-]
+type ParagraphEntry =
+  | { status: 'loading' }
+  | { status: 'done'; paragraphs: string[] }
+  | { status: 'error'; error: string }
 
-const CATEGORY_LABEL: Record<RadarItem['category'], string> = {
-  frontend: 'Frontend',
-  react: 'React',
-  javascript: 'JavaScript',
-  typescript: 'TypeScript',
-  ai: 'AI',
-  tools: 'Инструменты',
-}
+type ArticleBody =
+  | { status: 'loading' }
+  | { status: 'ready'; content: string }
+  | { status: 'error'; error: string }
+
+const CURATED_LIMIT = 8
 
 function formatDate(iso: string): string {
   try {
@@ -41,63 +36,27 @@ function formatDate(iso: string): string {
   }
 }
 
-function matchesFilter(item: RadarItem, filter: BlogFilter): boolean {
-  if (filter === 'all') return true
-  if (filter === 'ai') return item.category === 'ai'
-  return item.category !== 'ai'
-}
-
 function readingMinutes(item: RadarItem, text: string): number {
   if (item.readingMinutes && item.readingMinutes > 0) return item.readingMinutes
   const words = `${item.title} ${text}`.trim().split(/\s+/).filter(Boolean).length
   return Math.max(1, Math.round(words / 160))
 }
 
-function splitParagraphs(text: string): string[] {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  if (!clean) return []
-  const sentences = clean.match(/[^.!?…]+[.!?…]+["»)]?|[^.!?…]+$/g) || [clean]
-  if (sentences.length <= 2) return [clean]
-  const paragraphs: string[] = []
-  for (let i = 0; i < sentences.length; i += 2) {
-    const chunk = sentences.slice(i, i + 2).join(' ').trim()
-    if (chunk) paragraphs.push(chunk)
-  }
-  return paragraphs
-}
-
 export function BlogBoard() {
   const state = useSyncExternalStore(subscribeRadar, getRadarState, getRadarState)
   const [entries, setEntries] = useState<Record<string, TranslatedEntry>>({})
   const [translatedView, setTranslatedView] = useState<Record<string, boolean>>({})
+  const [paragraphEntries, setParagraphEntries] = useState<Record<string, ParagraphEntry>>({})
   const [readerId, setReaderId] = useState<string | null>(null)
-  const [visibleCount, setVisibleCount] = useState(6)
-  const [introDone, setIntroDone] = useState(false)
+  const [bodies, setBodies] = useState<Record<string, ArticleBody>>({})
+  const pending = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     void ensureRadarLoaded()
   }, [])
 
-  // Stagger the cards only on the first entrance; returning from the reader
-  // brings the list back instantly without replaying the entrance.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setIntroDone(true), 1100)
-    return () => window.clearTimeout(timer)
-  }, [])
-
-  // `category` in the shared feed store is reused as the active blog filter.
-  const filter = (['all', 'ai', 'dev'].includes(state.category) ? state.category : 'all') as BlogFilter
-  const setFilter = (id: BlogFilter) => {
-    if (id === filter) return
-    setRadarCategory(id as unknown as RadarCategory)
-  }
-
-  const items = useMemo(
-    () => state.items.filter((item) => matchesFilter(item, filter) && item.summary.trim().length > 0),
-    [state.items, filter],
-  )
-  const visibleItems = items.slice(0, visibleCount)
-  const remaining = items.length - visibleItems.length
+  // “Only the best”: compact curated list, one article after another.
+  const items = useMemo(() => curateBlogItems(state.items, CURATED_LIMIT), [state.items])
   const loading = state.status === 'loading' && state.items.length === 0
   const fatalError = state.status === 'error' && state.items.length === 0
   const readerItem = readerId ? state.items.find((item) => item.id === readerId) || null : null
@@ -106,12 +65,52 @@ export function BlogBoard() {
     if (readerId && !readerItem) setReaderId(null)
   }, [readerId, readerItem])
 
+  // Full article body for DEV Community notes is loaded lazily when the reader opens.
+  // Keyed by id only: putting the whole `bodies` map in deps would cancel the
+  // in-flight request as soon as the loading state is stored.
+  const pendingDevId = readerItem && readerItem.source === 'devto' && !readerItem.content ? readerItem.id : null
   useEffect(() => {
-    setVisibleCount(6)
-  }, [filter])
+    if (!pendingDevId) return
+    const existing = bodies[pendingDevId]
+    if (existing && existing.status !== 'error') return
+    const item = state.items.find((entry) => entry.id === pendingDevId)
+    if (!item) return
+    let cancelled = false
+    setBodies((prev) => ({ ...prev, [pendingDevId]: { status: 'loading' } }))
+    void fetchDevArticleBody(item)
+      .then((content) => {
+        if (!cancelled) setBodies((prev) => ({ ...prev, [pendingDevId]: { status: 'ready', content } }))
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setBodies((prev) => ({
+            ...prev,
+            [pendingDevId]: { status: 'error', error: err instanceof Error ? err.message : 'Не удалось открыть статью' },
+          }))
+        }
+      })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by article id; bodies is read at start only
+  }, [pendingDevId])
 
-  const requestTranslation = async (item: RadarItem) => {
-    setEntries((prev) => ({ ...prev, [item.id]: { status: 'loading' } }))
+  // If the card was already translated before opening the reader, translate the article body too.
+  useEffect(() => {
+    if (!readerItem || readerItem.lang !== 'en' || !translatedView[readerItem.id]) return
+    if (paragraphEntries[readerItem.id] || pending.current.has(readerItem.id)) return
+    const bodyState = bodies[readerItem.id]
+    if (readerItem.source === 'devto' && !readerItem.content && (!bodyState || bodyState.status === 'loading')) return
+    const baseContent = readerItem.content || (bodyState?.status === 'ready' ? bodyState.content : '') || readerItem.summary
+    void requestTranslation(readerItem, paragraphsOf(baseContent))
+  }, [readerItem, bodies, translatedView, paragraphEntries])
+
+  const requestTranslation = async (item: RadarItem, paragraphTexts?: string[]) => {
+    const id = item.id
+    if (pending.current.has(id)) return
+    pending.current.add(id)
+    setEntries((prev) => ({ ...prev, [id]: { status: 'loading' } }))
+    if (paragraphTexts && paragraphTexts.length) {
+      setParagraphEntries((prev) => ({ ...prev, [id]: { status: 'loading' } }))
+    }
     try {
       const translateTitle = item.lang === 'en' || isEnglishText(item.title)
       const translateSummary = isEnglishText(item.summary)
@@ -119,13 +118,23 @@ export function BlogBoard() {
         translateTitle ? translateText(item.title) : Promise.resolve(item.title),
         translateSummary ? translateText(item.summary) : Promise.resolve(item.summary),
       ])
-      setEntries((prev) => ({ ...prev, [item.id]: { status: 'done', title, summary } }))
-      setTranslatedView((prev) => ({ ...prev, [item.id]: true }))
+      let translatedParagraphs: string[] | undefined
+      if (paragraphTexts && paragraphTexts.length) {
+        translatedParagraphs = await Promise.all(
+          paragraphTexts.map((paragraph) => (isEnglishText(paragraph) ? translateText(paragraph) : Promise.resolve(paragraph))),
+        )
+        setParagraphEntries((prev) => ({ ...prev, [id]: { status: 'done', paragraphs: translatedParagraphs! } }))
+      }
+      setEntries((prev) => ({ ...prev, [id]: { status: 'done', title, summary } }))
+      setTranslatedView((prev) => ({ ...prev, [id]: true }))
     } catch (err) {
-      setEntries((prev) => ({
-        ...prev,
-        [item.id]: { status: 'error', error: err instanceof Error ? err.message : 'Не удалось перевести' },
-      }))
+      const message = err instanceof Error ? err.message : 'Не удалось перевести'
+      setEntries((prev) => ({ ...prev, [id]: { status: 'error', error: message } }))
+      if (paragraphTexts && paragraphTexts.length) {
+        setParagraphEntries((prev) => ({ ...prev, [id]: { status: 'error', error: message } }))
+      }
+    } finally {
+      pending.current.delete(id)
     }
   }
 
@@ -135,7 +144,7 @@ export function BlogBoard() {
       setTranslatedView((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
       return
     }
-    if (entry?.status === 'loading') return
+    if (entry?.status === 'loading' || pending.current.has(item.id)) return
     void requestTranslation(item)
   }
 
@@ -150,20 +159,21 @@ export function BlogBoard() {
     }
   }
 
-  const translateButton = (item: RadarItem, compact: boolean) => {
+  const translateButton = (item: RadarItem, label?: string) => {
     if (item.lang !== 'en') return null
     const entry = entries[item.id]
+    const paraEntry = paragraphEntries[item.id]
     const showTranslated = !!translatedView[item.id] && entry?.status === 'done'
-    const busy = entry?.status === 'loading'
+    const busy = entry?.status === 'loading' || pending.current.has(item.id) || paraEntry?.status === 'loading'
     return (
       <button
         type="button"
-        className={`blog-translate${compact ? ' blog-translate--compact' : ''}${showTranslated ? ' is-active' : ''}`}
+        className={`blog-translate${showTranslated ? ' is-active' : ''}`}
         data-blog-translate={item.id}
         onClick={() => toggleTranslation(item)}
         disabled={busy}
         aria-pressed={showTranslated}
-        aria-label={showTranslated ? 'Показать оригинал статьи' : 'Перевести статью на русский'}
+        aria-label={label || (showTranslated ? 'Показать оригинал статьи' : 'Перевести статью на русский')}
       >
         {busy ? <LoaderCircle size={13} className="is-spinning" aria-hidden="true" /> : <Languages size={13} aria-hidden="true" />}
         <span>{busy ? 'Переводим…' : showTranslated ? 'Оригинал' : 'Перевести'}</span>
@@ -171,21 +181,48 @@ export function BlogBoard() {
     )
   }
 
-  const openReader = (id: string) => setReaderId(id)
-
   if (readerItem) {
     const view = display(readerItem)
-    const minutes = readingMinutes(readerItem, view.summary)
-    const paragraphs = splitParagraphs(view.summary)
+    const itemId = readerItem.id
+    const bodyState = bodies[itemId]
+    const bodyLoading = readerItem.source === 'devto' && !readerItem.content && bodyState?.status === 'loading'
+    const baseContent = readerItem.content || (bodyState?.status === 'ready' ? bodyState.content : '') || readerItem.summary
+    const originalParagraphs = paragraphsOf(baseContent)
+    const paraEntry = paragraphEntries[itemId]
+    const translatedParagraphs = view.showTranslated && paraEntry?.status === 'done' ? paraEntry.paragraphs : null
+    const paragraphs = translatedParagraphs || originalParagraphs
+    const minutes = readingMinutes(readerItem, baseContent)
+    const error = view.entry?.status === 'error'
+      ? view.entry.error
+      : paraEntry?.status === 'error'
+        ? paraEntry.error
+        : bodyState?.status === 'error'
+          ? bodyState.error
+          : null
+    const busy = view.entry?.status === 'loading' || paraEntry?.status === 'loading' || pending.current.has(itemId)
+
+    const onReaderTranslate = () => {
+      if (readerItem.lang !== 'en' || busy) return
+      if (view.showTranslated) {
+        setTranslatedView((prev) => ({ ...prev, [itemId]: false }))
+        return
+      }
+      if (view.entry?.status === 'done' && paraEntry?.status === 'done') {
+        setTranslatedView((prev) => ({ ...prev, [itemId]: true }))
+        return
+      }
+      void requestTranslation(readerItem, originalParagraphs)
+    }
+
     return (
-      <div className="blog-board" data-blog-board data-blog-reader-open data-category={filter} data-status={state.status}>
+      <div className="blog-board" data-blog-board data-blog-reader-open data-status={state.status}>
         <article
           className="blog-reader"
           data-blog-reader
-          data-blog-article={readerItem.id}
+          data-blog-article={itemId}
           data-lang={readerItem.lang}
           data-translated={view.showTranslated ? 'true' : 'false'}
-          style={{ '--brand': 'var(--universe-accent, #cc4b2b)' } as CSSProperties}
+          style={{ '--i': 0 } as CSSProperties}
         >
           <div className="blog-reader__bar">
             <button
@@ -193,125 +230,100 @@ export function BlogBoard() {
               className="blog-reader__back"
               data-blog-reader-back
               onClick={() => setReaderId(null)}
-              aria-label="Вернуться к списку заметок"
+              aria-label="Вернуться к списку статей"
             >
-              <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+              <ChevronLeft size={17} strokeWidth={1.9} aria-hidden="true" />
               <span>К списку</span>
             </button>
-            <span className="blog-reader__cat">{CATEGORY_LABEL[readerItem.category]}</span>
-            <time dateTime={readerItem.publishedAt}>{formatDate(readerItem.publishedAt)}</time>
-            <span className="blog-reader__read">{minutes} мин чтения</span>
-            {translateButton(readerItem, false)}
-          </div>
-          {view.entry?.status === 'error' && (
-            <p className="blog-translate__error" role="alert">{view.entry.error}</p>
-          )}
-          <h2 className="blog-reader__title">{view.title}</h2>
-          <div className="blog-reader__body">
-            {paragraphs.length > 0 ? (
-              paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
-            ) : (
-              <p>Короткая заметка.</p>
+            {readerItem.lang === 'en' && (
+              <button
+                type="button"
+                className={`blog-translate blog-translate--reader${view.showTranslated ? ' is-active' : ''}`}
+                data-blog-translate={itemId}
+                onClick={onReaderTranslate}
+                disabled={busy}
+                aria-pressed={view.showTranslated}
+                aria-label={view.showTranslated ? 'Показать оригинал статьи' : 'Перевести статью на русский'}
+              >
+                {busy
+                  ? <LoaderCircle size={13} className="is-spinning" aria-hidden="true" />
+                  : <Languages size={13} aria-hidden="true" />}
+                <span>{busy ? 'Переводим…' : view.showTranslated ? 'Оригинал' : 'Перевести'}</span>
+              </button>
             )}
           </div>
-          <footer className="blog-reader__foot">
-            <span>{view.showTranslated ? 'Перевод' : 'Заметка'} · {minutes} мин</span>
-            <button type="button" className="blog-card__more" onClick={() => setReaderId(null)}>
-              К списку <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </footer>
+
+          <h2 className="blog-reader__title">{view.title}</h2>
+          <div className="blog-reader__meta">
+            <time dateTime={readerItem.publishedAt}>{formatDate(readerItem.publishedAt)}</time>
+            <span aria-hidden="true">·</span>
+            <span>{minutes} мин чтения</span>
+          </div>
+
+          {error && <p className="blog-translate__error" role="alert">{error}</p>}
+
+          {bodyLoading ? (
+            <div className="blog-reader__loading" data-blog-article-loading role="status">
+              <span className="blog-spinner" aria-hidden="true" />
+              <span>Открываем статью…</span>
+            </div>
+          ) : (
+            <div className="blog-reader__body">
+              {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            </div>
+          )}
         </article>
       </div>
     )
   }
 
   return (
-    <div className="blog-board" data-blog-board data-category={filter} data-status={state.status}>
-      <div className="blog-board__bar">
-        <div className="blog-filters" role="group" aria-label="Фильтр заметок">
-          {FILTERS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`blog-filter${filter === item.id ? ' is-active' : ''}`}
-              data-blog-filter={item.id}
-              aria-pressed={filter === item.id}
-              onClick={() => setFilter(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <span className="blog-board__meta">
-          {state.items.length > 0 ? `${items.length} из ${state.items.length}` : 'Заметки'}
-        </span>
-        <button
-          type="button"
-          className="blog-refresh"
-          data-blog-refresh
-          onClick={() => { void refreshRadar() }}
-          disabled={state.refreshing || loading}
-          aria-label="Обновить заметки"
-        >
-          <RefreshCw size={15} strokeWidth={1.9} className={state.refreshing ? 'is-spinning' : undefined} />
-          <span>Обновить</span>
-        </button>
-      </div>
-
-      {state.error && state.items.length > 0 && (
-        <p className="blog-notice" role="status">{state.error}</p>
-      )}
-      {state.stale && state.items.length > 0 && (
-        <p className="blog-notice blog-notice--muted" role="status">Показаны сохранённые заметки — обновите, когда появится сеть.</p>
-      )}
-
+    <div className="blog-board" data-blog-board data-status={state.status}>
       {loading && (
         <div className="blog-state" role="status" data-blog-loading>
           <span className="blog-spinner" aria-hidden="true" />
-          <b>Собираем заметки…</b>
+          <b>Собираем статьи…</b>
         </div>
       )}
 
       {fatalError && (
         <div className="blog-state" role="alert">
-          <b>Заметки не загрузились</b>
-          <small>{state.error}</small>
-          <button type="button" className="blog-retry" onClick={() => { void refreshRadar() }}>Попробовать ещё</button>
+          <b>Статьи не загрузились</b>
+          <small>Проверьте соединение и попробуйте ещё раз.</small>
         </div>
       )}
 
       {!loading && !fatalError && items.length === 0 && (
         <div className="blog-state" role="status">
-          <b>В этой подборке пока пусто</b>
-          <small>Попробуйте «Все» или обновите ленту.</small>
+          <b>Статей пока нет</b>
+          <small>Загляните чуть позже.</small>
         </div>
       )}
 
       {!loading && !fatalError && items.length > 0 && (
-        <div className={`blog-grid${introDone ? '' : ' is-entering'}`} data-blog-list>
-          {visibleItems.map((item, index) => {
+        <div className="blog-grid" data-blog-list>
+          {items.map((item) => {
             const view = display(item)
             const minutes = readingMinutes(item, view.summary)
             return (
               <article
-                className="blog-card glass-card"
+                className="blog-card"
                 key={item.id}
                 data-blog-item={item.id}
                 data-lang={item.lang}
                 data-translated={view.showTranslated ? 'true' : 'false'}
-                style={{ '--i': Math.min(index, 7) } as CSSProperties}
               >
-                <div className="blog-card__top">
-                  <span className="blog-card__cat">{CATEGORY_LABEL[item.category]}</span>
-                  {item.lang === 'en' && <span className="blog-card__lang">{view.showTranslated ? 'RU' : 'EN'}</span>}
+                <div className="blog-card__meta">
                   <time dateTime={item.publishedAt}>{formatDate(item.publishedAt)}</time>
+                  <span aria-hidden="true">·</span>
+                  <span className="blog-card__read">{minutes} мин чтения</span>
                 </div>
                 <h3 className="blog-card__title">
                   <button
                     type="button"
                     className="blog-card__open"
                     data-blog-open={item.id}
-                    onClick={() => openReader(item.id)}
+                    onClick={() => setReaderId(item.id)}
                   >
                     {view.title}
                   </button>
@@ -320,36 +332,22 @@ export function BlogBoard() {
                 {view.entry?.status === 'error' && (
                   <p className="blog-translate__error" role="alert">{view.entry.error}</p>
                 )}
-                <div className="blog-card__foot">
-                  <span className="blog-card__read">{minutes} мин</span>
-                  <div className="blog-card__actions">
-                    {translateButton(item, true)}
-                    <button
-                      type="button"
-                      className="blog-card__more"
-                      data-blog-open={item.id}
-                      onClick={() => openReader(item.id)}
-                      aria-label={`Читать: ${view.title}`}
-                    >
-                      Читать <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                    </button>
-                  </div>
+                <div className="blog-card__actions">
+                  {item.lang === 'en' && translateButton(item)}
+                  <button
+                    type="button"
+                    className="blog-card__more"
+                    data-blog-open={item.id}
+                    onClick={() => setReaderId(item.id)}
+                    aria-label={`Читать: ${view.title}`}
+                  >
+                    Читать <ArrowRight size={14} strokeWidth={1.9} aria-hidden="true" />
+                  </button>
                 </div>
               </article>
             )
           })}
         </div>
-      )}
-
-      {!loading && !fatalError && remaining > 0 && (
-        <button
-          type="button"
-          className="blog-more"
-          data-blog-more
-          onClick={() => setVisibleCount((count) => count + 6)}
-        >
-          Показать ещё <span>+{Math.min(6, remaining)}</span>
-        </button>
       )}
     </div>
   )

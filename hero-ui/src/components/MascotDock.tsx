@@ -43,7 +43,7 @@ export function MascotDock({ glass = true, onPhone }: { glass?: boolean; onPhone
         title="Телефон: игры и чат"
         onClick={trigger}
       >
-        {glass && <GlassLayer material="clear" tint={0.04} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+        {glass && <GlassLayer material="clear" tint={0.04} pull={false} optics={SOFT_OPTICS} except="#stage" />}
         <span className="mascot-orb__glow" aria-hidden="true" />
         <img className="mascot-orb__icon" src={phoneIcon} alt="" draggable={false} width={256} height={256} />
         <span className="mascot-orb__glint" aria-hidden="true" />

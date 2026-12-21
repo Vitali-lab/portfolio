@@ -122,7 +122,7 @@ export function ProjectsCase({ glassControls = true }: { glassControls?: boolean
                 rel="noopener noreferrer"
                 aria-label={`${project.title} — открыть сайт`}
               >
-                {glassControls && <GlassLayer material="clear" tint={0.04} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+                {glassControls && <GlassLayer material="clear" tint={0.04} pull={false} optics={SOFT_OPTICS} except="#stage" />}
                 <span>открыть сайт</span>
                 <span className="lg-button__icon" aria-hidden="true">{openIcon}</span>
               </a>

@@ -74,6 +74,9 @@ export type MusicState = {
   currentTime: number
   duration: number
   volume: number
+  /** Playlist shuffle and end-of-track repeat toggles for the main-screen widget. */
+  shuffle: boolean
+  repeat: boolean
   error: string | null
   soundcloud: SoundCloudState
 }
@@ -214,7 +217,7 @@ export function formatMusicTime(seconds: number): string {
 
 /* ── session storage (state survives a page reload, paused) ─────────────── */
 
-type SavedSession = { playlistId: MusicPlaylistId; trackIndex: number; currentTime: number; volume: number; source?: MusicSource }
+type SavedSession = { playlistId: MusicPlaylistId; trackIndex: number; currentTime: number; volume: number; source?: MusicSource; shuffle?: boolean; repeat?: boolean }
 
 function loadSession(): Partial<SavedSession> {
   try {
@@ -233,6 +236,8 @@ function loadSession(): Partial<SavedSession> {
       currentTime: Number.isFinite(time) ? Math.max(0, Math.min(playlist.tracks[trackIndex].duration - 0.05, time)) : 0,
       volume: Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.72,
       source,
+      shuffle: raw.shuffle === true,
+      repeat: raw.repeat === true,
     }
   } catch {
     return {}
@@ -262,6 +267,8 @@ function createInitialState(): MusicState {
     currentTime: saved.currentTime ?? 0,
     duration: track.duration,
     volume: saved.volume ?? 0.72,
+    shuffle: saved.shuffle === true,
+    repeat: saved.repeat === true,
     error: null,
     soundcloud,
   }
@@ -576,6 +583,8 @@ function saveSession() {
       currentTime: state.currentTime,
       volume: state.volume,
       source: state.source,
+      shuffle: state.shuffle,
+      repeat: state.repeat,
     }))
   } catch {}
 }
@@ -621,7 +630,12 @@ function startTicker() {
     if (!state.isPlaying || state.status !== 'playing' || !audioCtx || !sourceNode) return
     const pos = currentPosition()
     if (pos >= state.duration - 0.04) {
-      void advanceTrack(1)
+      if (state.repeat) {
+        desiredPlaying = true
+        void startCurrentTrack(0)
+      } else {
+        void advanceTrack(1)
+      }
       return
     }
     update({ currentTime: pos })
@@ -705,7 +719,11 @@ async function advanceTrack(delta: number) {
   stopSource()
   stopTicker()
   const playlist = state.playlist
-  const trackIndex = (state.trackIndex + delta + playlist.tracks.length) % playlist.tracks.length
+  let trackIndex = (state.trackIndex + delta + playlist.tracks.length) % playlist.tracks.length
+  if (state.shuffle && playlist.tracks.length > 1) {
+    trackIndex = state.trackIndex
+    while (trackIndex === state.trackIndex) trackIndex = Math.floor(Math.random() * playlist.tracks.length)
+  }
   const track = playlist.tracks[trackIndex]
   state = {
     ...state,
@@ -936,6 +954,21 @@ export function ensureSoundCloud(): Promise<void> {
         setSoundCloud({ currentTime: pos / 1000, isPlaying: true, status: 'playing' })
       })
       bind('FINISH', () => {
+        if (state.repeat) {
+          try {
+            widget.seekTo(0)
+            widget.play()
+          } catch {}
+          setSoundCloud({ isPlaying: true, status: 'playing' })
+          return
+        }
+        const tracks = state.soundcloud.tracks
+        if (state.shuffle && tracks.length > 1) {
+          let index = state.soundcloud.currentIndex
+          while (index === state.soundcloud.currentIndex) index = Math.floor(Math.random() * tracks.length)
+          try { widget.skip(index) } catch {}
+          return
+        }
         setSoundCloud({ isPlaying: false, status: 'paused' })
       })
       bind('ERROR', () => {
@@ -1112,7 +1145,14 @@ export function togglePlay(): Promise<void> | void {
 export function nextTrack(): Promise<void> | void {
   if (state.source === 'soundcloud') {
     if (scWidget && state.soundcloud.ready) {
-      try { scWidget.next() } catch {}
+      const tracks = state.soundcloud.tracks
+      if (state.shuffle && tracks.length > 1) {
+        let index = state.soundcloud.currentIndex
+        while (index === state.soundcloud.currentIndex) index = Math.floor(Math.random() * tracks.length)
+        try { scWidget.skip(index) } catch {}
+      } else {
+        try { scWidget.next() } catch {}
+      }
     }
     return
   }
@@ -1218,6 +1258,18 @@ export function setVolume(ratio: number): void {
   saveSession()
 }
 
+export function toggleShuffle(): void {
+  state = { ...state, shuffle: !state.shuffle }
+  emit()
+  saveSession()
+}
+
+export function toggleRepeat(): void {
+  state = { ...state, repeat: !state.repeat }
+  emit()
+  saveSession()
+}
+
 export function musicDebug() {
   const sc = state.soundcloud
   return {
@@ -1258,6 +1310,8 @@ if (typeof window !== 'undefined') {
     prevTrack,
     seekTo,
     setVolume,
+    toggleShuffle,
+    toggleRepeat,
     selectPlaylist,
     selectTrack,
     selectSource,

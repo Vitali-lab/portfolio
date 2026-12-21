@@ -18,7 +18,6 @@ import { MusicApp } from './MusicApp'
 import { DevFeedApp } from './DevFeedApp'
 import { NowPlaying } from './NowPlaying'
 import { PortfolioPage } from './PortfolioPage'
-import { UniverseGlyph } from './UniverseGlyph'
 import { WeatherEffects } from './WeatherEffects'
 import { COUNT, SECTIONS, type SectionId } from './portfolio-data'
 
@@ -114,8 +113,8 @@ const GAME_LEAVE_MS = 460
 const PHONE_OPEN_MS = 680
 const PHONE_LEAVE_MS = 320
 const CHAT_LEAVE_MS = 420
-const MORPH_OPEN_MS = 720
-const MORPH_CLOSE_MS = 680
+const MORPH_OPEN_MS = 760
+const MORPH_CLOSE_MS = 760
 
 function sectionFromHash(): SectionId | null {
   if (typeof window === 'undefined') return null
@@ -144,12 +143,6 @@ function reportVitaliAction(type: 'app' | 'game', id: string) {
   try {
     window.dispatchEvent(new CustomEvent('vitali:action', { detail: { type, id } }))
   } catch {}
-}
-
-/** Phones and narrow screens: the sheet itself carries the transition (no flying title over text). */
-function simpleSheetTransition() {
-  return typeof window !== 'undefined' &&
-    (window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(pointer: coarse)').matches)
 }
 
 /** 0 = active, 1 = next, -1 = previous, 2 = far side of the ring. */
@@ -205,6 +198,7 @@ export function PortfolioMenu() {
   const [pageShown, setPageShown] = useState<SectionId | null>(initialPage.current)
   const [settled, setSettled] = useState(!!initialPage.current)
   const [morphText, setMorphText] = useState<string | null>(null)
+  const [morphSection, setMorphSection] = useState<SectionId | null>(null)
   // Section → section (next button) transition: old page eases out, new page rises in.
   const [switchPhase, setSwitchPhase] = useState<'idle' | 'out' | 'in'>('idle')
   // In-app arcade («Игра» in the dock) opens in the same kind of liquid-glass sheet.
@@ -352,7 +346,7 @@ export function PortfolioMenu() {
     const title = morphRef.current
     if (!title || !morphText) return
     const reduce = prefersReducedMotion()
-    if (reduce) { setMorphText(null); morphPhase.current = 'idle'; return }
+    if (reduce) { setMorphText(null); setMorphSection(null); morphPhase.current = 'idle'; return }
     const phase = morphPhase.current
     if (phase === 'open' && !morphTo.current) {
       morphTo.current = pointOf(layerRef.current?.querySelector('.portfolio-page__title') ?? null)
@@ -391,6 +385,7 @@ export function PortfolioMenu() {
       setPageShown(null)
       setSettled(false)
       setMorphText(null)
+      setMorphSection(null)
       setSwitchPhase('idle')
       morphPhase.current = 'idle'
       window.history.replaceState({}, '', window.location.pathname + window.location.search)
@@ -408,6 +403,7 @@ export function PortfolioMenu() {
       setPageShown(next)
       setSettled(!!next)
       setMorphText(null)
+      setMorphSection(null)
       setSwitchPhase('idle')
       morphPhase.current = 'idle'
     }
@@ -472,7 +468,7 @@ export function PortfolioMenu() {
     (id: SectionId) => {
       if (page || pageShown || gameOpen || gameShown) return
       const reduce = prefersReducedMotion()
-      const simple = reduce || simpleSheetTransition()
+      const simple = reduce
       const panel = panelRef.current
       const section = SECTIONS.find((item) => item.id === id)
       if (!simple) {
@@ -483,9 +479,11 @@ export function PortfolioMenu() {
           morphTo.current = null
           morphPhase.current = 'open'
           setMorphText(section.label)
+          setMorphSection(section.id)
         }
       } else {
         setMorphText(null)
+        setMorphSection(null)
         morphPhase.current = 'idle'
       }
       clearTimers()
@@ -507,6 +505,7 @@ export function PortfolioMenu() {
           morphTimer.current = null
           morphPhase.current = 'idle'
           setMorphText(null)
+          setMorphSection(null)
         }, MORPH_OPEN_MS)
       }
     },
@@ -519,6 +518,7 @@ export function PortfolioMenu() {
       const reduce = prefersReducedMotion()
       clearTimers()
       setMorphText(null)
+      setMorphSection(null)
       morphPhase.current = 'idle'
       morphFrom.current = null
       morphTo.current = null
@@ -558,7 +558,7 @@ export function PortfolioMenu() {
   const closeSection = useCallback(() => {
     if (!page) return
     const reduce = prefersReducedMotion()
-    const simple = reduce || simpleSheetTransition()
+    const simple = reduce
     const section = SECTIONS.find((item) => item.id === page)
     const pageTitle = layerRef.current?.querySelector<HTMLElement>('.portfolio-page__title')
     const menuTitle = panelRef.current?.querySelector<HTMLElement>('.portfolio-slide:not([aria-hidden="true"]) .portfolio-slide__title')
@@ -574,13 +574,16 @@ export function PortfolioMenu() {
       morphFrom.current = dest
       morphPhase.current = 'close'
       setMorphText(section.label)
+      setMorphSection(section.id)
       morphTimer.current = window.setTimeout(() => {
         morphTimer.current = null
         morphPhase.current = 'idle'
         setMorphText(null)
+        setMorphSection(null)
       }, MORPH_CLOSE_MS)
     } else {
       setMorphText(null)
+      setMorphSection(null)
       morphPhase.current = 'idle'
     }
     setSettled(false)
@@ -591,6 +594,7 @@ export function PortfolioMenu() {
       leaveTimer.current = null
       setPageShown(null)
       setMorphText(null)
+      setMorphSection(null)
       morphPhase.current = 'idle'
     }, reduce ? 60 : PAGE_LEAVE_MS)
   }, [page])
@@ -1057,6 +1061,7 @@ export function PortfolioMenu() {
             tint={0.04}
             pull={false}
             swell={false}
+            pulse={index}
             optics={PANEL_OPTICS}
             except="#stage"
           />
@@ -1095,7 +1100,6 @@ export function PortfolioMenu() {
                       style={{ '--offset': offset } as CSSProperties}
                     >
                       <div className="portfolio-slide__content" data-show={content.show ? 'true' : 'false'} style={content.style}>
-                        <UniverseGlyph id={section.id} className="universe-glyph--slide" />
                         <h2 className="portfolio-slide__title">{section.label}</h2>
                         <p className="portfolio-slide__body">{section.body}</p>
                       </div>
@@ -1120,11 +1124,11 @@ export function PortfolioMenu() {
 
             <div className="portfolio-arrows">
               <button type="button" className="menu-arrow" data-glass-host="" aria-label="Предыдущий пункт" onClick={goPrev}>
-                {!coarsePointer && <GlassLayer material="clear" tint={0.06} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+                {!coarsePointer && <GlassLayer material="clear" tint={0.06} pull={false} optics={SOFT_OPTICS} except="#stage" />}
                 {prevIcon}
               </button>
               <button type="button" className="menu-arrow" data-glass-host="" aria-label="Следующий пункт" onClick={goNext}>
-                {!coarsePointer && <GlassLayer material="clear" tint={0.06} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+                {!coarsePointer && <GlassLayer material="clear" tint={0.06} pull={false} optics={SOFT_OPTICS} except="#stage" />}
                 {nextIcon}
               </button>
             </div>
@@ -1147,7 +1151,7 @@ export function PortfolioMenu() {
               rel={social.external ? 'noreferrer noopener' : undefined}
               aria-label={`${social.title}: ${social.handle}`}
             >
-              {!coarsePointer && <GlassLayer material="clear" tint={0.035} pull={false} swell={false} optics={SOFT_OPTICS} except="#stage" />}
+              {!coarsePointer && <GlassLayer material="clear" tint={0.035} pull={false} optics={SOFT_OPTICS} except="#stage" />}
               <span className="portfolio-social__badge" aria-hidden="true">
                 {social.icon}
               </span>
@@ -1255,7 +1259,7 @@ export function PortfolioMenu() {
         </div>
       )}
 
-      <h2 ref={morphRef} className="portfolio-morph-title" aria-hidden="true">{morphText}</h2>
+      <h2 ref={morphRef} className="portfolio-morph-title" data-section={morphSection ?? undefined} aria-hidden="true">{morphText}</h2>
 
       <MascotDock glass={!coarsePointer} onPhone={requestPhone} />
     </div>

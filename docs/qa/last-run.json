@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T11:51:01.362Z",
+  "startedAt": "2026-12-21T13:35:21.843Z",
   "base": "http://localhost:8765/hero.html",
   "suites": [
     "load",
@@ -15,143 +15,159 @@
     "perf"
   ],
   "summary": {
-    "total": 442,
-    "passed": 442,
+    "total": 463,
+    "passed": 463,
     "failed": 0,
-    "durationMs": 369858
+    "durationMs": 416074
   },
   "metrics": {
     "load-desktop": {
-      "fcp": 124,
+      "fcp": 356,
       "lt": [
         {
-          "s": 446,
-          "d": 107
+          "s": 441,
+          "d": 54
         },
         {
-          "s": 554,
-          "d": 81
+          "s": 496,
+          "d": 128
+        },
+        {
+          "s": 1190,
+          "d": 56
+        },
+        {
+          "s": 1406,
+          "d": 67
+        },
+        {
+          "s": 1474,
+          "d": 356
+        },
+        {
+          "s": 1831,
+          "d": 327
         }
       ],
       "nav": {
-        "dcl": 91,
-        "load": 91
+        "dcl": 222,
+        "load": 222
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 26
+          "duration": 64
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 26
+          "duration": 64
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 26
+          "duration": 64
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 27
-        },
-        {
-          "name": "half.webp",
-          "size": 15508,
-          "duration": 30
+          "duration": 80
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 30
+          "duration": 62
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 79
         },
         {
           "name": "open.webp",
           "size": 15830,
-          "duration": 30
-        },
-        {
-          "name": "chat-config.js",
-          "size": 1251,
-          "duration": 30
+          "duration": 86
         },
         {
           "name": "js.webp",
           "size": 3608,
-          "duration": 32
+          "duration": 86
         },
         {
           "name": "ts.webp",
           "size": 3602,
-          "duration": 32
+          "duration": 97
         },
         {
           "name": "react.webp",
           "size": 4948,
-          "duration": 33
+          "duration": 106
         },
         {
           "name": "figma.webp",
           "size": 3352,
-          "duration": 33
+          "duration": 107
         },
         {
           "name": "node.webp",
           "size": 3252,
-          "duration": 33
+          "duration": 106
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 34
-        },
-        {
-          "name": "feed-config.js",
-          "size": 395,
-          "duration": 24
+          "duration": 109
         },
         {
           "name": "music-config.js",
           "size": 435,
-          "duration": 24
+          "duration": 80
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1251,
+          "duration": 98
+        },
+        {
+          "name": "feed-config.js",
+          "size": 395,
+          "duration": 80
         },
         {
           "name": "mascot-brain.js",
           "size": 5595,
-          "duration": 33
+          "duration": 100
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 19
+          "duration": 58
         },
         {
           "name": "mascot.glb",
           "size": 2685831,
-          "duration": 171
+          "duration": 517
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 6
+          "duration": 29
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 3
+          "duration": 9
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 24
+          "duration": 86
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 8
+          "duration": 34
         }
       ],
       "canvas": [
@@ -159,139 +175,147 @@
         900
       ],
       "dpr": 1,
-      "loaderMs": 735
+      "loaderMs": 2292
     },
     "load-mobile": {
-      "fcp": 72,
+      "fcp": 196,
       "lt": [
         {
-          "s": 350,
-          "d": 85
+          "s": 355,
+          "d": 60
         },
         {
-          "s": 435,
-          "d": 63
+          "s": 416,
+          "d": 127
+        },
+        {
+          "s": 1245,
+          "d": 271
+        },
+        {
+          "s": 1519,
+          "d": 181
         }
       ],
       "nav": {
-        "dcl": 63,
-        "load": 63
+        "dcl": 191,
+        "load": 191
       },
       "resources": [
         {
           "name": "unbounded-cyrillic.woff2",
           "size": 31760,
-          "duration": 15
+          "duration": 27
         },
         {
           "name": "unbounded-latin.woff2",
           "size": 51192,
-          "duration": 18
-        },
-        {
-          "name": "half.webp",
-          "size": 15508,
-          "duration": 17
+          "duration": 32
         },
         {
           "name": "onest-cyrillic.woff2",
           "size": 16128,
-          "duration": 17
+          "duration": 34
         },
         {
           "name": "onest-latin.woff2",
           "size": 34108,
-          "duration": 18
+          "duration": 36
+        },
+        {
+          "name": "half.webp",
+          "size": 15508,
+          "duration": 40
         },
         {
           "name": "closed.webp",
           "size": 14344,
-          "duration": 18
-        },
-        {
-          "name": "ts.webp",
-          "size": 3602,
-          "duration": 23
-        },
-        {
-          "name": "js.webp",
-          "size": 3608,
-          "duration": 23
+          "duration": 37
         },
         {
           "name": "open.webp",
           "size": 15830,
-          "duration": 23
+          "duration": 46
         },
         {
-          "name": "chat-config.js",
-          "size": 1251,
-          "duration": 18
+          "name": "js.webp",
+          "size": 3608,
+          "duration": 50
         },
         {
-          "name": "figma.webp",
-          "size": 3352,
-          "duration": 23
+          "name": "ts.webp",
+          "size": 3602,
+          "duration": 51
         },
         {
           "name": "react.webp",
           "size": 4948,
-          "duration": 23
+          "duration": 55
+        },
+        {
+          "name": "figma.webp",
+          "size": 3352,
+          "duration": 57
         },
         {
           "name": "node.webp",
           "size": 3252,
-          "duration": 25
+          "duration": 57
         },
         {
           "name": "python.webp",
           "size": 3314,
-          "duration": 25
+          "duration": 64
+        },
+        {
+          "name": "chat-config.js",
+          "size": 1251,
+          "duration": 38
         },
         {
           "name": "music-config.js",
           "size": 435,
-          "duration": 11
+          "duration": 17
         },
         {
           "name": "feed-config.js",
           "size": 395,
-          "duration": 11
+          "duration": 18
         },
         {
           "name": "mascot-brain.js",
           "size": 5595,
-          "duration": 23
+          "duration": 55
         },
         {
           "name": "hero3d.js",
           "size": 167686,
-          "duration": 15
+          "duration": 58
         },
         {
           "name": "mascot-mobile.glb",
           "size": 2159766,
-          "duration": 120
+          "duration": 455
         },
         {
           "name": "phone.glb",
           "size": 83826,
-          "duration": 6
+          "duration": 27
         },
         {
           "name": "tv.glb",
           "size": 8001,
-          "duration": 3
+          "duration": 12
         },
         {
           "name": "portal.glb",
           "size": 306885,
-          "duration": 22
+          "duration": 74
         },
         {
           "name": "portal_gun.glb",
           "size": 78001,
-          "duration": 7
+          "duration": 28
         }
       ],
       "canvas": [
@@ -299,11 +323,11 @@
         1688
       ],
       "dpr": 3,
-      "loaderMs": 523
+      "loaderMs": 1748
     },
-    "suite-load-ms": 3129,
+    "suite-load-ms": 5790,
     "intro-portal": {
-      "elapsedMs": 8267,
+      "elapsedMs": 17201,
       "states": [
         "ready",
         "portal_opening",
@@ -329,11 +353,11 @@
       ]
     },
     "head-tracking": {
-      "samples": 84,
-      "maxStepRad": 0.0227
+      "samples": 26,
+      "maxStepRad": 0.0251
     },
     "intro-replay": {
-      "elapsedMs": 7958,
+      "elapsedMs": 18699,
       "states": [
         "portal_opening",
         "portal_emerge",
@@ -349,7 +373,7 @@
       ]
     },
     "intro-portal-mobile": {
-      "elapsedMs": 8233,
+      "elapsedMs": 11983,
       "quotes": [
         "Привет, я Виталий.",
         "Внедряю интерфейсы и делаю 3D-модели — от идеи до готового сайта.",
@@ -374,113 +398,113 @@
         }
       }
     },
-    "suite-intro-ms": 40478,
-    "suite-menu-ms": 16853,
-    "suite-dock-ms": 187096,
-    "suite-pages-ms": 34740,
-    "suite-tv-ms": 4331,
+    "suite-intro-ms": 66876,
+    "suite-menu-ms": 16844,
+    "suite-dock-ms": 208739,
+    "suite-pages-ms": 38746,
+    "suite-tv-ms": 2790,
     "sofa-disabled": {
       "states": [
         "idle"
       ]
     },
-    "suite-sofa-ms": 6256,
-    "suite-prank-ms": 4350,
-    "suite-responsive-ms": 38780,
-    "suite-reduced-ms": 13135,
+    "suite-sofa-ms": 4319,
+    "suite-prank-ms": 2753,
+    "suite-responsive-ms": 36398,
+    "suite-reduced-ms": 12614,
     "perf-mobile": {
-      "loaderMs": 2430,
-      "fcp": 356,
+      "loaderMs": 2211,
+      "fcp": 400,
       "longTasks": [
         {
-          "s": 459,
-          "d": 88
+          "s": 494,
+          "d": 89
         },
         {
-          "s": 550,
-          "d": 164
+          "s": 589,
+          "d": 117
         },
         {
-          "s": 795,
-          "d": 55
+          "s": 838,
+          "d": 72
         },
         {
-          "s": 878,
-          "d": 74
+          "s": 917,
+          "d": 57
         },
         {
-          "s": 1018,
-          "d": 74
+          "s": 1024,
+          "d": 68
         },
         {
-          "s": 1113,
-          "d": 66
+          "s": 1162,
+          "d": 69
         },
         {
-          "s": 1219,
-          "d": 203
+          "s": 1231,
+          "d": 170
         },
         {
-          "s": 1453,
-          "d": 87
+          "s": 1525,
+          "d": 82
         },
         {
-          "s": 1665,
-          "d": 84
+          "s": 1607,
+          "d": 187
         },
         {
-          "s": 1787,
-          "d": 168
+          "s": 1794,
+          "d": 298
         },
         {
-          "s": 1957,
-          "d": 341
+          "s": 3043,
+          "d": 91
         },
         {
-          "s": 3333,
-          "d": 102
+          "s": 3135,
+          "d": 91
         }
       ],
       "idle": {
-        "frames": 41,
-        "avg": 61,
-        "p95": 116.6,
-        "max": 199.9
+        "frames": 38,
+        "avg": 61.4,
+        "p95": 116.7,
+        "max": 133.3
       },
       "projectsPage": {
-        "frames": 38,
-        "avg": 62.3,
-        "p95": 116.6,
+        "frames": 36,
+        "avg": 69,
+        "p95": 116.7,
         "max": 116.7
       },
       "canvas": [
         487,
         1055
       ],
-      "totalTransfer": 3446270,
+      "totalTransfer": 3449710,
       "host": {
-        "baselineAvgFrameMs": 77.5,
+        "baselineAvgFrameMs": 61.9,
         "hostBusy": true,
-        "idleLimitMs": 139.5,
-        "workLimitMs": 186,
-        "taskLimitMs": 1624,
-        "taskCountLimit": 47
+        "idleLimitMs": 111.4,
+        "workLimitMs": 148.6,
+        "taskLimitMs": 1297,
+        "taskCountLimit": 38
       }
     },
     "perf-desktop": {
       "hover": {
-        "frames": 39,
-        "avg": 60.3,
-        "p95": 133.3,
-        "max": 166.7
+        "frames": 36,
+        "avg": 64.3,
+        "p95": 116.7,
+        "max": 150
       },
       "host": {
-        "baselineAvgFrameMs": 68.9,
+        "baselineAvgFrameMs": 78.1,
         "hostBusy": true,
-        "hoverLimitMs": 151.6
+        "hoverLimitMs": 171.8
       }
     },
-    "suite-perf-ms": 20710
+    "suite-perf-ms": 20205
   },
   "failures": [],
   "results": [
@@ -1932,91 +1956,181 @@
     },
     {
       "suite": "dock",
-      "name": "main now playing: hidden on the main screen until music is playing",
+      "name": "main player: hidden on the main screen until music starts",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: stays hidden while the phone menu is open",
+      "name": "main player: stays hidden while the phone menu is open",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: no widget on the phone home screen",
+      "name": "main player: no widget on the phone home screen",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: compact liquid-glass capsule with art, title, artist",
+      "name": "main player: flat white liquid-glass card with cover, title, artist and no CSS gradients",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: capsule is sleek (single row, ≤64px tall, ≤330px wide, inside the screen)",
+      "name": "main player: mobile layout fits the 390px screen above contacts, centred and inside viewport",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: only prev, next and a clear stop button, single thin scrubber (no bulky volume row)",
+      "name": "main player: controls are shuffle, prev, play/pause, next, repeat + stop and one seek range with times",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: capsule reflects live playback time in its filled scrubber",
+      "name": "main player: progress fill and current time track live playback",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: the thin scrubber seeks to about 50%",
+      "name": "main player: seek range jumps to about 50% and updates fill + label",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: next control switches the track/artist/art in place",
+      "name": "main player: pausing keeps the card visible with time preserved and a play button",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: hidden while the phone is open",
+      "name": "main player: play resumes from the paused position and flips the button back to pause",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: stop button stops the music, rewinds and removes the capsule",
+      "name": "main player: next switches track, artist and cover in place",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing: remains hidden when music is paused/off (only shown while playing)",
+      "name": "main player: shuffle toggles on with pressed state",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main screen with now playing: layout width stays 390px",
+      "name": "main player: shuffle skips to a different track (not the current one)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main screen with now playing: no horizontal overflow",
+      "name": "main player: repeat toggles on with pressed state",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "main now playing test has zero console errors",
+      "name": "main player: with repeat on, FINISH restarts the track and keeps playing",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: with repeat off, FINISH pauses instead of looping",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: hidden while the phone is open",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: returns after the phone at the same default spot",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: dragging moves the card with the pointer and stops on release",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: dragging past top-left clamps to the viewport edge",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: dragging past bottom-right clamps on screen (8px margin), saves position, no overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: stop button stops the music, rewinds and removes the card",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player: remains hidden after stop",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main screen with music player: layout width stays 390px",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main screen with music player: no horizontal overflow",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player desktop: card sits on the right below the menu, clear of slab/dock, inside the viewport",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player desktop: drag & drop moves the card to the cursor anywhere on screen and remembers it",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player desktop: right-edge clamp keeps the whole card on screen (8px margin)",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "main player desktop test has zero console errors",
       "ok": true,
       "details": ""
     },
@@ -2028,25 +2142,31 @@
     },
     {
       "suite": "dock",
-      "name": "blog: fifth menu slide is «Блог» with its own universe tint, pixel glyph and fitted title",
+      "name": "blog: fifth menu slide is «Блог» with its own universe tint and fitted title (no glyph badge)",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "blog: opens with the unified page-enter animation, 3 filters (Все/AI/Разработка) and 5 deduped readable notes",
+      "name": "blog: opens with the unified page-enter animation, curated to 5 best articles and no filters/categories/refresh/more",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "blog: reads like own notes — no source badges/names/authors, no external links or source attrs",
+      "name": "blog: articles are full-width rows — one per line, newest first, readable excerpt on every card",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
-      "name": "blog: cards carry clean title, excerpt, category, date and reading time (source names scrubbed)",
+      "name": "blog: reads like own notes — no source badges/names/authors, categories, external links or source attrs",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: cards show clean title + excerpt + reading time; cards translated only when English",
       "ok": true,
       "details": ""
     },
@@ -2070,7 +2190,7 @@
     },
     {
       "suite": "dock",
-      "name": "blog: reader opens the note in-site with title, body, back button and no external links",
+      "name": "blog: reader opens a full Russian article in-site with its paragraphs, back button and no external links",
       "ok": true,
       "details": ""
     },
@@ -2088,31 +2208,31 @@
     },
     {
       "suite": "dock",
-      "name": "blog: reader translates the note from cache and marks it as a translation",
+      "name": "blog: reader loads the full English article body (2 paragraphs) from the DEV article endpoint and caches it",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: reader translates the cached title/excerpt and each English paragraph to Russian",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: reader can flip back to the original paragraphs instantly without new requests",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "dock",
+      "name": "blog: cached article body reopens without a second article request",
       "ok": true,
       "details": ""
     },
     {
       "suite": "dock",
       "name": "blog: failed translation keeps the original and shows a retryable message",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "blog: AI filter shows only AI notes",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "blog: Разработка filter shows all non-AI notes",
-      "ok": true,
-      "details": ""
-    },
-    {
-      "suite": "dock",
-      "name": "blog: manual refresh re-fetches all sources, keeps the filter and still shows no external links",
       "ok": true,
       "details": ""
     },
@@ -2621,6 +2741,36 @@
       "details": ""
     },
     {
+      "suite": "pages",
+      "name": "section title open: morph title carries the section style and lands pixel-exactly on the page heading",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section title open: page sheet uses page-enter fade without transforming its text",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section title close: morph title carries the section style and lands pixel-exactly on the menu heading",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section title close: closing sheet fades without transforming the text",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "suite": "pages",
+      "name": "section title continuity test has zero console errors",
+      "ok": true,
+      "details": ""
+    },
+    {
       "suite": "tv",
       "name": "tv scene disabled: restored=tv falls back to calm idle with the menu",
       "ok": true,
@@ -3090,7 +3240,7 @@
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 77.5ms/frame; limit scaled to 140ms)",
+      "name": "perf mobile (4x CPU): idle menu holds host-relative ≥45 fps (host busy: blank page 61.9ms/frame; limit scaled to 111ms)",
       "ok": true,
       "details": ""
     },
@@ -3102,13 +3252,13 @@
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): no long task over 1624ms",
+      "name": "perf mobile (4x CPU): no long task over 1297ms",
       "ok": true,
       "details": ""
     },
     {
       "suite": "perf",
-      "name": "perf mobile (4x CPU): fewer than 47 long tasks during load",
+      "name": "perf mobile (4x CPU): fewer than 38 long tasks during load",
       "ok": true,
       "details": ""
     },

@@ -28,6 +28,33 @@ const stripHtml = (html) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+const stripUrls = (text) => String(text || '')
+  .replace(/https?:\/\/\S+/gi, ' ')
+  .replace(/[ \t]+/g, ' ')
+  .replace(/ *\n */g, '\n')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim()
+
+const extractText = (html) =>
+  decode(String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|section)>/gi, '\n\n')
+    .replace(/<[^>]+>/g, ' '))
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n\s*\n+/g, '\n\n')
+    .replace(/Читать далее\s*$/i, '')
+    .trim()
+
+const truncate = (text, max) => {
+  const t = String(text || '').trim()
+  if (t.length <= max) return t
+  const cut = t.slice(0, max - 1)
+  const atWord = cut.replace(/\s+\S*$/, '').replace(/[\s,;:.!?—–-]+$/, '')
+  return `${atWord || cut.trimEnd()}…`
+}
+
 const pick = (block, tag) => {
   const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'))
   return m ? decode(m[1]).trim() : ''
@@ -43,8 +70,9 @@ for (const block of xml.match(/<item>[\s\S]*?<\/item>/gi) || []) {
   if (!title || !/^https?:\/\/habr\.com\//.test(url)) continue
   const pubDate = pick(block, 'pubDate')
   const publishedAt = Number.isFinite(Date.parse(pubDate)) ? new Date(pubDate).toISOString() : new Date().toISOString()
-  const summaryRaw = pick(block, 'description')
-  const summary = stripHtml(summaryRaw.replace(/<a[^>]*>Читать далее<\/a>/gi, '')).slice(0, 260)
+  const summaryRaw = pick(block, 'description').replace(/<a[^>]*>Читать далее<\/a>/gi, '')
+  const content = truncate(stripUrls(extractText(summaryRaw)), 2000)
+  const summary = truncate(stripUrls(stripHtml(summaryRaw)), 220)
   const tags = [...block.matchAll(/<category>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/category>/gi)]
     .map((m) => decode(m[1]).trim().toLowerCase())
     .filter(Boolean)
@@ -54,6 +82,7 @@ for (const block of xml.match(/<item>[\s\S]*?<\/item>/gi) || []) {
     id: `habr:${idMatch ? idMatch[1] : Buffer.from(url).toString('base64url').slice(0, 16)}`,
     title,
     summary,
+    content,
     author: stripHtml(pick(block, 'dc:creator')) || 'Хабр',
     publishedAt,
     url,
