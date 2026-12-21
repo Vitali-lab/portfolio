@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a18">
+  <title>За пределами кода — Глава I: Кодерия</title>
+  <link rel="icon" href="assets/gemini/ui/icon.png" type="image/png">
+  <script>
+    if (window.parent !== window) document.documentElement.classList.add('is-embed');
+    if (window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0)) {
+      document.documentElement.classList.add('is-touch');
+    }
+  </script>
+  <link rel="preload" href="assets/fonts/pixelify-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/pixelify-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app" id="app" data-mode="title">
+    <!-- Игровое полотно -->
+    <main class="stage" id="stage" aria-label="За пределами кода — игровое поле">
+      <canvas id="game" width="480" height="270" role="img" aria-label="Пиксельный мир Кодерии: Виталик, Бит и их приключение"></canvas>
+      <div class="vision-fx" id="visionFx" aria-hidden="true"></div>
+      <div class="hit-fx" id="hitFx" aria-hidden="true"></div>
+    </main>
+
+    <!-- HUD -->
+    <header class="hud" id="hud" aria-label="Интерфейс игры">
+      <div class="hud__top">
+        <div class="hud__left">
+          <button class="chip chip--back" id="backBtn" type="button" aria-label="Назад в меню" title="Назад (Esc)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+            <span id="backLabel">меню</span>
+          </button>
+          <div class="loc">
+            <strong class="loc__title" id="locTitle">Офис «Вектор»</strong>
+            <span class="loc__sub" id="locSub">Пятница · 18:47</span>
+          </div>
+        </div>
+        <div class="hud__right">
+          <div class="hearts" id="hearts" role="img" aria-label="Здоровье: 5 из 5"></div>
+          <div class="vision" id="visionGauge" role="meter" aria-label="Зрение отладки" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span class="vision__ico" aria-hidden="true">◉</span>
+            <span class="vision__track"><i id="visionFill"></i></span>
+          </div>
+          <button class="icon-btn" id="btnMap" type="button" aria-label="Карта Кодерии" title="Карта (M)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20V6.5Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>
+          </button>
+          <button class="icon-btn" id="btnSound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Звук">
+            <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+            <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4Z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
+          </button>
+          <button class="icon-btn" id="btnPause" type="button" aria-label="Пауза" title="Пауза (Esc)">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud__quest" id="questBox">
+        <span class="quest__mark" aria-hidden="true">◆</span>
+        <div class="quest__text">
+          <strong id="questText">Осмотреть свой рабочий стол</strong>
+          <span id="sideText"></span>
+        </div>
+      </div>
+
+      <div class="hud__items" id="itemsStrip" aria-label="Предметы"></div>
+    </header>
+
+    <!-- Босс -->
+    <div class="bossbar" id="bossbar" hidden>
+      <div class="bossbar__head">
+        <strong class="bossbar__name">MEMORY LEAK</strong>
+        <span class="bossbar__phase" id="bossPhase">Фаза 1/3 · Накопление</span>
+      </div>
+      <div class="bossbar__track"><i id="bossFill"></i></div>
+      <span class="bossbar__hint" id="bossWeak"></span>
+    </div>
+
+    <!-- Подсказка взаимодействия -->
+    <div class="prompt" id="prompt" hidden>
+      <span class="prompt__key" id="promptKey">E</span>
+      <span class="prompt__text" id="promptText"></span>
+    </div>
+
+    <!-- Тост -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Тач-управление -->
+    <div class="touch" id="touch" aria-label="Сенсорное управление">
+      <div class="touch__stick" id="stick" aria-label="Джойстик движения">
+        <span class="touch__ring" aria-hidden="true"></span>
+        <span class="touch__knob" id="stickKnob" aria-hidden="true"></span>
+      </div>
+      <div class="touch__actions">
+        <button class="tbtn tbtn--sm tbtn--vision" id="tVision" type="button" aria-label="Зрение отладки">◉</button>
+        <button class="tbtn tbtn--sm tbtn--potion" id="tPotion" type="button" aria-label="Выпить зелье">H</button>
+        <button class="tbtn tbtn--b" id="tB" type="button" aria-label="Удар">B</button>
+        <button class="tbtn tbtn--a" id="tA" type="button" aria-label="Действие">A</button>
+      </div>
+    </div>
+
+    <!-- Диалог -->
+    <section class="dialogue" id="dialogue" hidden aria-live="polite">
+      <div class="dialogue__portrait-wrap" id="dlgPortraitWrap">
+        <img class="dialogue__portrait" id="dlgPortrait" src="assets/gemini/portraits/portrait_hero.png" alt="" width="96" height="96">
+      </div>
+      <div class="dialogue__box" id="dlgBox">
+        <div class="dialogue__name" id="dlgName">Виталик</div>
+        <p class="dialogue__text" id="dlgText"></p>
+        <div class="dialogue__choices" id="dlgChoices" hidden></div>
+        <span class="dialogue__next" id="dlgNext" aria-hidden="true">E / Enter ▸</span>
+      </div>
+    </section>
+
+    <!-- Терминал -->
+    <div class="modal terminal" id="terminal" hidden role="dialog" aria-modal="true" aria-labelledby="terminalTitle">
+      <div class="terminal__window">
+        <div class="terminal__bar">
+          <span class="terminal__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <strong id="terminalTitle">ТЕРМИНАЛ</strong>
+          <button class="modal__x" id="terminalClose" type="button" aria-label="Закрыть терминал">✕</button>
+        </div>
+        <pre class="terminal__lines" id="terminalLines" tabindex="0"></pre>
+        <div class="terminal__foot">
+          <span>Enter / клик — продолжить</span>
+          <button class="btn btn--sm" id="terminalOk" type="button">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Карта мира -->
+    <div class="modal" id="mapModal" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+      <div class="sheet sheet--map">
+        <header class="sheet__head">
+          <div>
+            <span class="sheet__kicker">Сектор 01 · Глава I</span>
+            <h2 id="mapTitle">Карта Кодерии</h2>
+          </div>
+          <button class="modal__x" id="wmClose" type="button" aria-label="Закрыть карту">✕</button>
+        </header>
+        <div class="wm" id="wmStage">
+          <div class="wm__grid" aria-hidden="true"></div>
+          <svg class="wm__lines" id="wmSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="wm__nodes" id="wmNodes"></div>
+        </div>
+        <p class="wm__caption" id="wmCaption">Сектор 01 · Глава I</p>
+        <footer class="sheet__foot">
+          <span class="wm__laws">ЛОГИКА · ВЫПОЛНЕНИЕ · ПАМЯТЬ · СЕТЬ</span>
+          <button class="btn btn--primary" id="wmOk" type="button">Продолжить</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Настройки -->
+    <div class="modal" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet sheet--settings">
+        <header class="sheet__head">
+          <div>
+            <span class="sheet__kicker">Параметры</span>
+            <h2 id="settingsTitle">Настройки</h2>
+          </div>
+          <button class="modal__x" id="settingsClose" type="button" aria-label="Закрыть настройки">✕</button>
+        </header>
+        <div class="settings">
+          <div class="setting">
+            <div class="setting__label"><strong>Звук</strong><span>Музыка и эффекты</span></div>
+            <button class="switch" id="setSound" type="button" role="switch" aria-checked="true" aria-label="Звук"><i></i></button>
+          </div>
+          <div class="setting">
+            <div class="setting__label"><strong>Тряска экрана</strong><span>При ударах и глитчах</span></div>
+            <button class="switch" id="setShake" type="button" role="switch" aria-checked="true" aria-label="Тряска экрана"><i></i></button>
+          </div>
+          <div class="setting setting--col">
+            <div class="setting__label"><strong>Скорость текста</strong><span>Диалоги и терминалы</span></div>
+            <div class="seg" id="setSpeed" role="group" aria-label="Скорость текста">
+              <button type="button" data-speed="slow">Медленно</button>
+              <button type="button" data-speed="normal">Обычно</button>
+              <button type="button" data-speed="fast">Быстро</button>
+              <button type="button" data-speed="instant">Сразу</button>
+            </div>
+          </div>
+          <div class="controls-help">
+            <h3>Управление</h3>
+            <ul>
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><span>Движение</span></li>
+              <li><kbd>E</kbd> / <kbd>Enter</kbd><span>Действие, диалог</span></li>
+              <li><kbd>Пробел</kbd> / <kbd>J</kbd><span>Удар</span></li>
+              <li><kbd>Q</kbd><span>Зрение отладки</span></li>
+              <li><kbd>H</kbd><span>Выпить зелье</span></li>
+              <li><kbd>M</kbd><span>Карта Кодерии</span></li>
+              <li><kbd>Esc</kbd> / <kbd>P</kbd><span>Пауза</span></li>
+            </ul>
+          </div>
+        </div>
+        <footer class="sheet__foot">
+          <span class="sheet__note">Настройки сохраняются автоматически</span>
+          <button class="btn btn--primary" id="settingsOk" type="button">Готово</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Пауза -->
+    <div class="modal" id="pauseModal" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="sheet sheet--pause">
+        <header class="sheet__head">
+          <div>
+            <span class="sheet__kicker">Передышка</span>
+            <h2 id="pauseTitle">Пауза</h2>
+          </div>
+          <button class="modal__x" id="pauseX" type="button" aria-label="Продолжить игру">✕</button>
+        </header>
+        <p class="pause__loc" id="pauseLoc">Офис «Вектор»</p>
+        <div class="pause__menu">
+          <button class="btn btn--primary btn--wide" id="resumeBtn" type="button">Продолжить</button>
+          <button class="btn btn--wide" id="pauseMapBtn" type="button">Карта Кодерии</button>
+          <button class="btn btn--wide" id="pauseSettingsBtn" type="button">Настройки</button>
+          <button class="btn btn--wide" id="toTitleBtn" type="button">В главное меню</button>
+          <button class="btn btn--wide btn--ghost" id="pauseExitBtn" type="button" hidden>Выйти из игры</button>
+        </div>
+        <p class="pause__tip">Прогресс сохраняется автоматически. <kbd>Esc</kbd> — вернуться в игру.</p>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div class="modal modal--center" id="gameover" hidden role="dialog" aria-modal="true" aria-labelledby="goTitle">
+      <div class="sheet sheet--small">
+        <span class="sheet__kicker sheet__kicker--danger">Критическая ошибка</span>
+        <h2 id="goTitle">Связь потеряна</h2>
+        <p class="sheet__text">Глитч на миг поглотил тебя... Но у памяти есть запасной план. Попробуй ещё раз — прогресс сохранён.</p>
+        <div class="sheet__actions">
+          <button class="btn btn--primary" id="retryBtn" type="button">Попробовать снова</button>
+          <button class="btn" id="goTitleBtn" type="button">В главное меню</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Титульный экран -->
+    <section class="screen screen--title" id="titleScreen" aria-label="Главное меню">
+      <div class="title__bg" aria-hidden="true"></div>
+      <div class="title__veil" aria-hidden="true"></div>
+      <div class="title__scan" aria-hidden="true"></div>
+      <div class="title__content">
+        <span class="title__kicker">16-bit RPG · Глава I</span>
+        <h1 class="title__logo"><span>За пределами</span><b>кода</b></h1>
+        <p class="title__sub">История о памяти, багах и одном очень странном процессе</p>
+        <nav class="title__menu" aria-label="Меню игры">
+          <button class="btn btn--primary" id="btnContinue" type="button" hidden>Продолжить</button>
+          <button class="btn btn--primary" id="btnNew" type="button">Новая игра</button>
+          <button class="btn" id="btnSettings" type="button">Настройки</button>
+          <button class="btn" id="btnControls" type="button">Как играть</button>
+          <button class="btn btn--ghost" id="btnTitleBack" type="button" hidden>← Назад в меню телефона</button>
+        </nav>
+        <p class="title__hint">WASD / стрелки — идти · E — действие · Пробел — удар · Q — зрение отладки</p>
+      </div>
+      <footer class="title__foot"><span>Кодерия · Сектор 01</span><span>ЛОГИКА · ВЫПОЛНЕНИЕ · ПАМЯТЬ · СЕТЬ</span></footer>
+    </section>
+
+    <!-- Интро -->
+    <section class="screen screen--intro" id="introScreen" hidden aria-label="Пролог">
+      <div class="intro__content">
+        <span class="intro__kicker">Офис «Вектор» · пятница, 18:47</span>
+        <div class="intro__lines" id="introLines"></div>
+        <button class="btn btn--primary" id="introSkip" type="button">Начать смену ▸</button>
+      </div>
+    </section>
+
+    <!-- Финальная карточка -->
+    <section class="screen screen--complete" id="chapterComplete" hidden aria-label="Глава I завершена">
+      <div class="complete__map" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="complete__card">
+        <span class="complete__kicker">Глава I · Кодерия</span>
+        <h2 class="complete__title">CHAPTER I COMPLETE</h2>
+        <p class="complete__sub">TO BE CONTINUED...</p>
+        <p class="complete__stats">Сектор 01 восстановлен · Фрагмент памяти 01 получен<br>Observer status: active · Target identified</p>
+        <div class="complete__actions">
+          <button class="btn btn--primary" id="ccExplore" type="button">Исследовать офис</button>
+          <button class="btn" id="ccMenu" type="button">В главное меню</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="fader" id="fader" aria-hidden="true"></div>
+  </div>
+
+  <!-- Как играть -->
+  <div class="modal" id="helpModal" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="sheet sheet--help">
+      <header class="sheet__head">
+        <div>
+          <span class="sheet__kicker">Памятка</span>
+          <h2 id="helpTitle">Как играть</h2>
+        </div>
+        <button class="modal__x" id="helpClose" type="button" aria-label="Закрыть памятку">✕</button>
+      </header>
+      <div class="controls-help controls-help--full">
+        <ul>
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><span>Движение по миру</span></li>
+          <li><kbd>E</kbd> / <kbd>Enter</kbd><span>Заговорить, открыть, прочитать</span></li>
+          <li><kbd>Пробел</kbd> / <kbd>J</kbd><span>Удар в сторону взгляда</span></li>
+          <li><kbd>Q</kbd><span>Зрение отладки — видит скрытое, тратит шкалу</span></li>
+          <li><kbd>H</kbd><span>Выпить зелье ясности (+2 сердца)</span></li>
+          <li><kbd>M</kbd><span>Карта Кодерии</span></li>
+          <li><kbd>Esc</kbd> / <kbd>P</kbd><span>Пауза и настройки</span></li>
+        </ul>
+        <p class="help__goal">Цель главы: пройти Кодерию, найти источник искажения в старой шахте и разобраться с тем, что живёт за гермодверью лаборатории. Прогресс сохраняется автоматически.</p>
+      </div>
+      <footer class="sheet__foot">
+        <span class="sheet__note">Кодерия · Сектор 01</span>
+        <button class="btn btn--primary" id="helpOk" type="button">Понятно</button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="maps.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
