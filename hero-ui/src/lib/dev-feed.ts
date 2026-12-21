@@ -1,9 +1,11 @@
 /*
- * DEV FEED — a vertical technology video feed backed by the official YouTube
- * Data API (search.list) and the official YouTube IFrame Player. The API key
- * is a public runtime config (viewer/feed-config.js) that must be restricted
- * in Google Cloud; without it the app shows a clear "not configured" state and
- * makes no network requests. Search results are cached per category for 6 h.
+ * DEV FEED — a TikTok-style full-screen vertical feed of technology Shorts:
+ * YouTube Data API v3 search.list (videoDuration=short, #shorts queries) feeds
+ * the official YouTube IFrame Player (muted autoplay, looped, chrome hidden).
+ * The API key is a public runtime config (viewer/feed-config.js) that must be
+ * restricted in Google Cloud; without it the app shows a clear "not configured"
+ * state and makes no network requests. Search results are cached per category
+ * for 6 hours to save quota.
  */
 export type DevFeedCategoryId = 'ai-trends' | 'ai-experiments' | 'tech-news' | 'coding'
 
@@ -13,13 +15,15 @@ export type DevFeedCategory = {
   shortLabel: string
   query: string
   tagline: string
+  /** Shorts are noisy: keep clips whose title/description/channel fits the topic. */
+  relevant: RegExp
 }
 
 export const DEV_FEED_CATEGORIES: DevFeedCategory[] = [
-  { id: 'ai-trends', label: 'AI Trends', shortLabel: 'AI Trends', query: 'AI technology trends 2026', tagline: 'тренды AI и технологий' },
-  { id: 'ai-experiments', label: 'AI Experiments', shortLabel: 'Experiments', query: 'AI experiment demo', tagline: 'эксперименты и демо с AI' },
-  { id: 'tech-news', label: 'Tech News', shortLabel: 'Tech News', query: 'tech news this week', tagline: 'новости технологий за неделю' },
-  { id: 'coding', label: 'Coding & Development', shortLabel: 'Coding', query: 'coding development tutorial', tagline: 'разработка и код' },
+  { id: 'ai-trends', label: 'AI Trends', shortLabel: 'AI Trends', query: 'AI technology trends 2026 #shorts', tagline: 'тренды AI и технологий', relevant: /(^|[^a-z])(ai|ии|нейросет|искусственн|machine.?learning|ml|tech|техно|trend|тренд|2026|2027|future|будущ|gpt|llm|openai|agent|агент)/i },
+  { id: 'ai-experiments', label: 'AI Experiments', shortLabel: 'Experiments', query: 'AI experiment demo #shorts', tagline: 'эксперименты и демо с AI', relevant: /(^|[^a-z])(ai|ии|нейросет|experiment|эксперимент|exp|demo|демо|robot|робот|gpt|llm|neural|ml|agent|агент)/i },
+  { id: 'tech-news', label: 'Tech News', shortLabel: 'Tech News', query: 'tech news this week #shorts', tagline: 'новости технологий за неделю', relevant: /(^|[^a-z])(tech|техно|news|новост|gadget|гаджет|ai|ии|smartphone|смартфон|apple|google|samsung|nvidia|openai|robot|робот|chip|чип|инновац)/i },
+  { id: 'coding', label: 'Coding & Development', shortLabel: 'Coding', query: 'coding development tutorial #shorts', tagline: 'разработка и код', relevant: /(^|[^a-z])(cod(e|ing)|код|программ|developer|разработ|javascript|typescript|python|java|react|frontend|backend|web|html|css|scratch|алгоритм|tutorial|туториал|dev)/i },
 ]
 
 export type DevFeedVideo = {
@@ -69,12 +73,12 @@ function readConfig(): FeedConfig {
     apiKey,
     regionCode: typeof raw.regionCode === 'string' && /^[A-Z]{2}$/i.test(raw.regionCode) ? raw.regionCode.toUpperCase() : 'BY',
     relevanceLanguage: typeof raw.relevanceLanguage === 'string' && /^[a-z]{2}$/i.test(raw.relevanceLanguage) ? raw.relevanceLanguage.toLowerCase() : 'ru',
-    maxResults: Number.isFinite(max) ? Math.max(4, Math.min(24, Math.round(max))) : 12,
+    maxResults: Number.isFinite(max) ? Math.max(4, Math.min(32, Math.round(max))) : 24,
   }
 }
 
 const CONFIG = readConfig()
-const CACHE_KEY = 'vitaly-devfeed-cache-v1'
+const CACHE_KEY = 'vitaly-devfeed-cache-v2'
 export const DEV_FEED_CACHE_TTL_MS = 6 * 60 * 60 * 1000
 const MAX_ITEMS = 24
 
@@ -217,6 +221,7 @@ async function fetchCategory(category: DevFeedCategory, force: boolean): Promise
   const params = new URLSearchParams({
     part: 'snippet',
     type: 'video',
+    videoDuration: 'short',
     q: category.query,
     maxResults: String(CONFIG.maxResults),
     order: 'relevance',
@@ -241,9 +246,12 @@ async function fetchCategory(category: DevFeedCategory, force: boolean): Promise
     const msg = typeof errObj.message === 'string' ? errObj.message.slice(0, 160) : ''
     throw new Error(msg || errorMessage(null, res.status))
   }
-  const items = normalizeVideos(json && json.items)
-  if (!items.length) throw new Error('По этому запросу не нашлось доступных роликов.')
-  return items
+  const raw = normalizeVideos(json && json.items)
+  if (!raw.length) throw new Error('По этому запросу не нашлось доступных роликов.')
+  // Descriptions are often stuffed with hashtags — judge relevance by title + channel.
+  const relevant = raw.filter((item) => category.relevant.test(`${item.title} ${item.channelTitle}`))
+  // Never empty the feed because of a strict topic filter: fall back to the raw Shorts results.
+  return relevant.length >= 4 ? relevant : raw
 }
 
 const initialCategory = categoryById('ai-trends')

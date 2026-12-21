@@ -629,3 +629,12 @@ dock/toast variants.
 - **QA:** полный прогон после финального паса — см. `docs/QA.md` и
   `docs/qa/last-run.json`; проверки блога обновлены на курируемую ленту по одной статье
   на строку, полный текст в читалке и перевод абзацев.
+- **DEV FEED — TikTok-стиль:** `DevFeedApp.tsx` переделан из YouTube-карточки в
+  полноэкранную вертикальную ленту Shorts: ролик на весь экран, свайп вверх/вниз
+  (`scroll-snap`), автоплей muted в цикле, тап — пауза/плей (postMessage `pauseVideo/playVideo`),
+  `unMute/mute`, лайк в `localStorage`, Web Share/копирование ссылки, иконка оригинала;
+  верхние вкладки категорий и нижняя подпись на чёрных панелях перекрывают нативные
+  оверлеи YouTube. Запросы `search.list` получили `videoDuration=short` и `#shorts`,
+  добавлен фильтр релевантности по названию/каналу, `maxResults` 24, кэш
+  `vitaly-devfeed-cache-v2`. Ключ YouTube Data API v3 настроен в Google Cloud-проекте
+  `vitali-lab-portfolio` с ограничениями HTTP referrers и только YouTube Data API v3.

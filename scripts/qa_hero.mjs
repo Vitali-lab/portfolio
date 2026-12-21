@@ -2356,7 +2356,10 @@ suites.dock = async () => {
     expect('blog section test has zero console errors', errors.length === 0, errors)
   })
 
-  // DEV FEED: unconfigured state (no key) makes no requests; configured state uses YouTube API + lazy feed + cache.
+  // DEV FEED: TikTok-style full-screen vertical Shorts feed. Unconfigured state
+  // makes no requests; configured state uses YouTube search.list (short videos,
+  // #shorts queries, relevance filter), full-bleed swipe feed with custom overlay
+  // controls and 6-hour cache.
   await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors, requests }) => {
     await openHero(page, '?nodevtools=1&restored=idle')
     await waitLoaderDone(page)
@@ -2385,18 +2388,52 @@ suites.dock = async () => {
     expect('dev feed unconfigured test has zero console errors', errors.length === 0, errors)
   })
 
-  await withPage({ mobile: true, width: 390, height: 844, dpr: 2 }, async ({ page, errors }) => {
+  await withPage({ mobile: true, width: 390, height: 844, dpr: 1 }, async ({ page, errors }) => {
     const ytCalls = []
     await page.route('**/feed-config.js', (route) => route.fulfill({
       contentType: 'application/javascript',
       body: `window.FEED_CONFIG={apiKey:'TEST_YOUTUBE_KEY',regionCode:'BY',relevanceLanguage:'ru',maxResults:6};`,
     }))
-    await page.route(/^https:\/\/www\.youtube\.com\/embed\//, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>YT stub</title><body style="background:#000"></body>' }))
+    await page.route(/^https:\/\/www\.youtube\.com\/embed\//, (route) => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>YT stub</title><body style="background:#000"><script>
+        window.addEventListener('message', function (event) {
+          try {
+            var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+            if (data && data.event === 'command' && data.func) {
+              parent.postMessage({ __ytCommand: data.func, videoId: location.pathname.split('/').pop() }, '*');
+            }
+          } catch (e) {}
+        });
+      </script></body>`,
+    }))
+    await page.addInitScript(() => {
+      window.__ytCommands = []
+      window.addEventListener('message', (event) => {
+        const data = event.data
+        if (data && typeof data === 'object' && data.__ytCommand) {
+          window.__ytCommands.push({ cmd: data.__ytCommand, videoId: data.videoId || '' })
+        }
+      })
+      try {
+        Object.defineProperty(navigator, 'share', {
+          configurable: true,
+          value: async (data) => { window.__shared = data },
+        })
+      } catch {}
+    })
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=', 'base64')
     await page.route(/^https:\/\/i\.ytimg\.com\//, (route) => route.fulfill({ contentType: 'image/png', body: png }))
     await page.route(/^https:\/\/www\.googleapis\.com\/youtube\/v3\/search/, (route) => {
       const url = new URL(route.request().url())
-      ytCalls.push({ q: url.searchParams.get('q'), key: url.searchParams.get('key'), maxResults: url.searchParams.get('maxResults'), type: url.searchParams.get('type'), videoEmbeddable: url.searchParams.get('videoEmbeddable') })
+      ytCalls.push({
+        q: url.searchParams.get('q'),
+        key: url.searchParams.get('key'),
+        maxResults: url.searchParams.get('maxResults'),
+        type: url.searchParams.get('type'),
+        videoEmbeddable: url.searchParams.get('videoEmbeddable'),
+        videoDuration: url.searchParams.get('videoDuration'),
+      })
       const q = url.searchParams.get('q') || ''
       const base = q.includes('experiment') ? 'exp' : q.includes('news') ? 'news' : q.includes('tutorial') ? 'code' : 'trend'
       const items = [
@@ -2421,54 +2458,127 @@ suites.dock = async () => {
     await page.waitForSelector('.phone-devfeed-app.is-open', { timeout: 4000 })
     await page.waitForFunction(() => window.__vitaliDevFeed?.debug()?.status === 'ready' && document.querySelectorAll('[data-devfeed-slide]').length === 3, null, { timeout: 6000 })
     await page.waitForTimeout(700)
-    const feed = await page.evaluate(() => ({
-      status: document.querySelector('.devfeed-app')?.getAttribute('data-status'),
-      configured: document.querySelector('.devfeed-app')?.getAttribute('data-configured'),
-      cats: [...document.querySelectorAll('.devfeed-cat')].map((b) => ({ id: b.getAttribute('data-devfeed-category'), text: b.textContent?.trim(), active: b.classList.contains('is-active') })),
-      slides: [...document.querySelectorAll('[data-devfeed-slide]')].map((slide) => ({
-        id: slide.getAttribute('data-video-id'), active: slide.getAttribute('data-active'),
-        title: slide.querySelector('.devfeed-info__title')?.textContent?.trim(),
-        channel: slide.querySelector('.devfeed-info__channel b')?.textContent?.trim(),
-        desc: slide.querySelector('.devfeed-info__desc')?.textContent?.trim() || '',
-        link: slide.querySelector('[data-devfeed-link]')?.getAttribute('href'),
-        target: slide.querySelector('[data-devfeed-link]')?.getAttribute('target'),
-        iframe: !!slide.querySelector('iframe'),
-        src: slide.querySelector('iframe')?.getAttribute('src') || '',
-        poster: !!slide.querySelector('.devfeed-player__poster'),
-      })),
-      debug: window.__vitaliDevFeed?.debug(),
-      overflow: document.documentElement.scrollWidth > innerWidth + 1,
-    }))
-    expect('dev feed: configured app queries YouTube Data API (embeddable videos, key, language) and filters duplicates/private/missing ids', ytCalls.length === 1 && ytCalls[0].key === 'TEST_YOUTUBE_KEY' && ytCalls[0].q === 'AI technology trends 2026' && ytCalls[0].maxResults === '6' && ytCalls[0].type === 'video' && ytCalls[0].videoEmbeddable === 'true' && feed.status === 'ready' && feed.configured === 'true' && feed.slides.length === 3 && feed.slides.map((s) => s.id).join('|') === 'trendvid000001|trendvid000002|trendvid000003', { ytCalls, feed: { ...feed, slides: feed.slides.map((s) => s.id) } })
-    expect('dev feed: four category tabs render with AI Trends active; first slide active/autoplay muted, next preloaded, third poster', feed.cats.map((c) => c.id).join('|') === 'ai-trends|ai-experiments|tech-news|coding' && feed.cats.map((c) => c.text).join('|') === 'AI Trends|AI Experiments|Tech News|Coding & Development' && feed.cats[0].active && feed.slides[0].active === 'true' && feed.slides[0].iframe && /youtube\.com\/embed\/trendvid000001/.test(feed.slides[0].src) && /autoplay=1&mute=1/.test(feed.slides[0].src) && feed.slides[1].iframe && /youtube\.com\/embed\/trendvid000002/.test(feed.slides[1].src) && !/autoplay=1/.test(feed.slides[1].src) && !feed.slides[2].iframe && feed.slides[2].poster, feed.cats.map((c, i) => ({ ...c, slide: { active: feed.slides[i]?.active, iframe: feed.slides[i]?.iframe, poster: feed.slides[i]?.poster, src: feed.slides[i]?.src } })))
-    expect('dev feed: cards show cleaned title, channel, description and a YouTube original link', feed.slides[0].title === 'Видео trend 1: обзор & демо' && feed.slides[0].channel === 'Канал trend' && feed.slides[0].desc === 'Описание trend первого ролика' && feed.slides[0].link === 'https://www.youtube.com/watch?v=trendvid000001' && feed.slides[0].target === '_blank' && feed.slides[1].channel === 'Канал два' && !feed.overflow, feed.slides[0])
+    const feed = await page.evaluate(() => {
+      const root = document.querySelector('.devfeed-app')
+      const stack = document.querySelector('.devfeed-stack')
+      const slides = [...document.querySelectorAll('[data-devfeed-slide]')]
+      const rectOf = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), bottom: Math.round(r.bottom) } }
+      const first = slides[0]
+      return {
+        status: root?.getAttribute('data-status'),
+        configured: root?.getAttribute('data-configured'),
+        paused: root?.getAttribute('data-paused'),
+        muted: root?.getAttribute('data-muted'),
+        cats: [...document.querySelectorAll('.devfeed-cat')].map((b) => ({ id: b.getAttribute('data-devfeed-category'), text: b.textContent?.trim(), active: b.classList.contains('is-active'), pressed: b.getAttribute('aria-pressed') })),
+        appRect: rectOf(root),
+        stackRect: rectOf(stack),
+        navRect: rectOf(document.querySelector('.devfeed-app__nav')),
+        infoRect: rectOf(document.querySelector('.devfeed-info')),
+        railRect: rectOf(document.querySelector('.devfeed-rail')),
+        hasHeading: !!document.querySelector('.devfeed-app__heading'),
+        hasBack: !!document.querySelector('.devfeed-app__back[aria-label="Назад в телефон"]'),
+        hasRefresh: !!document.querySelector('[data-devfeed-refresh]'),
+        slides: slides.map((slide) => {
+          const iframe = slide.querySelector('iframe')
+          const frameSrc = iframe?.getAttribute('src') || ''
+          const link = slide.querySelector('[data-devfeed-link]')
+          return {
+            id: slide.getAttribute('data-video-id'),
+            active: slide.getAttribute('data-active'),
+            rect: rectOf(slide),
+            playerRect: rectOf(slide.querySelector('.devfeed-player')),
+            frameRect: rectOf(iframe),
+            iframe: !!iframe,
+            src: frameSrc,
+            hasPoster: !!slide.querySelector('.devfeed-player__poster'),
+            posterImg: !!slide.querySelector('.devfeed-player__poster img'),
+            title: slide.querySelector('.devfeed-info__title')?.textContent?.trim(),
+            channel: slide.querySelector('.devfeed-info__channel b')?.textContent?.trim(),
+            desc: slide.querySelector('.devfeed-info__desc')?.textContent?.trim() || '',
+            count: slide.querySelector('.devfeed-info__count')?.textContent?.trim() || '',
+            link: link?.getAttribute('href'),
+            target: link?.getAttribute('target'),
+            linkText: (link?.textContent || '').trim(),
+            linkLabel: link?.getAttribute('aria-label'),
+            likePressed: slide.querySelector('[data-devfeed-like]')?.getAttribute('aria-pressed'),
+            muteLabel: slide.querySelector('[data-devfeed-mute]')?.getAttribute('aria-label'),
+            shareLabel: slide.querySelector('[data-devfeed-share]')?.getAttribute('aria-label'),
+            tapLabel: slide.querySelector('[data-devfeed-tap]')?.getAttribute('aria-label'),
+            hasAvatar: !!slide.querySelector('.devfeed-rail__avatar'),
+          }
+        }),
+        overflow: document.documentElement.scrollWidth > innerWidth + 1,
+      }
+    })
+    expect('dev feed: short-video search queries YouTube API with videoDuration=short, #shorts and filters duplicates/private/missing ids', ytCalls.length === 1 && ytCalls[0].key === 'TEST_YOUTUBE_KEY' && ytCalls[0].q === 'AI technology trends 2026 #shorts' && ytCalls[0].maxResults === '6' && ytCalls[0].type === 'video' && ytCalls[0].videoEmbeddable === 'true' && ytCalls[0].videoDuration === 'short' && feed.status === 'ready' && feed.configured === 'true' && feed.slides.length === 3 && feed.slides.map((s) => s.id).join('|') === 'trendvid000001|trendvid000002|trendvid000003', { ytCalls, ids: feed.slides.map((s) => s.id) })
+    expect('dev feed: TikTok layout — full-bleed 390×844 slide, video fills the screen (no 16:9 player card), no YouTube heading', feed.appRect?.w === 390 && feed.appRect.h >= 840 && feed.stackRect.h >= 840 && feed.slides[0].rect.h >= 840 && feed.slides[0].rect.w === 390 && feed.slides[0].playerRect.x === 0 && feed.slides[0].playerRect.y === 0 && feed.slides[0].playerRect.w === 390 && feed.slides[0].playerRect.h >= 840 && feed.slides[0].frameRect.w === 390 && feed.slides[0].frameRect.h >= 840 && !feed.hasHeading && feed.navRect.h <= 70 && feed.hasBack && feed.hasRefresh && !feed.overflow, { app: feed.appRect, stack: feed.stackRect, slide: feed.slides[0].rect, player: feed.slides[0].playerRect, frame: feed.slides[0].frameRect, hasHeading: feed.hasHeading })
+    expect('dev feed: categories are minimal top tabs (AI Trends active); overlay has bottom caption bar and right action rail', feed.cats.map((c) => c.id).join('|') === 'ai-trends|ai-experiments|tech-news|coding' && feed.cats.map((c) => c.text).join('|') === 'AI Trends|AI Experiments|Tech News|Coding & Development' && feed.cats[0].active && feed.cats[0].pressed === 'true' && feed.infoRect.y >= 650 && feed.infoRect.w === 390 && feed.infoRect.bottom === 844 && feed.railRect.x >= 320 && feed.railRect.y < feed.infoRect.y && feed.slides[0].hasAvatar, { cats: feed.cats, info: feed.infoRect, rail: feed.railRect })
+    expect('dev feed: active Short is muted autoplay + loop + chrome stripped; next preloads, rest use full-bleed posters', feed.slides[0].active === 'true' && feed.slides[0].iframe && /youtube\.com\/embed\/trendvid000001/.test(feed.slides[0].src) && /autoplay=1&mute=1/.test(feed.slides[0].src) && /loop=1&playlist=trendvid000001/.test(feed.slides[0].src) && /controls=0/.test(feed.slides[0].src) && /playsinline=1/.test(feed.slides[0].src) && feed.slides[1].active === 'false' && feed.slides[1].iframe && /embed\/trendvid000002/.test(feed.slides[1].src) && !/autoplay=1/.test(feed.slides[1].src) && feed.slides[2].active === 'false' && !feed.slides[2].iframe && feed.slides[2].hasPoster && feed.slides[2].posterImg, { active: feed.slides[0].src.slice(0, 180), next: feed.slides[1].src.slice(0, 140) })
+    expect('dev feed: overlay shows clean caption/channel/description/count and icon-only actions (like, mute, share, original)', feed.slides[0].title === 'Видео trend 1: обзор & демо' && feed.slides[0].channel === 'Канал trend' && feed.slides[0].desc === 'Описание trend первого ролика' && feed.slides[0].count === '1 / 3' && feed.slides[0].link === 'https://www.youtube.com/watch?v=trendvid000001' && feed.slides[0].target === '_blank' && feed.slides[0].linkText === '' && feed.slides[0].linkLabel === 'Открыть оригинал на YouTube' && feed.slides[0].likePressed === 'false' && feed.slides[0].muteLabel === 'Включить звук' && feed.slides[0].shareLabel === 'Поделиться' && feed.slides[0].tapLabel === 'Пауза' && feed.muted === 'true' && feed.paused === 'false', feed.slides[0])
     await screenshot(page, 'phone-devfeed-configured')
-    // Swipe/scroll to the second slide: active changes and the third video preloads automatically.
+
+    // Tap-to-pause / play sends YouTube commands and shows the center pause cue.
+    await page.locator('[data-devfeed-slide][data-active="true"] [data-devfeed-tap]').tap()
+    await page.waitForFunction(() => document.querySelector('.devfeed-app')?.getAttribute('data-paused') === 'true', null, { timeout: 2000 })
+    await page.waitForFunction(() => (window.__ytCommands || []).some((c) => c.cmd === 'pauseVideo' && c.videoId === 'trendvid000001'), null, { timeout: 2000 })
+    const paused = await page.evaluate(() => ({ paused: document.querySelector('.devfeed-app')?.getAttribute('data-paused'), cue: !!document.querySelector('[data-devfeed-paused]'), label: document.querySelector('[data-devfeed-slide][data-active="true"] [data-devfeed-tap]')?.getAttribute('aria-label'), cmds: window.__ytCommands.map((c) => c.cmd).slice(-4) }))
+    expect('dev feed: tap pauses the Short (play cue + pauseVideo command)', paused.paused === 'true' && paused.cue && paused.label === 'Продолжить видео' && paused.cmds.includes('pauseVideo'), paused)
+    await page.locator('[data-devfeed-slide][data-active="true"] [data-devfeed-tap]').tap()
+    await page.waitForFunction(() => document.querySelector('.devfeed-app')?.getAttribute('data-paused') === 'false', null, { timeout: 2000 })
+    await page.waitForFunction(() => (window.__ytCommands || []).some((c) => c.cmd === 'playVideo' && c.videoId === 'trendvid000001'), null, { timeout: 2000 })
+    const resumed = await page.evaluate(() => ({ paused: document.querySelector('.devfeed-app')?.getAttribute('data-paused'), cue: !!document.querySelector('[data-devfeed-paused]'), label: document.querySelector('[data-devfeed-slide][data-active="true"] [data-devfeed-tap]')?.getAttribute('aria-label') }))
+    expect('dev feed: second tap resumes playback (playVideo command, cue hidden)', resumed.paused === 'false' && !resumed.cue && resumed.label === 'Пауза', resumed)
+
+    // Mute toggle (autoplay starts muted) sends mute/unMute to the player.
+    await page.locator('[data-devfeed-slide][data-active="true"] [data-devfeed-mute]').tap()
+    await page.waitForFunction(() => document.querySelector('.devfeed-app')?.getAttribute('data-muted') === 'false', null, { timeout: 2000 })
+    await page.waitForFunction(() => (window.__ytCommands || []).some((c) => c.cmd === 'unMute'), null, { timeout: 2000 })
+    const unmuted = await page.evaluate(() => ({ muted: document.querySelector('.devfeed-app')?.getAttribute('data-muted'), label: document.querySelector('[data-devfeed-slide][data-active="true"] [data-devfeed-mute]')?.getAttribute('aria-label'), pressed: document.querySelector('[data-devfeed-slide][data-active="true"] [data-devfeed-mute]')?.getAttribute('aria-pressed') }))
+    expect('dev feed: sound starts muted and the mute button unmutes via unMute command', unmuted.muted === 'false' && unmuted.label === 'Выключить звук' && unmuted.pressed === 'true', unmuted)
+    await page.locator('[data-devfeed-slide][data-active="true"] [data-devfeed-mute]').tap()
+    await page.waitForFunction(() => document.querySelector('.devfeed-app')?.getAttribute('data-muted') === 'true', null, { timeout: 2000 })
+
+    // Like is persisted locally; share uses the Web Share API (mocked here).
+    await page.locator('[data-devfeed-slide][data-active="true"] [data-devfeed-like]').tap()
+    await page.waitForFunction(() => document.querySelector('[data-devfeed-slide][data-active="true"] [data-devfeed-like]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 2000 })
+    const liked = await page.evaluate(() => ({ pressed: document.querySelector('[data-devfeed-slide][data-active="true"] [data-devfeed-like]')?.getAttribute('aria-pressed'), active: document.querySelector('[data-devfeed-slide][data-active="true"] [data-devfeed-like]')?.classList.contains('is-active'), stored: JSON.parse(localStorage.getItem('vitaly-devfeed-likes-v1') || '[]') }))
+    expect('dev feed: like toggles and persists in localStorage', liked.pressed === 'true' && liked.active && liked.stored.includes('trendvid000001'), liked)
+    await page.locator('[data-devfeed-slide][data-active="true"] [data-devfeed-share]').tap()
+    await page.waitForFunction(() => window.__shared?.url === 'https://www.youtube.com/watch?v=trendvid000001', null, { timeout: 2000 })
+    const shared = await page.evaluate(() => ({ title: window.__shared?.title, text: window.__shared?.text, url: window.__shared?.url }))
+    expect('dev feed: share passes the title/channel/url to the share sheet', shared.title === 'Видео trend 1: обзор & демо' && /Канал trend/.test(shared.text || '') && shared.url === 'https://www.youtube.com/watch?v=trendvid000001', shared)
+
+    // Vertical swipe/scroll activates the second Short and preloads the third iframe.
     await page.evaluate(() => { const stack = document.querySelector('.devfeed-stack'); stack.scrollTo({ top: stack.clientHeight, behavior: 'instant' }) })
     await page.waitForFunction(() => document.querySelector('[data-devfeed-slide][data-active="true"]')?.getAttribute('data-video-id') === 'trendvid000002', null, { timeout: 2500 })
     await page.waitForTimeout(450)
     const swiped = await page.evaluate(() => ({
       active: document.querySelector('[data-devfeed-slide][data-active="true"]')?.getAttribute('data-video-id'),
+      activeIndex: document.querySelector('[data-devfeed-slide][data-active="true"]')?.getAttribute('data-index'),
       iframeIndexes: [...document.querySelectorAll('[data-devfeed-slide] iframe')].map((f) => f.closest('[data-devfeed-slide]')?.getAttribute('data-index')),
       scrollTop: Math.round(document.querySelector('.devfeed-stack')?.scrollTop || 0),
       stackHeight: document.querySelector('.devfeed-stack')?.clientHeight || 0,
       activeSrc: document.querySelector('[data-devfeed-slide][data-active="true"] iframe')?.getAttribute('src') || '',
-      count: document.querySelectorAll('[data-devfeed-count], .devfeed-info__count').length,
+      activeTitle: document.querySelector('[data-devfeed-slide][data-active="true"] .devfeed-info__title')?.textContent?.trim(),
+      paused: document.querySelector('.devfeed-app')?.getAttribute('data-paused'),
     }))
-    expect('dev feed: vertical swipe activates the second video and automatically loads the next iframe (lazy preload)', swiped.active === 'trendvid000002' && swiped.iframeIndexes.join('|') === '1|2' && swiped.scrollTop > 100 && swiped.scrollTop >= swiped.stackHeight - 2 && /autoplay=1&mute=1/.test(swiped.activeSrc) && /embed\/trendvid000002/.test(swiped.activeSrc), swiped)
-    // Category switch → new API request; switching back uses 6h cache without a new request.
+    expect('dev feed: vertical swipe activates the second Short, resets pause and preloads the next iframe', swiped.active === 'trendvid000002' && swiped.activeIndex === '1' && swiped.iframeIndexes.join('|') === '1|2' && swiped.scrollTop > 100 && swiped.scrollTop >= swiped.stackHeight - 2 && /embed\/trendvid000002/.test(swiped.activeSrc) && /autoplay=1&mute=1/.test(swiped.activeSrc) && swiped.activeTitle === 'Видео trend 2' && swiped.paused === 'false', swiped)
+
+    // Category switch queries new Shorts and resets to the first video; switching back reads cache.
     const callsBefore = ytCalls.length
     await page.locator('[data-devfeed-category="tech-news"]').tap()
     await page.waitForFunction(() => window.__vitaliDevFeed?.getState()?.selected === 'tech-news' && window.__vitaliDevFeed?.debug()?.status === 'ready' && document.querySelector('[data-devfeed-slide]')?.getAttribute('data-video-id')?.startsWith('news'), null, { timeout: 6000 })
-    await page.waitForTimeout(450)
+    await page.waitForTimeout(350)
     const category = await page.evaluate(() => ({
       selected: window.__vitaliDevFeed?.getState()?.selected,
       slides: [...document.querySelectorAll('[data-devfeed-slide]')].map((s) => s.getAttribute('data-video-id')),
       active: document.querySelector('[data-devfeed-slide][data-active="true"]')?.getAttribute('data-index'),
+      scrollTop: Math.round(document.querySelector('.devfeed-stack')?.scrollTop || 0),
+      activeCat: document.querySelector('.devfeed-cat.is-active')?.getAttribute('data-devfeed-category'),
       debug: window.__vitaliDevFeed?.debug(),
     }))
     const fetchesAfterNews = category.debug?.fetches || 0
-    expect('dev feed: choosing Tech News queries that category and resets the feed to its first video', category.selected === 'tech-news' && ytCalls.length === callsBefore + 1 && ytCalls[ytCalls.length - 1].q === 'tech news this week' && category.slides.join('|') === 'newsvid000001|newsvid000002|newsvid000003' && category.active === '0' && fetchesAfterNews === callsBefore + 1 && category.debug?.cache.includes('tech-news'), { category, ytCalls })
+    expect('dev feed: choosing Tech News queries that Shorts category and resets the feed to its first video', category.selected === 'tech-news' && ytCalls.length === callsBefore + 1 && ytCalls[ytCalls.length - 1].q === 'tech news this week #shorts' && ytCalls[ytCalls.length - 1].videoDuration === 'short' && category.slides.join('|') === 'newsvid000001|newsvid000002|newsvid000003' && category.active === '0' && category.scrollTop === 0 && category.activeCat === 'tech-news' && fetchesAfterNews === callsBefore + 1 && category.debug?.cache.includes('tech-news'), { category, ytCalls })
     await page.locator('[data-devfeed-category="ai-trends"]').tap()
     await page.waitForFunction(() => window.__vitaliDevFeed?.getState()?.selected === 'ai-trends' && window.__vitaliDevFeed?.getState()?.fromCache === true && document.querySelector('[data-devfeed-slide]')?.getAttribute('data-video-id') === 'trendvid000001', null, { timeout: 4000 })
     const backCache = await page.evaluate((calls) => ({ fetches: window.__vitaliDevFeed?.debug()?.fetches, fromCache: window.__vitaliDevFeed?.getState()?.fromCache, slides: document.querySelectorAll('[data-devfeed-slide]').length }), callsBefore)
@@ -2476,7 +2586,7 @@ suites.dock = async () => {
     await page.locator('[data-devfeed-refresh]').tap()
     await page.waitForFunction((n) => window.__vitaliDevFeed?.debug()?.fetches === n + 1 && window.__vitaliDevFeed?.debug()?.refreshing === false && window.__vitaliDevFeed?.debug()?.status === 'ready', fetchesAfterNews, { timeout: 6000 })
     const refreshed = await page.evaluate(() => ({ fetches: window.__vitaliDevFeed?.debug()?.fetches, fromCache: window.__vitaliDevFeed?.getState()?.fromCache, slides: document.querySelectorAll('[data-devfeed-slide]').length }))
-    expect('dev feed: manual refresh forces a fresh YouTube request and rewrites the cache', refreshed.fetches === fetchesAfterNews + 1 && ytCalls.length === callsBefore + 2 && refreshed.fromCache === false && refreshed.slides === 3, { refreshed, calls: ytCalls.length })
+    expect('dev feed: manual refresh forces a fresh Shorts request and rewrites the cache', refreshed.fetches === fetchesAfterNews + 1 && ytCalls.length === callsBefore + 2 && refreshed.fromCache === false && refreshed.slides === 3, { refreshed, calls: ytCalls.length })
     await page.locator('.devfeed-app__back').tap()
     await page.waitForFunction(() => !document.querySelector('.phone-devfeed-app'), null, { timeout: 3000 })
     await page.waitForTimeout(450)
